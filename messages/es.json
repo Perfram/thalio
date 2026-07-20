@@ -138,7 +138,27 @@
     "pageTitle": "Blog — Página {pageNumber}",
     "pageDescription": "Explora nuestros artículos, página {pageNumber}.",
     "breadcrumbHome": "Inicio",
-    "breadcrumbBlog": "Blog"
+    "breadcrumbBlog": "Blog",
+    "post": {
+      "back": "Volver",
+      "by": "Por",
+      "minRead": "{minutes} min de lectura",
+      "otherAuthor": "más",
+      "otherAuthors": "más",
+      "tableOfContents": "Tabla de contenidos",
+      "summarizeWithAI": "Resumir con IA",
+      "summarizeWith": "Resumir con {provider}",
+      "share": "Compartir",
+      "shareFacebook": "Facebook",
+      "shareX": "X (Twitter)",
+      "shareLinkedIn": "LinkedIn",
+      "shareReddit": "Reddit",
+      "copyLink": "Copiar enlace",
+      "linkCopied": "Enlace copiado",
+      "ctaEyebrow": "Para centros de buceo",
+      "ctaFallbackTitle": "Mira Thalio en acción",
+      "ctaFallbackDescription": "Reserva una breve demostración y descubre cómo los centros de buceo planifican viajes, gestionan reservas y crecen con Thalio."
+    }
   },
   "caseStudies": {
     "title": "Casos de éxito",

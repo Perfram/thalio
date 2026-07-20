@@ -2,6 +2,7 @@ import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import {
   DefaultNodeTypes,
   SerializedBlockNode,
+  SerializedHeadingNode,
   SerializedLinkNode,
 } from '@payloadcms/richtext-lexical'
 import type { SerializedEditorState } from '@payloadcms/richtext-lexical/lexical'
@@ -11,6 +12,7 @@ import {
   RichText as ConvertRichText,
 } from '@payloadcms/richtext-lexical/react'
 import { useLocale } from 'next-intl'
+import React from 'react'
 
 import { CodeBlock, CodeBlockProps } from '@/blocks/Code/Component'
 
@@ -24,6 +26,8 @@ import { CallToActionBlock } from '@/blocks/CallToAction/Component'
 import { cn } from '@/utilities/ui'
 import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import type { LocaleCode } from '@/i18n/locales'
+import { getLexicalPlainText } from '@/utilities/extractHeadings'
+import { uniqueSlug } from '@/utilities/slugify'
 
 type NodeTypes =
   | DefaultNodeTypes
@@ -47,10 +51,31 @@ const makeInternalDocToHref = (locale: LocaleCode) => {
   }
 }
 
-const makeJsxConverters = (locale: LocaleCode): JSXConvertersFunction<NodeTypes> => {
+const makeJsxConverters = (
+  locale: LocaleCode,
+  options?: { headingAnchors?: boolean },
+): JSXConvertersFunction<NodeTypes> => {
+  const usedHeadingIds = new Set<string>()
+
   return ({ defaultConverters }) => ({
     ...defaultConverters,
     ...LinkJSXConverter({ internalDocToHref: makeInternalDocToHref(locale) }),
+    ...(options?.headingAnchors
+      ? {
+          heading: ({ node, nodesToJSX }) => {
+            const children = nodesToJSX({ nodes: node.children })
+            const Tag = node.tag as SerializedHeadingNode['tag']
+            const text = getLexicalPlainText(node).trim()
+            const id = text ? uniqueSlug(text, usedHeadingIds) : undefined
+
+            return React.createElement(
+              Tag,
+              { id, className: id ? 'scroll-mt-28' : undefined },
+              children,
+            )
+          },
+        }
+      : {}),
     blocks: {
       banner: ({ node }) => <BannerBlock className="col-start-2 mb-4" {...node.fields} />,
       mediaBlock: ({ node }) => (
@@ -73,15 +98,23 @@ type Props = {
   data: SerializedEditorState
   enableGutter?: boolean
   enableProse?: boolean
+  /** Add stable `id` attributes to headings for in-page TOC anchors. */
+  headingAnchors?: boolean
 } & React.HTMLAttributes<HTMLDivElement>
 
 export default function RichText(props: Props) {
-  const { className, enableProse = true, enableGutter = true, ...rest } = props
+  const {
+    className,
+    enableProse = true,
+    enableGutter = true,
+    headingAnchors = false,
+    ...rest
+  } = props
   const locale = useLocale() as LocaleCode
 
   return (
     <ConvertRichText
-      converters={makeJsxConverters(locale)}
+      converters={makeJsxConverters(locale, { headingAnchors })}
       className={cn(
         'payload-richtext',
         {

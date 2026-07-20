@@ -12,6 +12,9 @@ import RichText from '@/components/RichText'
 import type { Post } from '@/payload-types'
 
 import { JsonLd } from '@/components/JsonLd'
+import { Media } from '@/components/Media'
+import { PostSidebar } from '@/components/Post/PostSidebar'
+import { ShareButtons } from '@/components/Post/ShareButtons'
 import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -19,6 +22,7 @@ import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCach
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { buildLocalizedPath } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { extractHeadings } from '@/utilities/extractHeadings'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -81,6 +85,8 @@ export default async function Post({ params: paramsPromise }: Args) {
 
   const localizedUrl = buildLocalizedPath(locale, url)
   const localizedBlogUrl = buildLocalizedPath(locale, '/blog')
+  const absoluteUrl = `${siteUrl}${localizedUrl}`
+  const headings = extractHeadings(post.content)
 
   const articleSchema = {
     '@context': 'https://schema.org',
@@ -105,7 +111,7 @@ export default async function Post({ params: paramsPromise }: Args) {
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${siteUrl}${localizedUrl}`,
+      '@id': absoluteUrl,
     },
   }
 
@@ -114,18 +120,25 @@ export default async function Post({ params: paramsPromise }: Args) {
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: t('breadcrumbHome'), item: siteUrl },
-      { '@type': 'ListItem', position: 2, name: t('breadcrumbBlog'), item: `${siteUrl}${localizedBlogUrl}` },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: t('breadcrumbBlog'),
+        item: `${siteUrl}${localizedBlogUrl}`,
+      },
       {
         '@type': 'ListItem',
         position: 3,
         name: post.title,
-        item: `${siteUrl}${localizedUrl}`,
+        item: absoluteUrl,
       },
     ],
   }
 
+  const heroImage = post.heroImage && typeof post.heroImage === 'object' ? post.heroImage : null
+
   return (
-    <article className="pt-16 pb-16">
+    <article className="py-10 md:py-16">
       <JsonLd schema={articleSchema} />
       <JsonLd schema={breadcrumbSchema} />
 
@@ -134,17 +147,45 @@ export default async function Post({ params: paramsPromise }: Args) {
 
       {draft && <LivePreviewListener />}
 
-      <PostHero post={post} />
+      <div className="container">
+        <PostHero post={post} />
 
-      <div className="flex flex-col items-center gap-4 pt-8">
-        <div className="container">
-          <RichText className="max-w-3xl mx-auto" data={post.content} enableGutter={false} />
-          {post.relatedPosts && post.relatedPosts.length > 0 && (
-            <RelatedPosts
-              className="mt-12 max-w-208 lg:grid lg:grid-cols-subgrid col-start-1 col-span-3 grid-rows-[2fr]"
-              docs={post.relatedPosts.filter((post) => typeof post === 'object')}
+        <div className="grid grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-9 col-span-12 lg:order-1 order-2">
+            {heroImage && (
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden mb-8 border border-border bg-muted">
+                <Media
+                  resource={heroImage}
+                  fill
+                  priority
+                  htmlElement={null}
+                  imgClassName="object-cover"
+                  pictureClassName="absolute inset-0"
+                  size="(max-width: 1024px) 100vw, 75vw"
+                />
+              </div>
+            )}
+
+            <RichText
+              className="max-w-none prose-headings:font-medium prose-headings:tracking-tight prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground"
+              data={post.content}
+              enableGutter={false}
+              headingAnchors
             />
-          )}
+
+            <div className="mt-10 lg:hidden">
+              <ShareButtons url={absoluteUrl} title={post.title} />
+            </div>
+
+            {post.relatedPosts && post.relatedPosts.length > 0 && (
+              <RelatedPosts
+                className="mt-12"
+                docs={post.relatedPosts.filter((related) => typeof related === 'object')}
+              />
+            )}
+          </div>
+
+          <PostSidebar headings={headings} shareUrl={absoluteUrl} title={post.title} />
         </div>
       </div>
     </article>

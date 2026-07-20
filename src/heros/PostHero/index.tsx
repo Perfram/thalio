@@ -1,6 +1,6 @@
-import { formatDateTime } from '@/utilities/formatDateTime'
 import React from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
+import { ArrowLeft } from 'lucide-react'
 
 import type { Post } from '@/payload-types'
 
@@ -8,14 +8,17 @@ import { Media } from '@/components/Media'
 import { Link } from '@/i18n/navigation'
 import { getDocumentPath } from '@/config/site'
 import { getAuthorDisplayName } from '@/utilities/formatAuthors'
+import { getReadingTimeMinutes } from '@/utilities/extractHeadings'
 import type { LocaleCode } from '@/i18n/locales'
 
-export const PostHero: React.FC<{
+type Props = {
   post: Post
-}> = async ({ post }) => {
-  const { authors, categories, heroImage, publishedAt, title } = post
+}
+
+export const PostHero: React.FC<Props> = async ({ post }) => {
+  const { authors, publishedAt, title, content } = post
   const locale = (await getLocale()) as LocaleCode
-  const tCommon = await getTranslations('common')
+  const t = await getTranslations('blog.post')
   const tAuthors = await getTranslations('authors')
 
   const authorDocs =
@@ -23,91 +26,88 @@ export const PostHero: React.FC<{
       (author): author is Exclude<typeof author, number> => typeof author === 'object',
     ) ?? []
 
-  const hasAuthors = authorDocs.length > 0
+  const primaryAuthor = authorDocs[0]
+  const readingMinutes = getReadingTimeMinutes(content)
+
+  const publishedLabel = publishedAt
+    ? new Intl.DateTimeFormat(locale, {
+        year: 'numeric',
+        month: 'short',
+        day: 'numeric',
+      }).format(new Date(publishedAt))
+    : null
 
   return (
-    <div className="relative -mt-[10.4rem] flex items-end">
-      <div className="container z-10 relative lg:grid lg:grid-cols-[1fr_48rem_1fr] text-white pb-8">
-        <div className="col-start-1 col-span-1 md:col-start-2 md:col-span-2">
-          <div className="uppercase text-sm mb-6">
-            {categories?.map((category, index) => {
-              if (typeof category === 'object' && category !== null) {
-                const { title: categoryTitle } = category
+    <div className="grid grid-cols-12 gap-6 mb-6">
+      <div className="lg:col-span-9 col-span-12">
+        <Link
+          href="/blog"
+          locale={locale}
+          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 w-fit"
+        >
+          <ArrowLeft className="size-4" aria-hidden="true" />
+          {t('back')}
+        </Link>
 
-                const titleToUse = categoryTitle || tCommon('untitledCategory')
+        <h1 className="text-3xl sm:text-4xl font-medium text-foreground tracking-tight leading-tight mb-4">
+          {title}
+        </h1>
 
-                const isLast = index === categories.length - 1
-
-                return (
-                  <React.Fragment key={index}>
-                    {titleToUse}
-                    {!isLast && <React.Fragment>, &nbsp;</React.Fragment>}
-                  </React.Fragment>
-                )
-              }
-              return null
-            })}
-          </div>
-
-          <div className="">
-            <h1 className="mb-6 text-3xl md:text-5xl lg:text-6xl">{title}</h1>
-          </div>
-
-          <div className="flex flex-col md:flex-row gap-4 md:gap-16">
-            {hasAuthors && (
-              <div className="flex flex-col gap-4">
-                <div className="flex flex-col gap-1">
-                  <p className="text-sm">{tAuthors('author')}</p>
-
-                  <p>
-                    {authorDocs.map((author, index) => {
-                      const name = getAuthorDisplayName(author)
-                      if (!name) return null
-
-                      const isLast = index === authorDocs.length - 1
-                      const separator =
-                        index === 0
-                          ? ''
-                          : isLast && authorDocs.length > 1
-                            ? ` ${tAuthors('and')} `
-                            : ', '
-
-                      return (
-                        <React.Fragment key={author.id}>
-                          {separator}
-                          {author.slug ? (
-                            <Link
-                              className="underline-offset-4 hover:underline"
-                              href={getDocumentPath('authors', author.slug)}
-                              locale={locale}
-                            >
-                              {name}
-                            </Link>
-                          ) : (
-                            name
-                          )}
-                        </React.Fragment>
-                      )
-                    })}
-                  </p>
+        <div className="flex items-center sm:gap-3 gap-1.5 text-sm text-muted-foreground mb-1 flex-wrap">
+          {primaryAuthor && (
+            <>
+              <div className="flex items-center sm:gap-2 gap-1.5">
+                <div className="size-5 rounded-full overflow-hidden shrink-0 bg-muted relative">
+                  {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
+                    <Media
+                      resource={primaryAuthor.avatar}
+                      fill
+                      htmlElement={null}
+                      imgClassName="object-cover"
+                      pictureClassName="absolute inset-0"
+                      size="40px"
+                    />
+                  ) : null}
                 </div>
+                <p className="text-foreground">
+                  {t('by')}{' '}
+                  {primaryAuthor.slug ? (
+                    <Link
+                      className="hover:underline underline-offset-4"
+                      href={getDocumentPath('authors', primaryAuthor.slug)}
+                      locale={locale}
+                    >
+                      {getAuthorDisplayName(primaryAuthor)}
+                    </Link>
+                  ) : (
+                    getAuthorDisplayName(primaryAuthor)
+                  )}
+                  {authorDocs.length > 1 && (
+                    <span className="text-muted-foreground">
+                      {' '}
+                      {tAuthors('and')} {authorDocs.length - 1}{' '}
+                      {authorDocs.length === 2 ? t('otherAuthor') : t('otherAuthors')}
+                    </span>
+                  )}
+                </p>
               </div>
-            )}
-            {publishedAt && (
-              <div className="flex flex-col gap-1">
-                <p className="text-sm">{tAuthors('datePublished')}</p>
+              {(publishedLabel || readingMinutes) && (
+                <div className="w-1 h-1 bg-primary/20 rounded-full" aria-hidden="true" />
+              )}
+            </>
+          )}
 
-                <time dateTime={publishedAt}>{formatDateTime(publishedAt, locale)}</time>
-              </div>
-            )}
-          </div>
+          {publishedAt && publishedLabel && (
+            <>
+              <time dateTime={publishedAt}>{publishedLabel}</time>
+              {readingMinutes > 0 && (
+                <div className="w-1 h-1 bg-primary/20 rounded-full" aria-hidden="true" />
+              )}
+            </>
+          )}
+
+          {readingMinutes > 0 && <p>{t('minRead', { minutes: readingMinutes })}</p>}
         </div>
-      </div>
-      <div className="min-h-[80vh] select-none">
-        {heroImage && typeof heroImage !== 'string' && (
-          <Media fill priority imgClassName="-z-10 object-cover" resource={heroImage} />
-        )}
-        <div className="absolute pointer-events-none left-0 bottom-0 w-full h-1/2 bg-linear-to-t from-black to-transparent" />
       </div>
     </div>
   )

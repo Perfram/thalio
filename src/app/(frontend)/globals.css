@@ -209,7 +209,7 @@
   --animate-ocean-surface: ocean-surface 8s ease-in-out infinite;
   --animate-ocean-rays: ocean-rays 14s linear infinite;
   --animate-ocean-caustics: ocean-caustics 12s ease-in-out infinite;
-  --animate-ocean-bubble: ocean-bubble 10s linear infinite;
+  --animate-ocean-bubble: ocean-bubble 10s ease-in infinite;
   --animate-ocean-wordmark: ocean-wordmark 9s ease-in-out infinite;
 }
 

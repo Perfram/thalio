@@ -138,7 +138,27 @@
     "pageTitle": "Blog — Page {pageNumber}",
     "pageDescription": "Browse our articles, page {pageNumber}.",
     "breadcrumbHome": "Home",
-    "breadcrumbBlog": "Blog"
+    "breadcrumbBlog": "Blog",
+    "post": {
+      "back": "Back",
+      "by": "By",
+      "minRead": "{minutes} min read",
+      "otherAuthor": "other",
+      "otherAuthors": "others",
+      "tableOfContents": "Table of contents",
+      "summarizeWithAI": "Summarize with AI",
+      "summarizeWith": "Summarize with {provider}",
+      "share": "Share",
+      "shareFacebook": "Facebook",
+      "shareX": "X (Twitter)",
+      "shareLinkedIn": "LinkedIn",
+      "shareReddit": "Reddit",
+      "copyLink": "Copy link",
+      "linkCopied": "Link copied",
+      "ctaEyebrow": "For dive centers",
+      "ctaFallbackTitle": "See Thalio in action",
+      "ctaFallbackDescription": "Book a short walkthrough and see how dive centers plan trips, manage bookings, and grow with Thalio."
+    }
   },
   "caseStudies": {
     "title": "Case Studies",
