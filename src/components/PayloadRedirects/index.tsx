@@ -1,18 +1,23 @@
 import type React from 'react'
-import type { Page, Post } from '@/payload-types'
+import type { Author, CaseStudy, Page, Post } from '@/payload-types'
 
-import { getCachedDocument } from '@/utilities/getDocument'
+import { getCachedDocumentById } from '@/utilities/getDocument'
 import { getCachedRedirects } from '@/utilities/getRedirects'
+import { buildLocalizedPath, getDocumentPath } from '@/config/site'
+import type { LocaleCode } from '@/i18n/locales'
 import { notFound, redirect } from 'next/navigation'
+import { getLocale } from 'next-intl/server'
 
 interface Props {
   disableNotFound?: boolean
+  /** Unprefixed path (without the locale segment), e.g. '/about'. */
   url: string
 }
 
 /* This component helps us with SSR based dynamic redirects */
 export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url }) => {
-  const redirects = await getCachedRedirects()()
+  const locale = (await getLocale()) as LocaleCode
+  const redirects = await getCachedRedirects(locale)()
 
   const redirectItem = redirects.find((redirect) => redirect.from === url)
 
@@ -21,25 +26,28 @@ export const PayloadRedirects: React.FC<Props> = async ({ disableNotFound, url }
       redirect(redirectItem.to.url)
     }
 
-    let redirectUrl: string
+    let redirectUrl = ''
 
-    if (typeof redirectItem.to?.reference?.value === 'string') {
-      const collection = redirectItem.to?.reference?.relationTo
-      const id = redirectItem.to?.reference?.value
+    const collection = redirectItem.to?.reference?.relationTo
+    const value = redirectItem.to?.reference?.value
 
-      const document = (await getCachedDocument(collection, id)()) as Page | Post
-      redirectUrl = `${redirectItem.to?.reference?.relationTo !== 'pages' ? `/${redirectItem.to?.reference?.relationTo}` : ''}/${
-        document?.slug
-      }`
-    } else {
-      redirectUrl = `${redirectItem.to?.reference?.relationTo !== 'pages' ? `/${redirectItem.to?.reference?.relationTo}` : ''}/${
-        typeof redirectItem.to?.reference?.value === 'object'
-          ? redirectItem.to?.reference?.value?.slug
-          : ''
-      }`
+    if (collection) {
+      if (typeof value === 'string' || typeof value === 'number') {
+        const document = (await getCachedDocumentById(collection, value, locale)()) as
+          | Page
+          | Post
+          | Author
+          | CaseStudy
+        redirectUrl = getDocumentPath(collection, document?.slug)
+      } else {
+        redirectUrl = getDocumentPath(
+          collection,
+          typeof value === 'object' ? value?.slug : undefined,
+        )
+      }
     }
 
-    if (redirectUrl) redirect(redirectUrl)
+    if (redirectUrl) redirect(buildLocalizedPath(locale, redirectUrl))
   }
 
   if (disableNotFound) return null

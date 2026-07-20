@@ -2,14 +2,13 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { getServerSideURL } from '@/utilities/getURL'
+import { buildLocalizedSitemapEntries } from '@/utilities/buildLocalizedSitemapEntries'
 
 const getPostsSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })
-    const SITE_URL =
-      process.env.NEXT_PUBLIC_SERVER_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      'https://example.com'
+    const SITE_URL = getServerSideURL()
 
     const results = await payload.find({
       collection: 'posts',
@@ -18,6 +17,7 @@ const getPostsSitemap = unstable_cache(
       depth: 0,
       limit: 1000,
       pagination: false,
+      locale: 'all',
       where: {
         _status: {
           equals: 'published',
@@ -26,6 +26,9 @@ const getPostsSitemap = unstable_cache(
       select: {
         slug: true,
         updatedAt: true,
+        meta: {
+          noindex: true,
+        },
       },
     })
 
@@ -33,11 +36,16 @@ const getPostsSitemap = unstable_cache(
 
     const sitemap = results.docs
       ? results.docs
-          .filter((post) => Boolean(post?.slug))
-          .map((post) => ({
-            loc: `${SITE_URL}/posts/${post?.slug}`,
-            lastmod: post.updatedAt || dateFallback,
-          }))
+          // Exclude documents the editor has marked noindex.
+          .filter((post) => Boolean(post?.slug) && !post?.meta?.noindex)
+          .flatMap((post) =>
+            buildLocalizedSitemapEntries({
+              collection: 'posts',
+              siteUrl: SITE_URL,
+              slugs: post.slug as unknown as Record<string, string | null | undefined>,
+              lastmod: post.updatedAt || dateFallback,
+            }),
+          )
       : []
 
     return sitemap

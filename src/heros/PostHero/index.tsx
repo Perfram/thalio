@@ -1,18 +1,29 @@
-import { formatDateTime } from 'src/utilities/formatDateTime'
+import { formatDateTime } from '@/utilities/formatDateTime'
 import React from 'react'
+import { getLocale, getTranslations } from 'next-intl/server'
 
 import type { Post } from '@/payload-types'
 
 import { Media } from '@/components/Media'
-import { formatAuthors } from '@/utilities/formatAuthors'
+import { Link } from '@/i18n/navigation'
+import { getDocumentPath } from '@/config/site'
+import { getAuthorDisplayName } from '@/utilities/formatAuthors'
+import type { LocaleCode } from '@/i18n/locales'
 
 export const PostHero: React.FC<{
   post: Post
-}> = ({ post }) => {
-  const { categories, heroImage, populatedAuthors, publishedAt, title } = post
+}> = async ({ post }) => {
+  const { authors, categories, heroImage, publishedAt, title } = post
+  const locale = (await getLocale()) as LocaleCode
+  const tCommon = await getTranslations('common')
+  const tAuthors = await getTranslations('authors')
 
-  const hasAuthors =
-    populatedAuthors && populatedAuthors.length > 0 && formatAuthors(populatedAuthors) !== ''
+  const authorDocs =
+    authors?.filter(
+      (author): author is Exclude<typeof author, number> => typeof author === 'object',
+    ) ?? []
+
+  const hasAuthors = authorDocs.length > 0
 
   return (
     <div className="relative -mt-[10.4rem] flex items-end">
@@ -23,7 +34,7 @@ export const PostHero: React.FC<{
               if (typeof category === 'object' && category !== null) {
                 const { title: categoryTitle } = category
 
-                const titleToUse = categoryTitle || 'Untitled category'
+                const titleToUse = categoryTitle || tCommon('untitledCategory')
 
                 const isLast = index === categories.length - 1
 
@@ -46,17 +57,47 @@ export const PostHero: React.FC<{
             {hasAuthors && (
               <div className="flex flex-col gap-4">
                 <div className="flex flex-col gap-1">
-                  <p className="text-sm">Author</p>
+                  <p className="text-sm">{tAuthors('author')}</p>
 
-                  <p>{formatAuthors(populatedAuthors)}</p>
+                  <p>
+                    {authorDocs.map((author, index) => {
+                      const name = getAuthorDisplayName(author)
+                      if (!name) return null
+
+                      const isLast = index === authorDocs.length - 1
+                      const separator =
+                        index === 0
+                          ? ''
+                          : isLast && authorDocs.length > 1
+                            ? ` ${tAuthors('and')} `
+                            : ', '
+
+                      return (
+                        <React.Fragment key={author.id}>
+                          {separator}
+                          {author.slug ? (
+                            <Link
+                              className="underline-offset-4 hover:underline"
+                              href={getDocumentPath('authors', author.slug)}
+                              locale={locale}
+                            >
+                              {name}
+                            </Link>
+                          ) : (
+                            name
+                          )}
+                        </React.Fragment>
+                      )
+                    })}
+                  </p>
                 </div>
               </div>
             )}
             {publishedAt && (
               <div className="flex flex-col gap-1">
-                <p className="text-sm">Date Published</p>
+                <p className="text-sm">{tAuthors('datePublished')}</p>
 
-                <time dateTime={publishedAt}>{formatDateTime(publishedAt)}</time>
+                <time dateTime={publishedAt}>{formatDateTime(publishedAt, locale)}</time>
               </div>
             )}
           </div>

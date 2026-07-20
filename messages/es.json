@@ -1,0 +1,204 @@
+{
+  "common": {
+    "skipToContent": "Saltar al contenido",
+    "home": "Inicio",
+    "noImage": "Sin imagen",
+    "noPhoto": "Sin foto",
+    "untitledCategory": "Categoría sin título",
+    "close": "Cerrar",
+    "loading": "Cargando, espera un momento...",
+    "logo": "Logo",
+    "logoAlt": "Logo de {siteName}"
+  },
+  "header": {
+    "searchAriaLabel": "Buscar",
+    "homeAriaLabel": "Ir a la página de inicio"
+  },
+  "footer": {
+    "copyright": "© {year} {siteName}. Todos los derechos reservados.",
+    "ctaFallback": "Empezar",
+    "footerAriaLabel": "Pie de página",
+    "socialAriaLabel": "Redes sociales",
+    "legalAriaLabel": "Legal",
+    "social": {
+      "twitter": "Twitter",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "github": "GitHub",
+      "tiktok": "TikTok",
+      "other": "Red social"
+    }
+  },
+  "languageSwitcher": {
+    "label": "Idioma",
+    "en": "English",
+    "es": "Español"
+  },
+  "search": {
+    "title": "Buscar",
+    "description": "Busca en el sitio.",
+    "placeholder": "Buscar",
+    "submit": "enviar",
+    "noResults": "No se encontraron resultados."
+  },
+  "pagination": {
+    "ariaLabel": "paginación",
+    "previous": "Anterior",
+    "previousAriaLabel": "Ir a la página anterior",
+    "next": "Siguiente",
+    "nextAriaLabel": "Ir a la página siguiente",
+    "morePages": "Más páginas"
+  },
+  "pageRange": {
+    "docPlural": "Documentos",
+    "docSingular": "Documento",
+    "postPlural": "Artículos",
+    "postSingular": "Artículo",
+    "caseStudyPlural": "Casos de éxito",
+    "caseStudySingular": "Caso de éxito",
+    "noResults": "La búsqueda no produjo resultados.",
+    "showing": "Mostrando {indexStart}-{indexEnd} de {totalDocs} {label}",
+    "showingSimple": "Mostrando {totalDocs} {label}"
+  },
+  "cookies": {
+    "title": "Usamos cookies",
+    "description": "Usamos cookies para mejorar tu experiencia, analizar el tráfico y ofrecer contenido y anuncios personalizados. Las cookies esenciales de seguridad y funcionamiento básico siempre están activadas. Al hacer clic en «Aceptar», aceptas el uso de cookies adicionales.",
+    "moreInfo": "Para más información, consulta nuestra",
+    "privacyPolicyLink": "política de privacidad",
+    "manageAriaLabel": "Gestionar el consentimiento de cookies",
+    "declineAriaLabel": "Rechazar el consentimiento de cookies",
+    "decline": "Rechazar",
+    "acceptAriaLabel": "Aceptar el consentimiento de cookies",
+    "accept": "Aceptar",
+    "settingsButton": "Configuración de cookies",
+    "preferences": {
+      "title": "Preferencias",
+      "function": {
+        "title": "Función",
+        "description": "Necesarias para funciones básicas del sitio como el idioma, el estado de sesión y las preferencias del usuario.",
+        "ariaLabel": "Activar cookies funcionales"
+      },
+      "security": {
+        "title": "Seguridad",
+        "description": "Protegen contra amenazas de seguridad y garantizan la integridad de la sesión del usuario.",
+        "ariaLabel": "Activar cookies de seguridad"
+      },
+      "analytics": {
+        "title": "Analítica",
+        "description": "Nos ayudan a entender cómo interactúan los visitantes con el sitio web mediante datos agregados.",
+        "ariaLabel": "Activar cookies de analítica"
+      },
+      "marketing": {
+        "title": "Marketing",
+        "description": "Almacenan datos para mostrar anuncios más relevantes para los usuarios.",
+        "ariaLabel": "Activar cookies de marketing"
+      },
+      "user": {
+        "title": "Usuario",
+        "description": "Se usan para recopilar datos identificables del usuario con fines de publicidad dirigida.",
+        "ariaLabel": "Activar cookies de datos de usuario"
+      },
+      "personalise": {
+        "title": "Personalización",
+        "description": "Permiten anuncios personalizados según el historial de navegación y uso.",
+        "ariaLabel": "Activar cookies de personalización de anuncios"
+      },
+      "preference": {
+        "title": "Preferencia",
+        "description": "Ajustan el contenido según el comportamiento y las preferencias de cada usuario.",
+        "ariaLabel": "Activar cookies de personalización de contenido"
+      },
+      "consentNotice": "Al guardar tus preferencias, aceptas el uso de cookies como se describe en nuestra",
+      "privacyPolicy": "Política de privacidad",
+      "privacyPolicyAriaLabel": "Política de privacidad",
+      "consentNoticeSuffix": "Puedes cambiar tus preferencias en cualquier momento haciendo clic en el enlace «Configuración de cookies» del pie de página.",
+      "declineAriaLabel": "Rechazar las preferencias de cookies",
+      "decline": "Rechazar",
+      "acceptAriaLabel": "Aceptar las preferencias de cookies",
+      "accept": "Aceptar"
+    }
+  },
+  "forms": {
+    "internalServerError": "Error interno del servidor",
+    "somethingWentWrong": "Algo salió mal.",
+    "loading": "Cargando, espera un momento...",
+    "requiredField": "Este campo es obligatorio",
+    "requiredIndicator": "(obligatorio)"
+  },
+  "notFound": {
+    "title": "404",
+    "description": "No se encontró esta página.",
+    "goHome": "Ir al inicio"
+  },
+  "blog": {
+    "title": "Blog",
+    "description": "Lee nuestros últimos artículos, guías y novedades.",
+    "pageTitle": "Blog — Página {pageNumber}",
+    "pageDescription": "Explora nuestros artículos, página {pageNumber}.",
+    "breadcrumbHome": "Inicio",
+    "breadcrumbBlog": "Blog"
+  },
+  "caseStudies": {
+    "title": "Casos de éxito",
+    "description": "Descubre cómo los centros de buceo funcionan mejor con ThalioDive.",
+    "pageTitle": "Casos de éxito — Página {pageNumber}",
+    "pageDescription": "Explora los casos de éxito de centros de buceo, página {pageNumber}.",
+    "breadcrumbHome": "Inicio",
+    "breadcrumbCaseStudies": "Casos de éxito",
+    "challenge": "Reto",
+    "solution": "Solución",
+    "results": "Resultados",
+    "relatedCaseStudies": "Casos de éxito relacionados",
+    "customer": "Cliente",
+    "centerType": {
+      "dive_shop": "Tienda de buceo",
+      "resort": "Resort",
+      "liveaboard": "Liveaboard",
+      "training_center": "Centro de formación",
+      "club": "Club"
+    }
+  },
+  "authors": {
+    "title": "Conoce a nuestros autores",
+    "description": "Descubre el conocimiento y la experiencia de nuestro equipo de expertos.",
+    "breadcrumbHome": "Inicio",
+    "breadcrumbAuthors": "Autores",
+    "postsBy": "Artículos de {name}",
+    "author": "Autor",
+    "datePublished": "Fecha de publicación",
+    "and": "y",
+    "social": {
+      "website": "Sitio web",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "github": "GitHub",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "youtube": "YouTube",
+      "other": "Enlace"
+    }
+  },
+  "faq": {
+    "heading": "Preguntas frecuentes",
+    "contactAlt": "Contacto",
+    "contactUs": "Contáctanos"
+  },
+  "fishCollect": {
+    "common": "Común",
+    "uncommon": "Poco común",
+    "rare": "Raro",
+    "epic": "Épico",
+    "collected": "Recolectado",
+    "collect": "Recolectar"
+  },
+  "code": {
+    "copy": "Copiar",
+    "copied": "¡Copiado!"
+  },
+  "carousel": {
+    "previousSlide": "Diapositiva anterior",
+    "nextSlide": "Diapositiva siguiente"
+  }
+}

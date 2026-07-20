@@ -2,14 +2,17 @@ import { getServerSideSitemap } from 'next-sitemap'
 import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
+import { getServerSideURL } from '@/utilities/getURL'
+import { SITE_PATHS } from '@/config/site'
+import {
+  buildLocalizedSitemapEntries,
+  buildLocalizedStaticSitemapEntries,
+} from '@/utilities/buildLocalizedSitemapEntries'
 
 const getPagesSitemap = unstable_cache(
   async () => {
     const payload = await getPayload({ config })
-    const SITE_URL =
-      process.env.NEXT_PUBLIC_SERVER_URL ||
-      process.env.VERCEL_PROJECT_PRODUCTION_URL ||
-      'https://example.com'
+    const SITE_URL = getServerSideURL()
 
     const results = await payload.find({
       collection: 'pages',
@@ -18,6 +21,7 @@ const getPagesSitemap = unstable_cache(
       depth: 0,
       limit: 1000,
       pagination: false,
+      locale: 'all',
       where: {
         _status: {
           equals: 'published',
@@ -26,31 +30,32 @@ const getPagesSitemap = unstable_cache(
       select: {
         slug: true,
         updatedAt: true,
+        meta: {
+          noindex: true,
+        },
       },
     })
 
     const dateFallback = new Date().toISOString()
 
-    const defaultSitemap = [
-      {
-        loc: `${SITE_URL}/search`,
-        lastmod: dateFallback,
-      },
-      {
-        loc: `${SITE_URL}/posts`,
-        lastmod: dateFallback,
-      },
-    ]
+    const defaultSitemap = buildLocalizedStaticSitemapEntries({
+      siteUrl: SITE_URL,
+      path: SITE_PATHS.blog,
+      lastmod: dateFallback,
+    })
 
     const sitemap = results.docs
       ? results.docs
-          .filter((page) => Boolean(page?.slug))
-          .map((page) => {
-            return {
-              loc: page?.slug === 'home' ? `${SITE_URL}/` : `${SITE_URL}/${page?.slug}`,
+          // Exclude documents the editor has marked noindex.
+          .filter((page) => Boolean(page?.slug) && !page?.meta?.noindex)
+          .flatMap((page) =>
+            buildLocalizedSitemapEntries({
+              collection: 'pages',
+              siteUrl: SITE_URL,
+              slugs: page.slug as unknown as Record<string, string | null | undefined>,
               lastmod: page.updatedAt || dateFallback,
-            }
-          })
+            }),
+          )
       : []
 
     return [...defaultSitemap, ...sitemap]

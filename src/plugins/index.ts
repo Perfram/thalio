@@ -10,22 +10,28 @@ import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
-import { Page, Post } from '@/payload-types'
+import { CaseStudy, Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
+import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
+import { buildLocalizedPath, getDocumentPath } from '@/config/site'
+import { isSupportedLocale } from '@/i18n/locales'
 
-const generateTitle: GenerateTitle<Post | Page> = ({ doc }) => {
-  return doc?.title ? `${doc.title} | Payload Website Template` : 'Payload Website Template'
+const generateTitle: GenerateTitle<Post | Page | CaseStudy> = ({ doc }) => {
+  // Bare title only — the frontend appends the site name once in generateMeta.
+  return doc?.title || ''
 }
 
-const generateURL: GenerateURL<Post | Page> = ({ doc }) => {
+const generateURL: GenerateURL<Post | Page | CaseStudy> = ({ doc, collectionSlug, locale }) => {
   const url = getServerSideURL()
 
-  return doc?.slug ? `${url}/${doc.slug}` : url
+  if (!doc?.slug) return url
+  const path = getDocumentPath(collectionSlug ?? 'pages', doc.slug)
+  return `${url}${isSupportedLocale(locale) ? buildLocalizedPath(locale, path) : path}`
 }
 
 export const plugins: Plugin[] = [
   redirectsPlugin({
-    collections: ['pages', 'posts'],
+    collections: ['pages', 'posts', 'authors', 'case-studies'],
     overrides: {
       // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
       fields: ({ defaultFields }) => {
@@ -36,6 +42,7 @@ export const plugins: Plugin[] = [
               admin: {
                 description: 'You will need to rebuild the website when changing this field.',
               },
+              localized: true,
             }
           }
           return field
@@ -43,6 +50,9 @@ export const plugins: Plugin[] = [
       },
       hooks: {
         afterChange: [revalidateRedirects],
+      },
+      admin: {
+        group: COLLECTION_GROUPS.TOOLS,
       },
     },
   }),
@@ -59,6 +69,9 @@ export const plugins: Plugin[] = [
       payment: false,
     },
     formOverrides: {
+      admin: {
+        group: COLLECTION_GROUPS.TOOLS,
+      },
       fields: ({ defaultFields }) => {
         return defaultFields.map((field) => {
           if ('name' in field && field.name === 'confirmationMessage') {
@@ -79,13 +92,22 @@ export const plugins: Plugin[] = [
         })
       },
     },
+    formSubmissionOverrides: {
+      admin: {
+        group: COLLECTION_GROUPS.TOOLS,
+      },
+    },
   }),
   searchPlugin({
-    collections: ['posts'],
+    collections: ['posts', 'case-studies'],
+    localize: true,
     beforeSync: beforeSyncWithSearch,
     searchOverrides: {
       fields: ({ defaultFields }) => {
         return [...defaultFields, ...searchFields]
+      },
+      admin: {
+        group: COLLECTION_GROUPS.TOOLS,
       },
     },
   }),

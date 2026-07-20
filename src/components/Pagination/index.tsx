@@ -1,4 +1,3 @@
-'use client'
 import {
   Pagination as PaginationComponent,
   PaginationContent,
@@ -8,18 +7,23 @@ import {
   PaginationNext,
   PaginationPrevious,
 } from '@/components/ui/pagination'
+import { SITE_PATHS } from '@/config/site'
 import { cn } from '@/utilities/ui'
-import { useRouter } from 'next/navigation'
 import React from 'react'
+
+/** Page 1 lives at `basePath`; deeper pages at `basePath/page/N`. */
+function pageHref(basePath: string, page: number): string {
+  return page <= 1 ? basePath : `${basePath}/page/${page}`
+}
 
 export const Pagination: React.FC<{
   className?: string
   page: number
   totalPages: number
+  /** Listing root path, e.g. `/blog` or `/case-studies`. Defaults to blog. */
+  basePath?: string
 }> = (props) => {
-  const router = useRouter()
-
-  const { className, page, totalPages } = props
+  const { className, page, totalPages, basePath = SITE_PATHS.blog } = props
   const hasNextPage = page < totalPages
   const hasPrevPage = page > 1
 
@@ -31,12 +35,7 @@ export const Pagination: React.FC<{
       <PaginationComponent>
         <PaginationContent>
           <PaginationItem>
-            <PaginationPrevious
-              disabled={!hasPrevPage}
-              onClick={() => {
-                router.push(`/posts/page/${page - 1}`)
-              }}
-            />
+            <PaginationPrevious href={hasPrevPage ? pageHref(basePath, page - 1) : undefined} />
           </PaginationItem>
 
           {hasExtraPrevPages && (
@@ -47,36 +46,19 @@ export const Pagination: React.FC<{
 
           {hasPrevPage && (
             <PaginationItem>
-              <PaginationLink
-                onClick={() => {
-                  router.push(`/posts/page/${page - 1}`)
-                }}
-              >
-                {page - 1}
-              </PaginationLink>
+              <PaginationLink href={pageHref(basePath, page - 1)}>{page - 1}</PaginationLink>
             </PaginationItem>
           )}
 
           <PaginationItem>
-            <PaginationLink
-              isActive
-              onClick={() => {
-                router.push(`/posts/page/${page}`)
-              }}
-            >
+            <PaginationLink href={pageHref(basePath, page)} isActive>
               {page}
             </PaginationLink>
           </PaginationItem>
 
           {hasNextPage && (
             <PaginationItem>
-              <PaginationLink
-                onClick={() => {
-                  router.push(`/posts/page/${page + 1}`)
-                }}
-              >
-                {page + 1}
-              </PaginationLink>
+              <PaginationLink href={pageHref(basePath, page + 1)}>{page + 1}</PaginationLink>
             </PaginationItem>
           )}
 
@@ -87,12 +69,7 @@ export const Pagination: React.FC<{
           )}
 
           <PaginationItem>
-            <PaginationNext
-              disabled={!hasNextPage}
-              onClick={() => {
-                router.push(`/posts/page/${page + 1}`)
-              }}
-            />
+            <PaginationNext href={hasNextPage ? pageHref(basePath, page + 1) : undefined} />
           </PaginationItem>
         </PaginationContent>
       </PaginationComponent>

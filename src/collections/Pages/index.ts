@@ -5,6 +5,8 @@ import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
 import { Content } from '../../blocks/Content/config'
+import { FAQ } from '../../blocks/FAQ/config'
+import { FishCollect } from '../../blocks/FishCollect/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { hero } from '@/heros/config'
@@ -20,9 +22,12 @@ import {
   OverviewField,
   PreviewField,
 } from '@payloadcms/plugin-seo/fields'
+import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
+import { metaRobotsFields } from '@/fields/metaRobots'
 
-export const Pages: CollectionConfig<'pages'> = {
+export const Pages: CollectionConfig = {
   slug: 'pages',
+  trash: true,
   access: {
     create: authenticated,
     delete: authenticated,
@@ -31,12 +36,16 @@ export const Pages: CollectionConfig<'pages'> = {
   },
   // This config controls what's populated by default when a page is referenced
   // https://payloadcms.com/docs/queries/select#defaultpopulate-collection-config-property
-  // Type safe if the collection slug generic is passed to `CollectionConfig` - `CollectionConfig<'pages'>
+  // NOTE: the slug generic (CollectionConfig<'pages'>) is dropped to work around a TypeScript 6
+  // regression where a slug-typed config's defaultPopulate is not assignable to buildConfig's
+  // collections array. defaultPopulate falls back to SelectType (keys no longer field-checked);
+  // restore the generic once the core types are fixed.
   defaultPopulate: {
     title: true,
     slug: true,
   },
   admin: {
+    group: COLLECTION_GROUPS.CONTENT,
     defaultColumns: ['title', 'slug', 'updatedAt'],
     livePreview: {
       url: ({ data, req }) =>
@@ -58,6 +67,7 @@ export const Pages: CollectionConfig<'pages'> = {
     {
       name: 'title',
       type: 'text',
+      localized: true,
       required: true,
     },
     {
@@ -72,7 +82,8 @@ export const Pages: CollectionConfig<'pages'> = {
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock],
+              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock, FAQ, FishCollect],
+              localized: true,
               required: true,
               admin: {
                 initCollapsed: true,
@@ -106,6 +117,7 @@ export const Pages: CollectionConfig<'pages'> = {
               titlePath: 'meta.title',
               descriptionPath: 'meta.description',
             }),
+            metaRobotsFields,
           ],
         },
       ],
@@ -117,7 +129,7 @@ export const Pages: CollectionConfig<'pages'> = {
         position: 'sidebar',
       },
     },
-    slugField(),
+    slugField({ localized: true }),
   ],
   hooks: {
     afterChange: [revalidatePage],
@@ -126,11 +138,8 @@ export const Pages: CollectionConfig<'pages'> = {
   },
   versions: {
     drafts: {
-      autosave: {
-        interval: 100, // We set this interval for optimal live preview
-      },
       schedulePublish: true,
     },
-    maxPerDoc: 50,
+    maxPerDoc: 20,
   },
 }

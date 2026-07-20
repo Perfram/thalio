@@ -4,6 +4,7 @@ import type { FieldErrorsImpl, FieldValues, UseFormRegister } from 'react-hook-f
 import { Label } from '@/components/ui/label'
 import { Textarea as TextAreaComponent } from '@/components/ui/textarea'
 import React from 'react'
+import { useTranslations } from 'next-intl'
 
 import { Error } from '../Error'
 import { Width } from '../Width'
@@ -15,6 +16,7 @@ export const Textarea: React.FC<
     rows?: number
   }
 > = ({ name, defaultValue, errors, label, register, required, rows = 3, width }) => {
+  const t = useTranslations('forms')
   return (
     <Width width={width}>
       <Label htmlFor={name}>
@@ -22,7 +24,7 @@ export const Textarea: React.FC<
 
         {required && (
           <span className="required">
-            * <span className="sr-only">(required)</span>
+            * <span className="sr-only">{t('requiredIndicator')}</span>
           </span>
         )}
       </Label>

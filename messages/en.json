@@ -1,0 +1,204 @@
+{
+  "common": {
+    "skipToContent": "Skip to content",
+    "home": "Home",
+    "noImage": "No image",
+    "noPhoto": "No photo",
+    "untitledCategory": "Untitled category",
+    "close": "Close",
+    "loading": "Loading, please wait...",
+    "logo": "Logo",
+    "logoAlt": "{siteName} logo"
+  },
+  "header": {
+    "searchAriaLabel": "Search",
+    "homeAriaLabel": "Go to homepage"
+  },
+  "footer": {
+    "copyright": "© {year} {siteName}. All rights reserved.",
+    "ctaFallback": "Get started",
+    "footerAriaLabel": "Footer",
+    "socialAriaLabel": "Social",
+    "legalAriaLabel": "Legal",
+    "social": {
+      "twitter": "Twitter",
+      "linkedin": "LinkedIn",
+      "facebook": "Facebook",
+      "instagram": "Instagram",
+      "youtube": "YouTube",
+      "github": "GitHub",
+      "tiktok": "TikTok",
+      "other": "Social"
+    }
+  },
+  "languageSwitcher": {
+    "label": "Language",
+    "en": "English",
+    "es": "Español"
+  },
+  "search": {
+    "title": "Search",
+    "description": "Search the site.",
+    "placeholder": "Search",
+    "submit": "submit",
+    "noResults": "No results found."
+  },
+  "pagination": {
+    "ariaLabel": "pagination",
+    "previous": "Previous",
+    "previousAriaLabel": "Go to previous page",
+    "next": "Next",
+    "nextAriaLabel": "Go to next page",
+    "morePages": "More pages"
+  },
+  "pageRange": {
+    "docPlural": "Docs",
+    "docSingular": "Doc",
+    "postPlural": "Posts",
+    "postSingular": "Post",
+    "caseStudyPlural": "Case studies",
+    "caseStudySingular": "Case study",
+    "noResults": "Search produced no results.",
+    "showing": "Showing {indexStart}-{indexEnd} of {totalDocs} {label}",
+    "showingSimple": "Showing {totalDocs} {label}"
+  },
+  "cookies": {
+    "title": "We use cookies",
+    "description": "We use cookies to improve your experience, analyse traffic, and deliver personalised content and ads. Essential cookies for security and core functionality are always enabled. By clicking \"Accept\", you consent to our use of additional cookies.",
+    "moreInfo": "For more information, see our",
+    "privacyPolicyLink": "privacy policy",
+    "manageAriaLabel": "Manage cookie consent",
+    "declineAriaLabel": "Decline cookie consent",
+    "decline": "Decline",
+    "acceptAriaLabel": "Accept cookie consent",
+    "accept": "Accept",
+    "settingsButton": "Cookie settings",
+    "preferences": {
+      "title": "Preferences",
+      "function": {
+        "title": "Function",
+        "description": "Required for core site features such as language settings, login status, and user preferences.",
+        "ariaLabel": "Enable functional cookies"
+      },
+      "security": {
+        "title": "Security",
+        "description": "Protect against security threats and ensure user session integrity.",
+        "ariaLabel": "Enable security cookies"
+      },
+      "analytics": {
+        "title": "Analytics",
+        "description": "Help us understand how visitors interact with the website using aggregated data.",
+        "ariaLabel": "Enable analytics cookies"
+      },
+      "marketing": {
+        "title": "Marketing",
+        "description": "Store data to serve ads that are more relevant to users.",
+        "ariaLabel": "Enable marketing cookies"
+      },
+      "user": {
+        "title": "User",
+        "description": "Used to collect identifiable user data for targeted advertising.",
+        "ariaLabel": "Enable user data cookies"
+      },
+      "personalise": {
+        "title": "Personalise",
+        "description": "Enables personalised ads based on browsing and usage history.",
+        "ariaLabel": "Enable ad personalization cookies"
+      },
+      "preference": {
+        "title": "Preference",
+        "description": "Adjusts content based on individual user behavior and preferences.",
+        "ariaLabel": "Enable content personalization cookies"
+      },
+      "consentNotice": "By saving your preferences, you consent to the use of cookies as described in our",
+      "privacyPolicy": "Privacy Policy",
+      "privacyPolicyAriaLabel": "Privacy Policy",
+      "consentNoticeSuffix": "You can change your preferences at any time by clicking the \"Cookie settings\" link in the footer.",
+      "declineAriaLabel": "Decline cookie preferences",
+      "decline": "Decline",
+      "acceptAriaLabel": "Accept cookie preferences",
+      "accept": "Accept"
+    }
+  },
+  "forms": {
+    "internalServerError": "Internal Server Error",
+    "somethingWentWrong": "Something went wrong.",
+    "loading": "Loading, please wait...",
+    "requiredField": "This field is required",
+    "requiredIndicator": "(required)"
+  },
+  "notFound": {
+    "title": "404",
+    "description": "This page could not be found.",
+    "goHome": "Go home"
+  },
+  "blog": {
+    "title": "Blog",
+    "description": "Read our latest articles, guides, and updates.",
+    "pageTitle": "Blog — Page {pageNumber}",
+    "pageDescription": "Browse our articles, page {pageNumber}.",
+    "breadcrumbHome": "Home",
+    "breadcrumbBlog": "Blog"
+  },
+  "caseStudies": {
+    "title": "Case Studies",
+    "description": "See how dive centers run smoother with ThalioDive.",
+    "pageTitle": "Case Studies — Page {pageNumber}",
+    "pageDescription": "Browse dive center case studies, page {pageNumber}.",
+    "breadcrumbHome": "Home",
+    "breadcrumbCaseStudies": "Case Studies",
+    "challenge": "Challenge",
+    "solution": "Solution",
+    "results": "Results",
+    "relatedCaseStudies": "Related case studies",
+    "customer": "Customer",
+    "centerType": {
+      "dive_shop": "Dive shop",
+      "resort": "Resort",
+      "liveaboard": "Liveaboard",
+      "training_center": "Training center",
+      "club": "Club"
+    }
+  },
+  "authors": {
+    "title": "Explore Our Authors",
+    "description": "Discover a wealth of knowledge and expertise from our team of experts.",
+    "breadcrumbHome": "Home",
+    "breadcrumbAuthors": "Authors",
+    "postsBy": "Posts by {name}",
+    "author": "Author",
+    "datePublished": "Date Published",
+    "and": "and",
+    "social": {
+      "website": "Website",
+      "linkedin": "LinkedIn",
+      "x": "X",
+      "github": "GitHub",
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "youtube": "YouTube",
+      "other": "Link"
+    }
+  },
+  "faq": {
+    "heading": "FAQ",
+    "contactAlt": "Contact",
+    "contactUs": "Contact us"
+  },
+  "fishCollect": {
+    "common": "Common",
+    "uncommon": "Uncommon",
+    "rare": "Rare",
+    "epic": "Epic",
+    "collected": "Collected",
+    "collect": "Collect"
+  },
+  "code": {
+    "copy": "Copy",
+    "copied": "Copied!"
+  },
+  "carousel": {
+    "previousSlide": "Previous slide",
+    "nextSlide": "Next slide"
+  }
+}

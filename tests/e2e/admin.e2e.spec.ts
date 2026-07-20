@@ -6,6 +6,11 @@ test.describe('Admin Panel', () => {
   let page: Page
 
   test.beforeAll(async ({ browser }, testInfo) => {
+    // The localized schema (per-locale `_locales` tables for most collections)
+    // makes Payload's dev-mode schema pull/push noticeably slower than the
+    // default 30s hook timeout, so give it more room here.
+    testInfo.setTimeout(90_000)
+
     await seedTestUser()
 
     const context = await browser.newContext()
@@ -14,20 +19,22 @@ test.describe('Admin Panel', () => {
     await login({ page, user: testUser })
   })
 
-  test.afterAll(async () => {
+  test.afterAll(async ({}, testInfo) => {
+    testInfo.setTimeout(90_000)
+
     await cleanupTestUser()
   })
 
   test('can navigate to dashboard', async () => {
     await page.goto('http://localhost:3000/admin')
     await expect(page).toHaveURL('http://localhost:3000/admin')
-    const dashboardArtifact = page.locator('span[title="Dashboard"]').first()
+    const dashboardArtifact = page.locator('.step-nav__home').first()
     await expect(dashboardArtifact).toBeVisible()
   })
 
   test('can navigate to list view', async () => {
     await page.goto('http://localhost:3000/admin/collections/users')
-    await expect(page).toHaveURL('http://localhost:3000/admin/collections/users')
+    await expect(page).toHaveURL(/\/admin\/collections\/users(\?.*)?$/)
     const listViewArtifact = page.locator('h1', { hasText: 'Users' }).first()
     await expect(listViewArtifact).toBeVisible()
   })

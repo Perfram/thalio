@@ -10,6 +10,7 @@ import { fileURLToPath } from 'url'
 
 import { anyone } from '../access/anyone'
 import { authenticated } from '../access/authenticated'
+import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -23,15 +24,24 @@ export const Media: CollectionConfig = {
     read: anyone,
     update: authenticated,
   },
+  admin: {
+    group: COLLECTION_GROUPS.CONTENT,
+  },
   fields: [
     {
       name: 'alt',
       type: 'text',
-      //required: true,
+      localized: true,
+      required: true,
+      admin: {
+        description:
+          'Describe the image for screen readers and SEO. For purely decorative images, a short label is fine.',
+      },
     },
     {
       name: 'caption',
       type: 'richText',
+      localized: true,
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
           return [...rootFeatures, FixedToolbarFeature(), InlineToolbarFeature()]

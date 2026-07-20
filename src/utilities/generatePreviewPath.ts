@@ -1,18 +1,15 @@
 import { PreviewSearchParams } from '@/app/(frontend)/next/preview/route'
-import { PayloadRequest, CollectionSlug } from 'payload'
-
-const collectionPrefixMap: Partial<Record<CollectionSlug, string>> = {
-  posts: '/posts',
-  pages: '',
-}
+import { PayloadRequest } from 'payload'
+import { buildLocalizedPath, getDocumentPath, type RoutableCollection } from '@/config/site'
+import { isSupportedLocale } from '@/i18n/locales'
 
 type Props = {
-  collection: keyof typeof collectionPrefixMap
+  collection: RoutableCollection
   slug: string
   req: PayloadRequest
 }
 
-export const generatePreviewPath = ({ collection, slug }: Props) => {
+export const generatePreviewPath = ({ collection, slug, req }: Props) => {
   if (slug === undefined || slug === null) {
     return null
   }
@@ -20,8 +17,11 @@ export const generatePreviewPath = ({ collection, slug }: Props) => {
   // Encode to support slugs with special characters
   const encodedSlug = encodeURIComponent(slug)
 
+  const path = getDocumentPath(collection, encodedSlug)
+  const localizedPath = isSupportedLocale(req.locale) ? buildLocalizedPath(req.locale, path) : path
+
   const encodedParams = new URLSearchParams({
-    path: `${collectionPrefixMap[collection]}/${encodedSlug}`,
+    path: localizedPath,
     previewSecret: process.env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
 

@@ -1,12 +1,18 @@
 import type { GlobalAfterChangeHook } from 'payload'
 
 import { revalidateTag } from 'next/cache'
+import { DEFAULT_LOCALE, isSupportedLocale } from '@/i18n/locales'
 
-export const revalidateHeader: GlobalAfterChangeHook = ({ doc, req: { payload, context } }) => {
+export const revalidateHeader: GlobalAfterChangeHook = ({
+  doc,
+  req: { payload, context, locale },
+}) => {
+  const activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE
+
   if (!context.disableRevalidate) {
-    payload.logger.info(`Revalidating header`)
+    payload.logger.info(`Revalidating header (${activeLocale})`)
 
-    revalidateTag('global_header', 'max')
+    revalidateTag(`global_header_${activeLocale}`, 'max')
   }
 
   return doc

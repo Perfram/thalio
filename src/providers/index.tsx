@@ -1,14 +1,15 @@
 import React from 'react'
 
-import { HeaderThemeProvider } from './HeaderTheme'
-import { ThemeProvider } from './Theme'
+import { AnalyticsProvider } from './Analytics'
+
+export type AnalyticsConfig = {
+  gtmId?: string
+  gtmScriptUrl?: string
+}
 
 export const Providers: React.FC<{
   children: React.ReactNode
-}> = ({ children }) => {
-  return (
-    <ThemeProvider>
-      <HeaderThemeProvider>{children}</HeaderThemeProvider>
-    </ThemeProvider>
-  )
+  analyticsConfig?: AnalyticsConfig
+}> = ({ children, analyticsConfig }) => {
+  return <AnalyticsProvider config={analyticsConfig}>{children}</AnalyticsProvider>
 }

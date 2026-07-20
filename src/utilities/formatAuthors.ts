@@ -1,24 +1,24 @@
-import { Post } from '@/payload-types'
+import type { Author } from '@/payload-types'
+import { DEFAULT_LOCALE, type LocaleCode } from '@/i18n/locales'
+
+export const getAuthorDisplayName = (
+  author: Pick<Author, 'name' | 'lastName'> | { name?: string | null; lastName?: string | null },
+): string => {
+  return [author.name, author.lastName].filter(Boolean).join(' ')
+}
 
 /**
- * Formats an array of populatedAuthors from Posts into a prettified string.
- * @param authors - The populatedAuthors array from a Post.
- * @returns A prettified string of authors.
+ * Formats post authors into a prettified, locale-aware string using
+ * `Intl.ListFormat` (e.g. "A and B" in English, "A y B" in Spanish).
  * @example
- *
  * [Author1, Author2] becomes 'Author1 and Author2'
  * [Author1, Author2, Author3] becomes 'Author1, Author2, and Author3'
- *
  */
 export const formatAuthors = (
-  authors: NonNullable<NonNullable<Post['populatedAuthors']>[number]>[],
+  authors: Array<Pick<Author, 'name' | 'lastName'> | { name?: string | null; lastName?: string | null }>,
+  locale: LocaleCode = DEFAULT_LOCALE,
 ) => {
-  // Ensure we don't have any authors without a name
-  const authorNames = authors.map((author) => author.name).filter(Boolean)
+  const authorNames = authors.map(getAuthorDisplayName).filter(Boolean)
 
-  if (authorNames.length === 0) return ''
-  if (authorNames.length === 1) return authorNames[0]
-  if (authorNames.length === 2) return `${authorNames[0]} and ${authorNames[1]}`
-
-  return `${authorNames.slice(0, -1).join(', ')} and ${authorNames[authorNames.length - 1]}`
+  return new Intl.ListFormat(locale, { style: 'long', type: 'conjunction' }).format(authorNames)
 }

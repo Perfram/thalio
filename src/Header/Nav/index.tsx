@@ -1,15 +1,18 @@
 'use client'
 
 import React from 'react'
+import { useTranslations } from 'next-intl'
 
 import type { Header as HeaderType } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
-import Link from 'next/link'
+import { Link } from '@/i18n/navigation'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { SearchIcon } from 'lucide-react'
 
 export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
   const navItems = data?.navItems || []
+  const t = useTranslations('header')
 
   return (
     <nav className="flex gap-3 items-center">
@@ -17,9 +20,10 @@ export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
         return <CMSLink key={i} {...link} appearance="link" />
       })}
       <Link href="/search">
-        <span className="sr-only">Search</span>
+        <span className="sr-only">{t('searchAriaLabel')}</span>
         <SearchIcon className="w-5 text-primary" />
       </Link>
+      <LanguageSwitcher />
     </nav>
   )
 }

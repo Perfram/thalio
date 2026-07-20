@@ -1,6 +1,7 @@
 import type { CollectionConfig } from 'payload'
 
 import { authenticated } from '../../access/authenticated'
+import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -12,6 +13,7 @@ export const Users: CollectionConfig = {
     update: authenticated,
   },
   admin: {
+    group: COLLECTION_GROUPS.ACCESS,
     defaultColumns: ['name', 'email'],
     useAsTitle: 'name',
   },
@@ -23,4 +25,5 @@ export const Users: CollectionConfig = {
     },
   ],
   timestamps: true,
+  versions: false,
 }
