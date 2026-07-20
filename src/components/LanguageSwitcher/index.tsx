@@ -1,45 +1,84 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect, useRef } from 'react'
+import { ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { cn } from '@/utilities/ui'
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/i18n/locales'
-import { usePathname, useRouter } from '@/i18n/navigation'
+import { Link, usePathname } from '@/i18n/navigation'
 
 /**
- * Minimal locale toggle: renders one button per supported locale, swapping to
- * the equivalent path in the target locale while preserving the current
- * pathname. Deliberately simple (no dropdown dependency) since there are only
- * two locales today — safe to upgrade to a dropdown once a third locale
- * (e.g. Catalan) is added and a flat list gets crowded.
+ * Locale dropdown that preserves the current pathname while switching
+ * language. Uses real `<a>` links (via next-intl's `Link`) so every locale
+ * alternative is crawlable and carries the correct `hreflang`. Built on
+ * native `<details>` so the option list stays in the document for crawlers
+ * without needing a portal/`forceMount` workaround.
  */
 export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }) => {
   const activeLocale = useLocale() as LocaleCode
   const pathname = usePathname()
-  const router = useRouter()
   const t = useTranslations('languageSwitcher')
+  const detailsRef = useRef<HTMLDetailsElement>(null)
+
+  useEffect(() => {
+    const close = () => detailsRef.current?.removeAttribute('open')
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!detailsRef.current?.contains(event.target as Node)) close()
+    }
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') close()
+    }
+
+    document.addEventListener('pointerdown', onPointerDown)
+    document.addEventListener('keydown', onKeyDown)
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [])
 
   return (
-    <div className={cn('flex items-center gap-1', className)} aria-label={t('label')}>
-      {SUPPORTED_LOCALES.map(({ code }, index) => (
-        <React.Fragment key={code}>
-          {index > 0 && <span className="text-muted-foreground" aria-hidden="true">/</span>}
-          <button
-            type="button"
-            lang={code}
-            aria-current={code === activeLocale ? 'true' : undefined}
-            disabled={code === activeLocale}
-            onClick={() => router.replace(pathname, { locale: code })}
-            className={cn(
-              'text-sm font-medium uppercase transition-opacity hover:opacity-75 disabled:cursor-default disabled:opacity-100',
-              code === activeLocale ? 'text-foreground' : 'text-muted-foreground',
-            )}
-          >
-            {code}
-          </button>
-        </React.Fragment>
-      ))}
-    </div>
+    <details ref={detailsRef} className={cn('relative', className)}>
+      <summary
+        aria-label={t('label')}
+        className={cn(
+          'flex cursor-pointer list-none items-center gap-1 text-sm font-medium uppercase text-muted-foreground transition-opacity hover:opacity-75',
+          '[&::-webkit-details-marker]:hidden',
+        )}
+      >
+        <span aria-hidden="true">{activeLocale}</span>
+        <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+      </summary>
+
+      <ul
+        role="list"
+        className="absolute right-0 z-50 mt-2 min-w-36 overflow-hidden rounded-md border bg-background shadow-sm"
+      >
+        {SUPPORTED_LOCALES.map(({ code }) => {
+          const isActive = code === activeLocale
+
+          return (
+            <li key={code}>
+              <Link
+                href={pathname}
+                locale={code}
+                lang={code}
+                aria-current={isActive ? 'true' : undefined}
+                onClick={() => detailsRef.current?.removeAttribute('open')}
+                className={cn(
+                  'block px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                  isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
+                )}
+              >
+                {t(code)}
+              </Link>
+            </li>
+          )
+        })}
+      </ul>
+    </details>
   )
 }

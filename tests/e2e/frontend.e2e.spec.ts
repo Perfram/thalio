@@ -49,7 +49,11 @@ test.describe('Frontend (Spanish, /es locale)', () => {
 
   test('language switcher navigates back to the English version of the page', async ({ page }) => {
     await page.goto(`${baseURL}/es/blog`)
-    await page.getByRole('button', { name: 'en', exact: true }).click()
-    await expect(page).toHaveURL(`${baseURL}/blog`)
+    // Open the dropdown, then follow the crawlable English <a> link.
+    await page.getByLabel('Idioma').click()
+    await page.getByRole('link', { name: 'English' }).click()
+    // next-intl may briefly land on `/en/blog` (cookie update) before
+    // redirecting to the unprefixed `/blog` under localePrefix: 'as-needed'.
+    await expect(page).toHaveURL(/\/(en\/)?blog\/?$/)
   })
 })
