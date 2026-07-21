@@ -45,6 +45,7 @@
   --breakpoint-2xl: 86rem;
   --font-sans: var(--font-open-sans), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-montserrat), ui-sans-serif, system-ui, sans-serif;
+  --font-handwriting: var(--font-indie-flower), ui-sans-serif, cursive;
 
   --color-primary-50: #eef9ff;
   --color-primary-100: #dcf3ff;
@@ -377,6 +378,25 @@
   50% {
     opacity: 0.95;
     filter: blur(0.15px);
+  }
+}
+
+@keyframes home-hero-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.home-hero-marquee {
+  animation: home-hero-marquee 32s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-marquee {
+    animation: none;
   }
 }
 

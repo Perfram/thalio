@@ -226,6 +226,7 @@
   },
   "homeHero": {
     "switcherAriaLabel": "Choose your audience",
+    "switcherHint": "Who are you?",
     "forDiveCenters": "For dive centers",
     "forDivers": "For divers",
     "headline": "The dive platform built for centers and divers.",

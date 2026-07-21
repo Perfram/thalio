@@ -8,6 +8,7 @@ import React, { cache } from 'react'
 import { setRequestLocale } from 'next-intl/server'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { HomeHero } from '@/heros/HomeHero'
 import { RenderHero } from '@/heros/RenderHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
@@ -70,13 +71,13 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { hero, layout } = page
 
   return (
-    <div className="pt-16 pb-24">
+    <div className={decodedSlug === 'home' ? 'pb-24' : 'pt-16 pb-24'}>
       {/* Allows redirects for valid pages too */}
       <PayloadRedirects disableNotFound url={url} />
 
       {draft && <LivePreviewListener />}
 
-      <RenderHero {...hero} />
+      {decodedSlug === 'home' ? <HomeHero /> : <RenderHero {...hero} />}
       <RenderBlocks blocks={layout} />
     </div>
   )

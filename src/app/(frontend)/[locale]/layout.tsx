@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 
 import { cn } from '@/utilities/ui'
-import { Montserrat, Open_Sans } from 'next/font/google'
+import { Indie_Flower, Montserrat, Open_Sans } from 'next/font/google'
 import React from 'react'
 
 const montserrat = Montserrat({
@@ -13,6 +13,13 @@ const montserrat = Montserrat({
 const openSans = Open_Sans({
   subsets: ['latin'],
   variable: '--font-open-sans',
+  display: 'swap',
+})
+
+const indieFlower = Indie_Flower({
+  weight: '400',
+  subsets: ['latin'],
+  variable: '--font-indie-flower',
   display: 'swap',
 })
 
@@ -122,7 +129,7 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
   }
 
   return (
-    <html className={cn(montserrat.variable, openSans.variable)} lang={lang}>
+    <html className={cn(montserrat.variable, openSans.variable, indieFlower.variable)} lang={lang}>
       <head>
         {faviconUrl ? (
           <link href={faviconUrl} rel="icon" />

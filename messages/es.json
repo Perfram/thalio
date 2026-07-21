@@ -223,5 +223,37 @@
   "carousel": {
     "previousSlide": "Diapositiva anterior",
     "nextSlide": "Diapositiva siguiente"
+  },
+  "homeHero": {
+    "switcherAriaLabel": "Elige tu audiencia",
+    "switcherHint": "¿Quién eres?",
+    "forDiveCenters": "Para centros de buceo",
+    "forDivers": "Para buceadores",
+    "headline": "La plataforma de buceo para centros y buceadores.",
+    "diveCenters": {
+      "subhead": "Planifica viajes, gestiona reservas y haz crecer tu negocio de buceo en un solo lugar — pensado para centros de buceo.",
+      "primaryCta": "Explorar para centros",
+      "secondaryCta": "Agendar una demo"
+    },
+    "divers": {
+      "subhead": "Descubre especies, registra inmersiones y explora el océano con una app hecha para buceadores.",
+      "primaryCta": "Explorar para buceadores",
+      "appStore": "Descargar en App Store",
+      "googlePlay": "Disponible en Google Play"
+    },
+    "stats": {
+      "diversValue": "15.000+",
+      "diversLabel": "buceadores usan la app",
+      "speciesValue": "700+",
+      "speciesLabel": "especies por descubrir",
+      "centersValue": "120+",
+      "centersLabel": "centros de buceo conectados"
+    },
+    "visual": {
+      "webLabel": "Web para centros",
+      "appLabel": "App para buceadores",
+      "ariaLabel": "Vista previa del producto"
+    },
+    "logoMarqueeAriaLabel": "Centros de buceo que confían en nosotros"
   }
 }
