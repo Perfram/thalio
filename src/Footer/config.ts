@@ -9,9 +9,6 @@ export const Footer: GlobalConfig = {
   access: {
     read: () => true,
   },
-  admin: {
-    group: COLLECTION_GROUPS.SETTINGS,
-  },
   fields: [
     {
       name: 'ctaTitle',

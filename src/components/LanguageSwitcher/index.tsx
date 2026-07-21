@@ -55,7 +55,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
 
       <ul
         role="list"
-        className="absolute right-0 z-50 mt-2 min-w-36 overflow-hidden rounded-md border bg-background shadow-sm"
+        className="absolute right-0 z-50 mt-2 min-w-36 rounded-2xl border border-primary-100/60 bg-background/95 p-1.5 shadow-xl shadow-primary-500/10 backdrop-blur-md"
       >
         {SUPPORTED_LOCALES.map(({ code }) => {
           const isActive = code === activeLocale
@@ -69,7 +69,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => detailsRef.current?.removeAttribute('open')}
                 className={cn(
-                  'block px-3 py-2 text-sm transition-colors hover:bg-accent hover:text-accent-foreground',
+                  'block rounded-xl px-3 py-2 text-sm transition-colors hover:bg-accent-100',
                   isActive ? 'font-medium text-foreground' : 'text-muted-foreground',
                 )}
               >

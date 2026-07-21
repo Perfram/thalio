@@ -12,7 +12,10 @@
   },
   "header": {
     "searchAriaLabel": "Search",
-    "homeAriaLabel": "Go to homepage"
+    "homeAriaLabel": "Go to homepage",
+    "openMenuAriaLabel": "Open main menu",
+    "closeMenuAriaLabel": "Close main menu",
+    "mobileNavAriaLabel": "Mobile"
   },
   "footer": {
     "copyright": "© {year} {siteName}. All rights reserved.",
@@ -220,5 +223,36 @@
   "carousel": {
     "previousSlide": "Previous slide",
     "nextSlide": "Next slide"
+  },
+  "homeHero": {
+    "switcherAriaLabel": "Choose your audience",
+    "forDiveCenters": "For dive centers",
+    "forDivers": "For divers",
+    "headline": "The dive platform built for centers and divers.",
+    "diveCenters": {
+      "subhead": "Plan trips, manage bookings, and grow your dive business in one place — purpose-built for dive centers.",
+      "primaryCta": "Explore for dive centers",
+      "secondaryCta": "Schedule a demo"
+    },
+    "divers": {
+      "subhead": "Discover species, log dives, and explore the ocean with an app built for divers.",
+      "primaryCta": "Explore for divers",
+      "appStore": "Download on the App Store",
+      "googlePlay": "Get it on Google Play"
+    },
+    "stats": {
+      "diversValue": "15,000+",
+      "diversLabel": "divers use the app",
+      "speciesValue": "700+",
+      "speciesLabel": "species to discover",
+      "centersValue": "120+",
+      "centersLabel": "dive centers connected"
+    },
+    "visual": {
+      "webLabel": "Dive center web",
+      "appLabel": "Diver app",
+      "ariaLabel": "Product preview"
+    },
+    "logoMarqueeAriaLabel": "Trusted by dive centers"
   }
 }

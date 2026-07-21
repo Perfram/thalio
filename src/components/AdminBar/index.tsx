@@ -5,7 +5,8 @@ import type { PayloadAdminBarProps, PayloadMeUser } from '@payloadcms/admin-bar'
 import { cn } from '@/utilities/ui'
 import { useSelectedLayoutSegments } from 'next/navigation'
 import { PayloadAdminBar } from '@payloadcms/admin-bar'
-import React, { useState } from 'react'
+import { Waves } from 'lucide-react'
+import React, { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 import './index.scss'
@@ -29,7 +30,11 @@ const collectionLabels = {
   },
 }
 
-const Title: React.FC = () => <span>Dashboard</span>
+const Title: React.FC = () => (
+  <span className="flex items-center gap-1.5 font-heading font-semibold tracking-wide text-accent-400">
+    Thalio
+  </span>
+)
 
 export const AdminBar: React.FC<{
   adminBarProps?: PayloadAdminBarProps
@@ -46,21 +51,35 @@ export const AdminBar: React.FC<{
     setShow(Boolean(user?.id))
   }, [])
 
+  // Reserves space (via the `--admin-bar-h` CSS variable) so the fixed
+  // header and page content offset below this bar instead of being covered
+  // by it. See `body.has-admin-bar` in globals.css.
+  useEffect(() => {
+    document.body.classList.toggle('has-admin-bar', show)
+    return () => {
+      document.body.classList.remove('has-admin-bar')
+    }
+  }, [show])
+
   return (
     <div
-      className={cn(baseClass, 'py-2 bg-black text-white', {
-        block: show,
-        hidden: !show,
-      })}
+      className={cn(
+        baseClass,
+        'fixed inset-x-0 top-0 z-60 h-8 bg-secondary-950 text-primary-50 shadow-[0_2px_20px_rgb(0_38_81/0.35)]',
+        {
+          block: show,
+          hidden: !show,
+        },
+      )}
     >
-      <div className="container">
+      <div className="container flex h-full items-center">
         <PayloadAdminBar
           {...adminBarProps}
-          className="py-2 text-white"
+          className="py-2 text-primary-100"
           classNames={{
-            controls: 'font-medium text-white',
-            logo: 'text-white',
-            user: 'text-white',
+            controls: 'font-medium text-primary-100',
+            logo: 'text-primary-100',
+            user: 'text-primary-100',
           }}
           cmsURL={getClientSideURL()}
           collectionSlug={collection}

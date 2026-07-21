@@ -67,10 +67,8 @@ function FishCard({
   return (
     <article
       className={cn(
-        'flex h-full flex-col overflow-hidden rounded-xl border bg-card shadow-sm transition-[border-color,box-shadow] duration-500',
-        collected
-          ? 'border-amber-300/80 shadow-[0_0_0_1px_rgb(251_191_36/30%)]'
-          : 'border-border',
+        'flex h-full flex-col overflow-hidden rounded-xl border bg-card transition-[border-color,box-shadow] duration-500',
+        collected ? 'border-amber-300/80 shadow-[0_0_0_1px_rgb(251_191_36/30%)]' : 'border-border',
         justCollected && 'animate-fish-gold-pulse',
       )}
     >

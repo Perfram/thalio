@@ -1,29 +1,39 @@
 'use client'
 
 import React from 'react'
-import { useTranslations } from 'next-intl'
 
 import type { Header as HeaderType } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
-import { Link } from '@/i18n/navigation'
-import { LanguageSwitcher } from '@/components/LanguageSwitcher'
-import { SearchIcon } from 'lucide-react'
+import { cn } from '@/utilities/ui'
+import { NavDropdown } from './NavDropdown'
 
-export const HeaderNav: React.FC<{ data: HeaderType }> = ({ data }) => {
+export const HeaderNav: React.FC<{ data: HeaderType; className?: string }> = ({
+  data,
+  className,
+}) => {
   const navItems = data?.navItems || []
-  const t = useTranslations('header')
+
+  if (navItems.length === 0) return null
 
   return (
-    <nav className="flex gap-3 items-center">
-      {navItems.map(({ link }, i) => {
-        return <CMSLink key={i} {...link} appearance="link" />
+    <nav className={cn('items-center gap-0.5', className)}>
+      {navItems.map((item, i) => {
+        const hasChildren = (item.children?.length ?? 0) > 0
+
+        if (hasChildren) {
+          return <NavDropdown key={i} link={item.link} items={item.children!} />
+        }
+
+        return (
+          <CMSLink
+            key={i}
+            {...item.link}
+            appearance="link"
+            className="rounded-full px-3 py-2 text-sm font-medium text-foreground/80 no-underline transition-colors hover:text-foreground hover:no-underline"
+          />
+        )
       })}
-      <Link href="/search">
-        <span className="sr-only">{t('searchAriaLabel')}</span>
-        <SearchIcon className="w-5 text-primary" />
-      </Link>
-      <LanguageSwitcher />
     </nav>
   )
 }

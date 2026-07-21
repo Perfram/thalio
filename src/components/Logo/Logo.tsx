@@ -1,9 +1,9 @@
-import clsx from 'clsx'
 import React from 'react'
 import { useTranslations } from 'next-intl'
 
 import type { Media } from '@/payload-types'
 import { getMediaUrl } from '@/utilities/getMediaUrl'
+import { cn } from '@/utilities/ui'
 
 interface Props {
   className?: string
@@ -53,8 +53,8 @@ export const Logo = (props: Props) => {
         {...shared}
         width={193}
         height={34}
-        className={clsx(
-          'max-w-37.5 w-full h-[34px]',
+        className={cn(
+          'max-w-37.5 h-[34px] w-full',
           // The bundled SVG is light; invert it on light backgrounds.
           theme === 'light' && 'invert',
           className,
@@ -71,6 +71,6 @@ export const Logo = (props: Props) => {
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img {...shared} className={clsx('w-auto h-[34px]', className)} src={src} />
+    <img {...shared} className={cn('h-[34px] w-auto', className)} src={src} />
   )
 }

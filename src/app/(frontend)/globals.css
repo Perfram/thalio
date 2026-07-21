@@ -157,6 +157,17 @@
   --success: var(--color-primary-300);
   --warning: var(--color-accent-300);
   --error: oklch(75% 0.15 25deg);
+
+  /* Reserved space for the Payload admin bar; only non-zero (via
+     `body.has-admin-bar`, toggled by AdminBar) at the breakpoint where the
+     bar itself is visible, so the fixed header can offset below it. */
+  --admin-bar-h: 0px;
+}
+
+@media (min-width: 48rem) {
+  body.has-admin-bar {
+    --admin-bar-h: 2.75rem;
+  }
 }
 
 @theme inline {

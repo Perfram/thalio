@@ -12,7 +12,10 @@
   },
   "header": {
     "searchAriaLabel": "Buscar",
-    "homeAriaLabel": "Ir a la página de inicio"
+    "homeAriaLabel": "Ir a la página de inicio",
+    "openMenuAriaLabel": "Abrir menú principal",
+    "closeMenuAriaLabel": "Cerrar menú principal",
+    "mobileNavAriaLabel": "Móvil"
   },
   "footer": {
     "copyright": "© {year} {siteName}. Todos los derechos reservados.",

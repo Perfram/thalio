@@ -151,7 +151,12 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
             />
 
             <Header />
-            <main id="main-content">{children}</main>
+            <main
+              id="main-content"
+              className="pt-[calc(7rem+var(--admin-bar-h))] md:pt-[calc(8rem+var(--admin-bar-h))]"
+            >
+              {children}
+            </main>
             <Footer />
           </Providers>
         </NextIntlClientProvider>
