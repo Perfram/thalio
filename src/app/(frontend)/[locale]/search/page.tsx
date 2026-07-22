@@ -6,7 +6,7 @@ import { getPayload } from 'payload'
 import React from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Search } from '@/search/Component'
-import { CardPostData } from '@/components/Card'
+import { CardPostData } from '@/components/BlogCard'
 import { generateListingMeta } from '@/utilities/generateMeta'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
 

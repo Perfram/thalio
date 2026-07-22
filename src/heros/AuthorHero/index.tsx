@@ -17,8 +17,15 @@ export const AuthorHero: React.FC<{
     <div className="container pt-24 pb-12">
       <div className="flex flex-col md:flex-row gap-8 md:gap-12 items-start max-w-4xl">
         <div className="relative w-40 h-40 shrink-0 rounded-full overflow-hidden bg-muted">
-          {avatar && typeof avatar !== 'string' && typeof avatar !== 'number' ? (
-            <Media resource={avatar} size="160px" imgClassName="object-cover" fill />
+          {avatar && typeof avatar === 'object' ? (
+            <Media
+              resource={avatar}
+              fill
+              htmlElement={null}
+              imgClassName="object-cover"
+              pictureClassName="absolute inset-0"
+              size="160px"
+            />
           ) : null}
         </div>
 

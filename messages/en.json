@@ -136,8 +136,10 @@
     "goHome": "Go home"
   },
   "blog": {
-    "title": "Blog",
-    "description": "Read our latest articles, guides, and updates.",
+    "title": "Our Blog",
+    "description": "Discover insights about dive operations, booking best practices, and strategies to grow your business.",
+    "readMore": "Read more",
+    "empty": "No posts yet.",
     "pageTitle": "Blog — Page {pageNumber}",
     "pageDescription": "Browse our articles, page {pageNumber}.",
     "breadcrumbHome": "Home",

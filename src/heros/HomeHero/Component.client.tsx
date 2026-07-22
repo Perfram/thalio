@@ -124,7 +124,7 @@ export const HomeHeroClient: React.FC = () => {
                 )}
               >
                 <Button asChild size="lg" className="rounded-full px-6">
-                  <Link href="#">{t('diveCenters.primaryCta')}</Link>
+                  <Link href="/schedule-demo">{t('diveCenters.primaryCta')}</Link>
                 </Button>
                 <Button
                   asChild
@@ -132,7 +132,7 @@ export const HomeHeroClient: React.FC = () => {
                   size="lg"
                   className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-6 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
                 >
-                  <Link href="#">{t('diveCenters.secondaryCta')}</Link>
+                  <Link href="/for-dive-centers">{t('diveCenters.secondaryCta')}</Link>
                 </Button>
               </div>
 

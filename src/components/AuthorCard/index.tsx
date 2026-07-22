@@ -37,8 +37,15 @@ export const AuthorCard: React.FC<{
       ref={card.ref}
     >
       <div className="relative w-full aspect-square bg-muted">
-        {avatar && typeof avatar !== 'string' && typeof avatar !== 'number' ? (
-          <Media resource={avatar} size="33vw" imgClassName="object-cover" fill />
+        {avatar && typeof avatar === 'object' ? (
+          <Media
+            resource={avatar}
+            fill
+            htmlElement={null}
+            imgClassName="object-cover"
+            pictureClassName="absolute inset-0"
+            size="33vw"
+          />
         ) : (
           <div className="flex h-full items-center justify-center text-muted-foreground text-sm">
             {t('noPhoto')}

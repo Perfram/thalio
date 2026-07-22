@@ -81,16 +81,10 @@ export const FAQBlockClient: React.FC<Props> = ({ className, contact, heading, i
                   url={contact.link.url}
                   reference={contact.link.reference}
                   newTab={contact.link.newTab}
-                  appearance="inline"
-                  className="group inline-flex h-auto items-center p-0 text-start text-base font-medium sm:text-xl"
+                  appearance="default"
+                  size="lg"
                 >
-                  <span className="border-b-2 border-border pb-0.5 transition-colors group-hover:border-foreground">
-                    {contact.link.label || t('contactUs')}
-                  </span>
-                  <ArrowUpRight
-                    className="ml-1 h-6 w-5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
-                    aria-hidden="true"
-                  />
+                  {contact.link.label || t('contactUs')}
                 </CMSLink>
               </div>
             )}

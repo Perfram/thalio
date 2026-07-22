@@ -1,8 +1,6 @@
 import type { Metadata } from 'next/types'
 
-import { CollectionArchive } from '@/components/CollectionArchive'
-import { PageRange } from '@/components/PageRange'
-import { Pagination } from '@/components/Pagination'
+import { BlogArchive } from '@/components/BlogArchive'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
@@ -26,7 +24,6 @@ export default async function Page({ params: paramsPromise }: Args) {
   const locale = isSupportedLocale(rawLocale) ? rawLocale : LOCALE_CODES[0]
   setRequestLocale(locale)
 
-  const t = await getTranslations('blog')
   const payload = await getPayload({ config: configPromise })
 
   const sanitizedPageNumber = Number(pageNumber)
@@ -38,39 +35,29 @@ export default async function Page({ params: paramsPromise }: Args) {
 
   const posts = await payload.find({
     collection: 'posts',
-    depth: 1,
+    depth: 2,
     limit: POSTS_PER_PAGE,
     locale,
     page: sanitizedPageNumber,
     overrideAccess: false,
     sort: '-publishedAt',
+    select: {
+      title: true,
+      slug: true,
+      categories: true,
+      meta: true,
+      publishedAt: true,
+      authors: true,
+      heroImage: true,
+    },
   })
 
   return (
-    <div className="pt-24 pb-24">
-      <div className="container mb-16">
-        <div className="prose max-w-none">
-          <h1>{t('title')}</h1>
-        </div>
-      </div>
-
-      <div className="container mb-8">
-        <PageRange
-          collection="posts"
-          currentPage={posts.page}
-          limit={POSTS_PER_PAGE}
-          totalDocs={posts.totalDocs}
-        />
-      </div>
-
-      <CollectionArchive posts={posts.docs} />
-
-      <div className="container">
-        {posts?.page && posts?.totalPages > 1 && (
-          <Pagination page={posts.page} totalPages={posts.totalPages} />
-        )}
-      </div>
-    </div>
+    <BlogArchive
+      posts={posts.docs}
+      currentPage={posts.page}
+      totalPages={posts.totalPages}
+    />
   )
 }
 
