@@ -27,7 +27,9 @@ type Props = {
 
 function getPrimaryAuthor(authors: CardPostData['authors']): Author | null {
   if (!authors?.length) return null
-  const author = authors.find((entry): entry is Author => typeof entry === 'object' && entry !== null)
+  const author = authors.find(
+    (entry): entry is Author => typeof entry === 'object' && entry !== null,
+  )
   return author ?? null
 }
 
@@ -64,7 +66,7 @@ function CategoryBadges({
         return (
           <span
             key={category.id ?? index}
-            className="inline-flex h-7 items-center rounded-full bg-muted px-2.5 text-sm text-foreground"
+            className="inline-flex h-6 items-center rounded-full bg-muted px-2.5 text-xs text-foreground"
           >
             {category.title || untitledLabel}
           </span>
@@ -108,8 +110,13 @@ const cardLinkClassName =
   'rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:outline-1'
 
 export async function BlogCard(props: Props) {
-  const { className, doc, variant = 'default', title: titleFromProps, showCategories = true } =
-    props
+  const {
+    className,
+    doc,
+    variant = 'default',
+    title: titleFromProps,
+    showCategories = true,
+  } = props
 
   if (!doc) return null
 
@@ -128,7 +135,11 @@ export async function BlogCard(props: Props) {
   if (variant === 'featured') {
     return (
       <article className={cn('group/card', className)}>
-        <Link href={href} aria-label={linkLabel} className={cn('flex flex-col gap-6', cardLinkClassName)}>
+        <Link
+          href={href}
+          aria-label={linkLabel}
+          className={cn('flex flex-col gap-6', cardLinkClassName)}
+        >
           <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
             {image ? (
               <Media
@@ -161,29 +172,8 @@ export async function BlogCard(props: Props) {
               </h2>
             )}
           </div>
-
-          {primaryAuthor && (
-            <div className="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
-              <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
-                {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
-                  <Media
-                    resource={primaryAuthor.avatar}
-                    fill
-                    alt=""
-                    htmlElement={null}
-                    imgClassName="object-cover"
-                    pictureClassName="absolute inset-0"
-                    size="80px"
-                  />
-                ) : null}
-              </span>
-              <span className="flex flex-col">
-                <span className="text-base font-medium">{authorName}</span>
-                {primaryAuthor.profession && (
-                  <span className="text-xs text-muted-foreground">{primaryAuthor.profession}</span>
-                )}
-              </span>
-            </div>
+          {showCategories && (
+            <CategoryBadges categories={categories} untitledLabel={t('untitledCategory')} />
           )}
         </Link>
       </article>
@@ -196,7 +186,10 @@ export async function BlogCard(props: Props) {
         <Link
           href={href}
           aria-label={linkLabel}
-          className={cn('flex items-center justify-between gap-6 max-sm:flex-wrap', cardLinkClassName)}
+          className={cn(
+            'flex items-center justify-between gap-6 max-sm:flex-wrap',
+            cardLinkClassName,
+          )}
         >
           <div className="min-w-0 flex-1">
             <MetaByline
