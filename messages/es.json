@@ -138,7 +138,6 @@
   "blog": {
     "title": "Nuestro blog",
     "description": "Descubre ideas sobre operaciones de buceo, buenas prácticas de reservas y estrategias para hacer crecer tu negocio.",
-    "readMore": "Leer más",
     "empty": "Aún no hay artículos.",
     "pageTitle": "Blog — Página {pageNumber}",
     "pageDescription": "Explora nuestros artículos, página {pageNumber}.",

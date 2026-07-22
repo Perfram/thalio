@@ -58,7 +58,7 @@ function CategoryBadges({
   if (!categories?.length) return null
 
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className="flex flex-wrap gap-2" aria-hidden="true">
       {categories.map((category, index) => {
         if (typeof category !== 'object' || category === null) return null
         return (
@@ -90,7 +90,7 @@ function MetaByline({
   if (!authorName && !publishedLabel) return null
 
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div className={cn('flex flex-wrap items-center gap-2', className)} aria-hidden="true">
       {authorName && <span className={authorClassName}>{authorName}</span>}
       {authorName && publishedAt && publishedLabel && (
         <span className="size-1 shrink-0 rounded-full bg-primary/20" aria-hidden="true" />
@@ -104,6 +104,9 @@ function MetaByline({
   )
 }
 
+const cardLinkClassName =
+  'rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50 focus-visible:outline-1'
+
 export async function BlogCard(props: Props) {
   const { className, doc, variant = 'default', title: titleFromProps, showCategories = true } =
     props
@@ -111,29 +114,27 @@ export async function BlogCard(props: Props) {
   if (!doc) return null
 
   const t = await getTranslations('common')
-  const tBlog = await getTranslations('blog')
   const locale = (await getLocale()) as LocaleCode
 
-  const { slug, categories, meta, title, publishedAt, authors } = doc
+  const { slug, categories, title, publishedAt, authors } = doc
   const titleToUse = titleFromProps || title
-  const description = meta?.description?.replace(/\s/g, ' ')
   const href = getDocumentPath('posts', slug)
   const image = getPostImage(doc)
   const primaryAuthor = getPrimaryAuthor(authors)
   const authorName = primaryAuthor ? getAuthorDisplayName(primaryAuthor) : null
   const publishedLabel = formatPublishedAt(publishedAt, locale)
-  const imageAlt = image?.alt || titleToUse || ''
+  const linkLabel = titleToUse || href
 
   if (variant === 'featured') {
     return (
       <article className={cn('group/card', className)}>
-        <Link href={href} className="flex flex-col gap-6">
+        <Link href={href} aria-label={linkLabel} className={cn('flex flex-col gap-6', cardLinkClassName)}>
           <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
             {image ? (
               <Media
                 resource={image}
                 fill
-                alt={imageAlt}
+                alt=""
                 imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
                 size="(max-width: 1024px) 100vw, 50vw"
                 priority
@@ -159,23 +160,16 @@ export async function BlogCard(props: Props) {
                 {titleToUse}
               </h2>
             )}
-
-            {description && (
-              <p className="line-clamp-3 text-base text-muted-foreground">
-                {description}{' '}
-                <span className="inline text-sm font-medium text-foreground">{tBlog('readMore')}</span>
-              </p>
-            )}
           </div>
 
           {primaryAuthor && (
-            <div className="mt-auto flex items-center gap-2 pt-2">
+            <div className="mt-auto flex items-center gap-2 pt-2" aria-hidden="true">
               <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
                 {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
                   <Media
                     resource={primaryAuthor.avatar}
                     fill
-                    alt={authorName || ''}
+                    alt=""
                     htmlElement={null}
                     imgClassName="object-cover"
                     pictureClassName="absolute inset-0"
@@ -199,7 +193,11 @@ export async function BlogCard(props: Props) {
   if (variant === 'list') {
     return (
       <article className={cn('group/card', className)}>
-        <Link href={href} className="flex items-center justify-between gap-6 max-sm:flex-wrap">
+        <Link
+          href={href}
+          aria-label={linkLabel}
+          className={cn('flex items-center justify-between gap-6 max-sm:flex-wrap', cardLinkClassName)}
+        >
           <div className="min-w-0 flex-1">
             <MetaByline
               authorName={authorName}
@@ -222,7 +220,7 @@ export async function BlogCard(props: Props) {
               <Media
                 resource={image}
                 fill
-                alt={imageAlt}
+                alt=""
                 imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
                 size="168px"
               />
@@ -239,13 +237,17 @@ export async function BlogCard(props: Props) {
 
   return (
     <article className={cn('group/card h-full', className)}>
-      <Link href={href} className="flex h-full flex-col overflow-hidden bg-background">
+      <Link
+        href={href}
+        aria-label={linkLabel}
+        className={cn('flex h-full flex-col overflow-hidden bg-background', cardLinkClassName)}
+      >
         <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
           {image ? (
             <Media
               resource={image}
               fill
-              alt={imageAlt}
+              alt=""
               imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
               size="33vw"
             />
@@ -267,9 +269,6 @@ export async function BlogCard(props: Props) {
             <h2 className="text-xl font-medium tracking-tight transition-colors duration-200 group-hover/card:text-primary">
               {titleToUse}
             </h2>
-          )}
-          {description && (
-            <p className="line-clamp-3 text-sm text-muted-foreground">{description}</p>
           )}
           {showCategories && (
             <div className="mt-auto pt-1">

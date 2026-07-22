@@ -1,20 +1,18 @@
 import { cn } from '@/utilities/ui'
 import React from 'react'
 
-import { AuthorCard, CardAuthorData } from '@/components/AuthorCard'
+import { AuthorCard, type CardAuthorData } from '@/components/AuthorCard'
 
 export type Props = {
   authors: CardAuthorData[]
   className?: string
 }
 
-export const AuthorArchive: React.FC<Props> = (props) => {
-  const { authors, className } = props
-
+export async function AuthorArchive({ authors, className }: Props) {
   return (
     <div
       className={cn(
-        'grid grid-cols-4 sm:grid-cols-8 lg:grid-cols-12 gap-y-4 gap-x-4 lg:gap-y-8 lg:gap-x-8 xl:gap-x-8',
+        'grid grid-cols-4 gap-x-4 gap-y-4 sm:grid-cols-8 lg:grid-cols-12 lg:gap-x-8 lg:gap-y-8 xl:gap-x-8',
         className,
       )}
     >
