@@ -27,25 +27,6 @@ export const HomeHeroClient: React.FC = () => {
     <section className="relative -mt-[calc(7rem+var(--admin-bar-h))] w-full overflow-hidden pt-[calc(7rem+var(--admin-bar-h))] text-primary-foreground md:-mt-[calc(8rem+var(--admin-bar-h))] md:pt-[calc(8rem+var(--admin-bar-h))]">
       <OceanAtmosphere />
 
-      {/* Anchored to section bottom, layered above so they spill over the mockup */}
-      <div
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[min(48vw,20rem)] md:h-[min(42vw,26rem)] lg:h-[min(38vw,30rem)]"
-      >
-        <img
-          src="/coral-2-r.png"
-          alt=""
-          className="absolute bottom-0 left-0 h-full w-auto max-w-[min(62%,30rem)] object-contain object-left-bottom mix-blend-screen select-none md:max-w-[min(52%,36rem)] -scale-x-100"
-          draggable={false}
-        />
-        <img
-          src="/coral-2-r.png"
-          alt=""
-          className="absolute bottom-0 right-0 h-full w-auto max-w-[min(62%,30rem)] object-contain object-right-bottom mix-blend-screen select-none md:max-w-[min(52%,36rem)]"
-          draggable={false}
-        />
-      </div>
-
       <div className="relative z-10 container py-16 pb-24 md:pb-32">
         <div className="flex flex-col items-center gap-10 md:gap-14">
           <div className="relative z-10 flex w-full flex-col items-center gap-6 text-center md:gap-8">
