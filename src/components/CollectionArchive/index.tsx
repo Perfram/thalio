@@ -8,7 +8,7 @@ export type Props = {
   className?: string
 }
 
-export const CollectionArchive: React.FC<Props> = (props) => {
+export async function CollectionArchive(props: Props) {
   const { posts, className } = props
 
   return (

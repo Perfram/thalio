@@ -41,6 +41,7 @@ export const AuthorCard: React.FC<{
           <Media
             resource={avatar}
             fill
+            alt={displayName || ''}
             htmlElement={null}
             imgClassName="object-cover"
             pictureClassName="absolute inset-0"

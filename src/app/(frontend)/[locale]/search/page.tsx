@@ -84,7 +84,9 @@ export default async function Page({
       </div>
 
       {posts.totalDocs > 0 ? (
-        <CollectionArchive posts={posts.docs as CardPostData[]} />
+        <div className="container">
+          <CollectionArchive posts={posts.docs as CardPostData[]} />
+        </div>
       ) : (
         <div className="container">{t('noResults')}</div>
       )}

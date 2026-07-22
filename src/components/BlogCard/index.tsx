@@ -1,8 +1,5 @@
-'use client'
-
 import { cn } from '@/utilities/ui'
-import useClickableCard from '@/utilities/useClickableCard'
-import { useLocale, useTranslations } from 'next-intl'
+import { getLocale, getTranslations } from 'next-intl/server'
 import { Link } from '@/i18n/navigation'
 import React from 'react'
 
@@ -107,15 +104,15 @@ function MetaByline({
   )
 }
 
-export const BlogCard: React.FC<Props> = (props) => {
+export async function BlogCard(props: Props) {
   const { className, doc, variant = 'default', title: titleFromProps, showCategories = true } =
     props
-  const { card, link } = useClickableCard({})
-  const t = useTranslations('common')
-  const tBlog = useTranslations('blog')
-  const locale = useLocale() as LocaleCode
 
   if (!doc) return null
+
+  const t = await getTranslations('common')
+  const tBlog = await getTranslations('blog')
+  const locale = (await getLocale()) as LocaleCode
 
   const { slug, categories, meta, title, publishedAt, authors } = doc
   const titleToUse = titleFromProps || title
@@ -125,16 +122,18 @@ export const BlogCard: React.FC<Props> = (props) => {
   const primaryAuthor = getPrimaryAuthor(authors)
   const authorName = primaryAuthor ? getAuthorDisplayName(primaryAuthor) : null
   const publishedLabel = formatPublishedAt(publishedAt, locale)
+  const imageAlt = image?.alt || titleToUse || ''
 
   if (variant === 'featured') {
     return (
-      <article className={cn('group/card flex flex-col gap-6', className)}>
-        <Link href={href} className="block overflow-hidden rounded-lg">
-          <div className="relative aspect-[16/10] w-full overflow-hidden rounded-lg bg-muted">
+      <article className={cn('group/card', className)}>
+        <Link href={href} className="flex flex-col gap-6">
+          <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
             {image ? (
               <Media
                 resource={image}
                 fill
+                alt={imageAlt}
                 imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
                 size="(max-width: 1024px) 100vw, 50vw"
                 priority
@@ -145,63 +144,54 @@ export const BlogCard: React.FC<Props> = (props) => {
               </div>
             )}
           </div>
-        </Link>
 
-        <div className="flex flex-col gap-3">
-          <MetaByline
-            authorName={authorName}
-            publishedAt={publishedAt}
-            publishedLabel={publishedLabel}
-            authorClassName="font-semibold"
-            className="py-1 text-base"
-          />
+          <div className="flex flex-col gap-3">
+            <MetaByline
+              authorName={authorName}
+              publishedAt={publishedAt}
+              publishedLabel={publishedLabel}
+              authorClassName="font-semibold"
+              className="py-1 text-base"
+            />
 
-          {titleToUse && (
-            <h2 className="text-3xl font-medium tracking-tight">
-              <Link
-                href={href}
-                className="transition-colors duration-200 hover:text-primary underline-offset-4 hover:underline"
-              >
+            {titleToUse && (
+              <h2 className="text-3xl font-medium tracking-tight transition-colors duration-200 group-hover/card:text-primary">
                 {titleToUse}
-              </Link>
-            </h2>
-          )}
+              </h2>
+            )}
 
-          {description && (
-            <p className="line-clamp-3 text-base text-muted-foreground">
-              {description}{' '}
-              <Link
-                href={href}
-                className="inline text-sm font-medium text-foreground transition-colors duration-200 hover:text-primary"
-              >
-                {tBlog('readMore')}
-              </Link>
-            </p>
-          )}
-        </div>
-
-        {primaryAuthor && (
-          <div className="mt-auto flex items-center gap-2 pt-2">
-            <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
-              {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
-                <Media
-                  resource={primaryAuthor.avatar}
-                  fill
-                  htmlElement={null}
-                  imgClassName="object-cover"
-                  pictureClassName="absolute inset-0"
-                  size="80px"
-                />
-              ) : null}
-            </span>
-            <span className="flex flex-col">
-              <span className="text-base font-medium">{authorName}</span>
-              {primaryAuthor.profession && (
-                <span className="text-xs text-muted-foreground">{primaryAuthor.profession}</span>
-              )}
-            </span>
+            {description && (
+              <p className="line-clamp-3 text-base text-muted-foreground">
+                {description}{' '}
+                <span className="inline text-sm font-medium text-foreground">{tBlog('readMore')}</span>
+              </p>
+            )}
           </div>
-        )}
+
+          {primaryAuthor && (
+            <div className="mt-auto flex items-center gap-2 pt-2">
+              <span className="relative size-10 shrink-0 overflow-hidden rounded-full bg-muted">
+                {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
+                  <Media
+                    resource={primaryAuthor.avatar}
+                    fill
+                    alt={authorName || ''}
+                    htmlElement={null}
+                    imgClassName="object-cover"
+                    pictureClassName="absolute inset-0"
+                    size="80px"
+                  />
+                ) : null}
+              </span>
+              <span className="flex flex-col">
+                <span className="text-base font-medium">{authorName}</span>
+                {primaryAuthor.profession && (
+                  <span className="text-xs text-muted-foreground">{primaryAuthor.profession}</span>
+                )}
+              </span>
+            </div>
+          )}
+        </Link>
       </article>
     )
   }
@@ -209,10 +199,7 @@ export const BlogCard: React.FC<Props> = (props) => {
   if (variant === 'list') {
     return (
       <article className={cn('group/card', className)}>
-        <Link
-          href={href}
-          className="flex items-center justify-between gap-6 max-sm:flex-wrap"
-        >
+        <Link href={href} className="flex items-center justify-between gap-6 max-sm:flex-wrap">
           <div className="min-w-0 flex-1">
             <MetaByline
               authorName={authorName}
@@ -222,9 +209,9 @@ export const BlogCard: React.FC<Props> = (props) => {
               className="mb-1.5 py-1"
             />
             {titleToUse && (
-              <h3 className="mb-5 text-xl font-medium transition-colors duration-200 group-hover/card:text-primary">
+              <h2 className="mb-5 text-xl font-medium transition-colors duration-200 group-hover/card:text-primary">
                 {titleToUse}
-              </h3>
+              </h2>
             )}
             {showCategories && (
               <CategoryBadges categories={categories} untitledLabel={t('untitledCategory')} />
@@ -235,6 +222,7 @@ export const BlogCard: React.FC<Props> = (props) => {
               <Media
                 resource={image}
                 fill
+                alt={imageAlt}
                 imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
                 size="168px"
               />
@@ -250,49 +238,46 @@ export const BlogCard: React.FC<Props> = (props) => {
   }
 
   return (
-    <article
-      className={cn(
-        'group/card flex h-full cursor-pointer flex-col overflow-hidden rounded-lg bg-background',
-        className,
-      )}
-      ref={card.ref}
-    >
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
-        {image ? (
-          <Media
-            resource={image}
-            fill
-            imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
-            size="33vw"
+    <article className={cn('group/card h-full', className)}>
+      <Link href={href} className="flex h-full flex-col overflow-hidden bg-background">
+        <div className="relative aspect-16/10 w-full overflow-hidden rounded-lg bg-muted">
+          {image ? (
+            <Media
+              resource={image}
+              fill
+              alt={imageAlt}
+              imgClassName="object-cover transition-transform duration-700 ease-out group-hover/card:scale-105"
+              size="33vw"
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
+              {t('noImage')}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <MetaByline
+            authorName={authorName}
+            publishedAt={publishedAt}
+            publishedLabel={publishedLabel}
+            authorClassName="font-medium"
+            className="text-sm"
           />
-        ) : (
-          <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
-            {t('noImage')}
-          </div>
-        )}
-      </div>
-      <div className="flex flex-1 flex-col gap-3 p-4">
-        <MetaByline
-          authorName={authorName}
-          publishedAt={publishedAt}
-          publishedLabel={publishedLabel}
-          authorClassName="font-medium"
-          className="text-sm"
-        />
-        {titleToUse && (
-          <h3 className="text-xl font-medium tracking-tight transition-colors duration-200 group-hover/card:text-primary">
-            <Link href={href} ref={link.ref}>
+          {titleToUse && (
+            <h2 className="text-xl font-medium tracking-tight transition-colors duration-200 group-hover/card:text-primary">
               {titleToUse}
-            </Link>
-          </h3>
-        )}
-        {description && <p className="line-clamp-3 text-sm text-muted-foreground">{description}</p>}
-        {showCategories && (
-          <div className="mt-auto pt-1">
-            <CategoryBadges categories={categories} untitledLabel={t('untitledCategory')} />
-          </div>
-        )}
-      </div>
+            </h2>
+          )}
+          {description && (
+            <p className="line-clamp-3 text-sm text-muted-foreground">{description}</p>
+          )}
+          {showCategories && (
+            <div className="mt-auto pt-1">
+              <CategoryBadges categories={categories} untitledLabel={t('untitledCategory')} />
+            </div>
+          )}
+        </div>
+      </Link>
     </article>
   )
 }

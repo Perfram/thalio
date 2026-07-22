@@ -151,7 +151,7 @@ const queryPostsByAuthor = cache(
 
     const result = await payload.find({
       collection: 'posts',
-      depth: 1,
+      depth: 2,
       // Cap author profile listings; prolific authors would warrant a dedicated
       // paginated route rather than an unbounded fetch.
       limit: 50,
@@ -168,7 +168,13 @@ const queryPostsByAuthor = cache(
         title: true,
         slug: true,
         categories: true,
-        meta: true,
+        publishedAt: true,
+        authors: true,
+        heroImage: true,
+        meta: {
+          image: true,
+          description: true,
+        },
       },
     })
 
