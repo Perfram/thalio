@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-react'
 import type { Header, Media } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
-import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import { LanguageSwitcher, type LocaleAlternates } from '@/components/LanguageSwitcher'
 import { Link, usePathname } from '@/i18n/navigation'
 import { Logo } from '@/components/Logo/Logo'
 import { cn } from '@/utilities/ui'
@@ -18,9 +18,18 @@ interface HeaderClientProps {
   logo?: (number | null) | Media
   logoDark?: (number | null) | Media
   siteName?: string | null
+  localeAlternates: LocaleAlternates
+  initialPath: string
 }
 
-export const HeaderClient: React.FC<HeaderClientProps> = ({ data, logo, logoDark, siteName }) => {
+export const HeaderClient: React.FC<HeaderClientProps> = ({
+  data,
+  logo,
+  logoDark,
+  siteName,
+  localeAlternates,
+  initialPath,
+}) => {
   const t = useTranslations('header')
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
@@ -88,10 +97,10 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, logo, logoDark
           <HeaderNav data={data} className="hidden lg:flex" />
 
           <div className="hidden shrink-0 items-center gap-4 lg:flex">
-            <LanguageSwitcher />
             {ctaLink?.label && (
               <CMSLink {...ctaLink} appearance={ctaLink.appearance || 'default'} size="default" />
             )}
+            <LanguageSwitcher localeAlternates={localeAlternates} initialPath={initialPath} />
           </div>
 
           <button
@@ -110,7 +119,13 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({ data, logo, logoDark
         </div>
       </div>
 
-      <MobileNav data={data} open={mobileOpen} onNavigate={() => setMobileOpen(false)} />
+      <MobileNav
+        data={data}
+        open={mobileOpen}
+        onNavigate={() => setMobileOpen(false)}
+        localeAlternates={localeAlternates}
+        initialPath={initialPath}
+      />
     </header>
   )
 }

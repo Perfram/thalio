@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 
-import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { draftMode } from 'next/headers'
 import React, { cache } from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
 import RichText from '@/components/RichText'
 
 import type { CaseStudy } from '@/payload-types'
@@ -19,6 +19,7 @@ import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCach
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { SITE_PATHS, buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { getLocalizedDocumentPaths } from '@/utilities/getLocalizedDocumentPaths'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -31,6 +32,7 @@ export async function generateStaticParams() {
       draft: false,
       limit: 1000,
       locale,
+      fallbackLocale: false,
       overrideAccess: false,
       pagination: false,
       select: {
@@ -39,7 +41,7 @@ export async function generateStaticParams() {
     })
 
     for (const { slug } of caseStudies.docs) {
-      params.push({ locale, slug })
+      if (slug) params.push({ locale, slug })
     }
   }
 
@@ -63,7 +65,7 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
   const url = `${SITE_PATHS.caseStudies}/${decodedSlug}`
   const caseStudy = await queryCaseStudyBySlug({ slug: decodedSlug, locale })
 
-  if (!caseStudy) return <PayloadRedirects url={url} />
+  if (!caseStudy) notFound()
 
   const t = await getTranslations('caseStudies')
   const siteUrl = getServerSideURL()
@@ -136,8 +138,6 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
     <article className="pt-16 pb-16">
       <JsonLd schema={articleSchema} />
       <JsonLd schema={breadcrumbSchema} />
-
-      <PayloadRedirects disableNotFound url={url} />
 
       {draft && <LivePreviewListener />}
 
@@ -213,11 +213,15 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const locale = isSupportedLocale(rawLocale) ? rawLocale : LOCALE_CODES[0]
   const decodedSlug = decodeURIComponent(slug)
   const caseStudy = await queryCaseStudyBySlug({ slug: decodedSlug, locale })
+  const localizedPaths = caseStudy
+    ? await getLocalizedDocumentPaths('case-studies', caseStudy.id)
+    : undefined
 
   return generateMeta({
     doc: caseStudy,
     path: getDocumentPath('case-studies', decodedSlug),
     locale,
+    localizedPaths,
   })
 }
 
@@ -232,6 +236,7 @@ const queryCaseStudyBySlug = cache(
       draft,
       limit: 1,
       locale,
+      fallbackLocale: false,
       overrideAccess: draft,
       pagination: false,
       where: {

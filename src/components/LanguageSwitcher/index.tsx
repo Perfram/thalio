@@ -1,25 +1,60 @@
 'use client'
 
-import React, { useEffect, useRef } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { cn } from '@/utilities/ui'
 import { SUPPORTED_LOCALES, type LocaleCode } from '@/i18n/locales'
-import { Link, usePathname } from '@/i18n/navigation'
+import { usePathname } from '@/i18n/navigation'
+import { buildLocalizedPath } from '@/config/site'
+import {
+  getLocaleAlternatesAction,
+  type LocaleAlternates,
+} from '@/utilities/getLocaleAlternatesAction'
+
+export type { LocaleAlternates }
+
+type LanguageSwitcherProps = {
+  className?: string
+  /** SSR-resolved alternates for `initialPath` — real links in the first HTML. */
+  localeAlternates: LocaleAlternates
+  /** Unprefixed path the SSR alternates were resolved for. */
+  initialPath: string
+}
 
 /**
- * Locale dropdown that preserves the current pathname while switching
- * language. Uses real `<a>` links (via next-intl's `Link`) so every locale
- * alternative is crawlable and carries the correct `hreflang`. Built on
- * native `<details>` so the option list stays in the document for crawlers
- * without needing a portal/`forceMount` workaround.
+ * Locale dropdown with an SSR seed (filtered to real translations) and a client
+ * refetch when `pathname` changes so soft navigations don't keep stale links.
  */
-export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }) => {
+export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
+  className,
+  localeAlternates: initialAlternates,
+  initialPath,
+}) => {
   const activeLocale = useLocale() as LocaleCode
   const pathname = usePathname()
   const t = useTranslations('languageSwitcher')
   const detailsRef = useRef<HTMLDetailsElement>(null)
+
+  const [alternates, setAlternates] = useState(initialAlternates)
+  const [resolvedPath, setResolvedPath] = useState(initialPath)
+
+  useEffect(() => {
+    if (pathname === resolvedPath) return
+
+    let cancelled = false
+
+    void getLocaleAlternatesAction(pathname).then((result) => {
+      if (cancelled) return
+      setAlternates(result)
+      setResolvedPath(pathname)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [pathname, resolvedPath])
 
   useEffect(() => {
     const close = () => detailsRef.current?.removeAttribute('open')
@@ -40,6 +75,31 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
     }
   }, [])
 
+  const ready = resolvedPath === pathname
+
+  const entries = !ready
+    ? []
+    : alternates === 'all'
+      ? SUPPORTED_LOCALES.map(({ code }) => ({
+          code,
+          href: buildLocalizedPath(code, pathname),
+        }))
+      : SUPPORTED_LOCALES.filter(({ code }) => Boolean(alternates[code])).map(({ code }) => ({
+          code,
+          href: buildLocalizedPath(code, alternates[code]!),
+        }))
+
+  if (entries.length <= 1) {
+    return (
+      <span
+        className={cn('text-sm font-medium uppercase text-muted-foreground', className)}
+        aria-label={t('label')}
+      >
+        {activeLocale}
+      </span>
+    )
+  }
+
   return (
     <details ref={detailsRef} className={cn('relative', className)}>
       <summary
@@ -57,15 +117,15 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
         role="list"
         className="absolute right-0 z-50 mt-2 min-w-36 rounded-2xl border border-primary-100/60 bg-background/95 p-1.5 shadow-xl shadow-primary-500/10 backdrop-blur-md"
       >
-        {SUPPORTED_LOCALES.map(({ code }) => {
+        {entries.map(({ code, href }) => {
           const isActive = code === activeLocale
 
           return (
             <li key={code}>
-              <Link
-                href={pathname}
-                locale={code}
+              <a
+                href={href}
                 lang={code}
+                hrefLang={code}
                 aria-current={isActive ? 'true' : undefined}
                 onClick={() => detailsRef.current?.removeAttribute('open')}
                 className={cn(
@@ -74,7 +134,7 @@ export const LanguageSwitcher: React.FC<{ className?: string }> = ({ className }
                 )}
               >
                 {t(code)}
-              </Link>
+              </a>
             </li>
           )
         })}

@@ -3,9 +3,12 @@ import type { Post, ArchiveBlock as ArchiveBlockProps } from '@/payload-types'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
+import { getLocale } from 'next-intl/server'
 import RichText from '@/components/RichText'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
+import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
+import type { LocaleCode } from '@/i18n/locales'
 
 export const ArchiveBlock: React.FC<
   ArchiveBlockProps & {
@@ -20,6 +23,7 @@ export const ArchiveBlock: React.FC<
 
   if (populateBy === 'collection') {
     const payload = await getPayload({ config: configPromise })
+    const locale = (await getLocale()) as LocaleCode
 
     const flattenedCategories = categories?.map((category) => {
       if (typeof category === 'object') return category.id
@@ -30,9 +34,11 @@ export const ArchiveBlock: React.FC<
       collection: 'posts',
       depth: 1,
       limit,
+      locale,
+      fallbackLocale: false,
       overrideAccess: false,
       sort: '-publishedAt',
-      where: {
+      where: whereHasLocalizedSlug({
         _status: { equals: 'published' },
         ...(flattenedCategories && flattenedCategories.length > 0
           ? {
@@ -41,7 +47,7 @@ export const ArchiveBlock: React.FC<
               },
             }
           : {}),
-      },
+      }),
     })
 
     posts = fetchedPosts.docs

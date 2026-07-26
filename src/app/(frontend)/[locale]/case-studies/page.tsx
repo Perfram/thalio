@@ -10,6 +10,7 @@ import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { generateListingMeta } from '@/utilities/generateMeta'
 import { CASE_STUDIES_PER_PAGE, SITE_PATHS } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
+import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
 
 export const dynamic = 'force-static'
 export const revalidate = 600
@@ -31,8 +32,10 @@ export default async function Page({ params: paramsPromise }: Args) {
     depth: 1,
     limit: CASE_STUDIES_PER_PAGE,
     locale,
+    fallbackLocale: false,
     overrideAccess: false,
     sort: '-publishedAt',
+    where: whereHasLocalizedSlug(),
     select: {
       title: true,
       slug: true,

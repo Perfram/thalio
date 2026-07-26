@@ -26,7 +26,10 @@ export const revalidateCaseStudy: CollectionAfterChangeHook<CaseStudy> = ({
 
     // If the case study was previously published, revalidate the old path
     if (previousDoc._status === 'published' && doc._status !== 'published') {
-      const oldPath = buildLocalizedPath(activeLocale, `${SITE_PATHS.caseStudies}/${previousDoc.slug}`)
+      const oldPath = buildLocalizedPath(
+        activeLocale,
+        `${SITE_PATHS.caseStudies}/${previousDoc.slug}`,
+      )
 
       payload.logger.info(`Revalidating old case study at path: ${oldPath}`)
 
@@ -42,7 +45,9 @@ export const revalidateCaseStudy: CollectionAfterChangeHook<CaseStudy> = ({
       previousDoc.slug &&
       previousDoc.slug !== doc.slug
     ) {
-      revalidatePath(buildLocalizedPath(activeLocale, `${SITE_PATHS.caseStudies}/${previousDoc.slug}`))
+      revalidatePath(
+        buildLocalizedPath(activeLocale, `${SITE_PATHS.caseStudies}/${previousDoc.slug}`),
+      )
     }
   }
 

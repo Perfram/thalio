@@ -11,6 +11,7 @@ import { generateListingMeta } from '@/utilities/generateMeta'
 import { CASE_STUDIES_PER_PAGE, SITE_PATHS } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
 import { notFound, redirect } from 'next/navigation'
+import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
 
 export const revalidate = 600
 
@@ -41,9 +42,11 @@ export default async function Page({ params: paramsPromise }: Args) {
     depth: 1,
     limit: CASE_STUDIES_PER_PAGE,
     locale,
+    fallbackLocale: false,
     page: sanitizedPageNumber,
     overrideAccess: false,
     sort: '-publishedAt',
+    where: whereHasLocalizedSlug(),
   })
 
   return (
@@ -110,7 +113,9 @@ export async function generateStaticParams() {
   for (const locale of LOCALE_CODES) {
     const { totalDocs } = await payload.count({
       collection: 'case-studies',
+      locale,
       overrideAccess: false,
+      where: whereHasLocalizedSlug(),
     })
 
     const totalPages = Math.ceil(totalDocs / CASE_STUDIES_PER_PAGE)

@@ -1,10 +1,9 @@
 import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
-import { redirectsPlugin } from '@payloadcms/plugin-redirects'
+import { redirectsPlugin } from '@whatworks/payload-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { searchPlugin } from '@payloadcms/plugin-search'
 import { Plugin } from 'payload'
-import { revalidateRedirects } from '@/hooks/revalidateRedirects'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
 import { searchFields } from '@/search/fieldOverrides'
@@ -15,6 +14,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { isSupportedLocale } from '@/i18n/locales'
+import { redirectsConfig } from '@/redirects.config'
 
 const generateTitle: GenerateTitle<Post | Page | CaseStudy> = ({ doc }) => {
   // Bare title only — the frontend appends the site name once in generateMeta.
@@ -29,32 +29,41 @@ const generateURL: GenerateURL<Post | Page | CaseStudy> = ({ doc, collectionSlug
   return `${url}${isSupportedLocale(locale) ? buildLocalizedPath(locale, path) : path}`
 }
 
+/** Unprefixed public path for a referenced document (locale applied at serve time). */
+const documentPath =
+  (collection: 'pages' | 'posts' | 'authors' | 'case-studies') =>
+  ({ doc }: { doc: { slug?: string | null } }) =>
+    getDocumentPath(collection, doc.slug)
+
 export const plugins: Plugin[] = [
   redirectsPlugin({
-    collections: ['pages', 'posts', 'authors', 'case-studies'],
-    overrides: {
-      // @ts-expect-error - This is a valid override, mapped fields don't resolve to the same type
-      fields: ({ defaultFields }) => {
-        return defaultFields.map((field) => {
-          if ('name' in field && field.name === 'from') {
-            return {
-              ...field,
-              admin: {
-                description: 'You will need to rebuild the website when changing this field.',
-              },
-              localized: true,
-            }
-          }
-          return field
-        })
+    ...redirectsConfig,
+    localized: true,
+    collections: {
+      pages: {
+        path: documentPath('pages'),
+        select: { slug: true },
       },
-      hooks: {
-        afterChange: [revalidateRedirects],
+      posts: {
+        path: documentPath('posts'),
+        select: { slug: true },
       },
-      admin: {
-        group: COLLECTION_GROUPS.TOOLS,
+      authors: {
+        path: documentPath('authors'),
+        select: { slug: true },
+      },
+      'case-studies': {
+        path: documentPath('case-studies'),
+        select: { slug: true },
       },
     },
+    overrides: ({ collection }) => ({
+      ...collection,
+      admin: {
+        ...collection.admin,
+        group: COLLECTION_GROUPS.TOOLS,
+      },
+    }),
   }),
   nestedDocsPlugin({
     collections: ['categories'],

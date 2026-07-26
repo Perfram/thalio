@@ -12,6 +12,7 @@ export const Header: GlobalConfig = {
     {
       name: 'navItems',
       type: 'array',
+      localized: true,
       fields: [
         link({
           appearances: false,
@@ -32,7 +33,6 @@ export const Header: GlobalConfig = {
             {
               name: 'description',
               type: 'textarea',
-              localized: true,
               admin: {
                 description: 'Short supporting copy shown under the title in the dropdown.',
               },

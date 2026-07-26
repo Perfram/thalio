@@ -44,6 +44,7 @@ export const Footer: GlobalConfig = {
     {
       name: 'navItems',
       type: 'array',
+      localized: true,
       label: 'Menu links',
       fields: [
         link({

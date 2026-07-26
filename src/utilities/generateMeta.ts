@@ -147,6 +147,31 @@ const buildLanguageAlternates = (path: string): Record<string, string> => {
 }
 
 /**
+ * Build hreflang alternates from a per-locale path map. Locales without a real
+ * translation are omitted; fewer than two locales → no `languages` map at all
+ * (avoids advertising a single self-referential alternate).
+ */
+const buildDocumentLanguageAlternates = (
+  localizedPaths: Partial<Record<LocaleCode, string>>,
+): Record<string, string> | undefined => {
+  const serverUrl = getServerSideURL()
+  const available = SUPPORTED_LOCALES.filter(({ code }) => Boolean(localizedPaths[code]))
+  if (available.length < 2) return undefined
+
+  const languages: Record<string, string> = {}
+  for (const { code } of available) {
+    languages[code] = `${serverUrl}${buildLocalizedPath(code, localizedPaths[code]!)}`
+  }
+
+  const defaultPath = localizedPaths[DEFAULT_LOCALE]
+  if (defaultPath) {
+    languages['x-default'] = `${serverUrl}${buildLocalizedPath(DEFAULT_LOCALE, defaultPath)}`
+  }
+
+  return languages
+}
+
+/**
  * Generate metadata for a document-backed route (page, post, author, case study).
  */
 export const generateMeta = async (args: {
@@ -163,26 +188,29 @@ export const generateMeta = async (args: {
   const canonicalUrl = `${serverUrl}${localizedPath}`
   const site = await resolveSiteSeo(locale)
 
-  const ogImageUrl = getImageURL(doc?.meta?.image, site.defaultOgImageUrl)
-  const bareTitle = doc?.meta?.title || getDocumentTitle(doc)
-  const title = withSiteSuffix(bareTitle, site.siteName)
-  const description = doc?.meta?.description || site.defaultDescription
+  // Missing document (about to 404) — never index or advertise alternates.
+  if (!doc) {
+    return composeMetadata({
+      title: site.siteName,
+      description: site.defaultDescription,
+      canonicalUrl,
+      ogImageUrl: site.defaultOgImageUrl,
+      noindex: true,
+      nofollow: true,
+      site,
+    })
+  }
 
-  const noindex = Boolean(doc?.meta?.noindex)
-  const nofollow = Boolean(doc?.meta?.nofollow)
+  const ogImageUrl = getImageURL(doc.meta?.image, site.defaultOgImageUrl)
+  const bareTitle = doc.meta?.title || getDocumentTitle(doc)
+  const title = withSiteSuffix(bareTitle, site.siteName)
+  const description = doc.meta?.description || site.defaultDescription
+
+  const noindex = Boolean(doc.meta?.noindex)
+  const nofollow = Boolean(doc.meta?.nofollow)
 
   const languages = localizedPaths
-    ? Object.fromEntries(
-        SUPPORTED_LOCALES.map(({ code }) => [
-          code,
-          `${serverUrl}${buildLocalizedPath(code, localizedPaths[code] ?? path)}`,
-        ]).concat([
-          [
-            'x-default',
-            `${serverUrl}${buildLocalizedPath(DEFAULT_LOCALE, localizedPaths[DEFAULT_LOCALE] ?? path)}`,
-          ],
-        ]),
-      )
+    ? buildDocumentLanguageAlternates(localizedPaths)
     : buildLanguageAlternates(path)
 
   return composeMetadata({

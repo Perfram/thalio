@@ -9,6 +9,7 @@ import { generateListingMeta } from '@/utilities/generateMeta'
 import { POSTS_PER_PAGE, SITE_PATHS } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
 import { notFound, redirect } from 'next/navigation'
+import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
 
 export const revalidate = 600
 
@@ -38,9 +39,11 @@ export default async function Page({ params: paramsPromise }: Args) {
     depth: 2,
     limit: POSTS_PER_PAGE,
     locale,
+    fallbackLocale: false,
     page: sanitizedPageNumber,
     overrideAccess: false,
     sort: '-publishedAt',
+    where: whereHasLocalizedSlug(),
     select: {
       title: true,
       slug: true,
@@ -52,13 +55,7 @@ export default async function Page({ params: paramsPromise }: Args) {
     },
   })
 
-  return (
-    <BlogArchive
-      posts={posts.docs}
-      currentPage={posts.page}
-      totalPages={posts.totalPages}
-    />
-  )
+  return <BlogArchive posts={posts.docs} currentPage={posts.page} totalPages={posts.totalPages} />
 }
 
 export async function generateMetadata({ params: paramsPromise }: Args): Promise<Metadata> {
@@ -92,7 +89,9 @@ export async function generateStaticParams() {
   for (const locale of LOCALE_CODES) {
     const { totalDocs } = await payload.count({
       collection: 'posts',
+      locale,
       overrideAccess: false,
+      where: whereHasLocalizedSlug(),
     })
 
     const totalPages = Math.ceil(totalDocs / POSTS_PER_PAGE)

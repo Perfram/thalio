@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 
-import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import { draftMode } from 'next/headers'
 import React, { cache } from 'react'
 import { setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { HomeHero } from '@/heros/HomeHero'
@@ -13,6 +13,7 @@ import { RenderHero } from '@/heros/RenderHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { getLocalizedDocumentPaths } from '@/utilities/getLocalizedDocumentPaths'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -25,6 +26,7 @@ export async function generateStaticParams() {
       draft: false,
       limit: 1000,
       locale,
+      fallbackLocale: false,
       overrideAccess: false,
       pagination: false,
       select: {
@@ -33,7 +35,7 @@ export async function generateStaticParams() {
     })
 
     for (const { slug } of pages.docs) {
-      if (slug === 'home') continue
+      if (!slug || slug === 'home') continue
       params.push({ locale, slug })
     }
   }
@@ -56,7 +58,6 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  const url = '/' + decodedSlug
   let page: RequiredDataFromCollectionSlug<'pages'> | null
 
   page = await queryPageBySlug({
@@ -64,17 +65,12 @@ export default async function Page({ params: paramsPromise }: Args) {
     locale,
   })
 
-  if (!page) {
-    return <PayloadRedirects url={url} />
-  }
+  if (!page) notFound()
 
   const { hero, layout } = page
 
   return (
     <div className={decodedSlug === 'home' ? 'pb-24' : 'pt-16 pb-24'}>
-      {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
-
       {draft && <LivePreviewListener />}
 
       {decodedSlug === 'home' ? <HomeHero /> : <RenderHero {...hero} />}
@@ -94,7 +90,8 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   })
 
   const path = decodedSlug === 'home' ? '/' : `/${decodedSlug}`
-  return generateMeta({ doc: page, path, locale })
+  const localizedPaths = page ? await getLocalizedDocumentPaths('pages', page.id) : undefined
+  return generateMeta({ doc: page, path, locale, localizedPaths })
 }
 
 const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: LocaleCode }) => {
@@ -107,6 +104,7 @@ const queryPageBySlug = cache(async ({ slug, locale }: { slug: string; locale: L
     draft,
     limit: 1,
     locale,
+    fallbackLocale: false,
     pagination: false,
     overrideAccess: draft,
     where: {

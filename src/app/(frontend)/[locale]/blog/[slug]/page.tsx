@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 
-import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import { draftMode } from 'next/headers'
 import React, { cache } from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
 import RichText from '@/components/RichText'
 
 import type { Post } from '@/payload-types'
@@ -21,6 +21,7 @@ import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCach
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { buildLocalizedPath } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { getLocalizedDocumentPaths } from '@/utilities/getLocalizedDocumentPaths'
 import { extractHeadings } from '@/utilities/extractHeadings'
 
 export async function generateStaticParams() {
@@ -34,6 +35,7 @@ export async function generateStaticParams() {
       draft: false,
       limit: 1000,
       locale,
+      fallbackLocale: false,
       overrideAccess: false,
       pagination: false,
       select: {
@@ -42,7 +44,7 @@ export async function generateStaticParams() {
     })
 
     for (const { slug } of posts.docs) {
-      params.push({ locale, slug })
+      if (slug) params.push({ locale, slug })
     }
   }
 
@@ -67,7 +69,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   const url = '/blog/' + decodedSlug
   const post = await queryPostBySlug({ slug: decodedSlug, locale })
 
-  if (!post) return <PayloadRedirects url={url} />
+  if (!post) notFound()
 
   const t = await getTranslations('blog')
   const siteUrl = getServerSideURL()
@@ -141,9 +143,6 @@ export default async function Post({ params: paramsPromise }: Args) {
       <JsonLd schema={articleSchema} />
       <JsonLd schema={breadcrumbSchema} />
 
-      {/* Allows redirects for valid pages too */}
-      <PayloadRedirects disableNotFound url={url} />
-
       {draft && <LivePreviewListener />}
 
       <div className="container">
@@ -190,8 +189,14 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
   const post = await queryPostBySlug({ slug: decodedSlug, locale })
+  const localizedPaths = post ? await getLocalizedDocumentPaths('posts', post.id) : undefined
 
-  const base = await generateMeta({ doc: post, path: `/blog/${decodedSlug}`, locale })
+  const base = await generateMeta({
+    doc: post,
+    path: `/blog/${decodedSlug}`,
+    locale,
+    localizedPaths,
+  })
 
   const authorDocs =
     post?.authors?.filter((a): a is Exclude<typeof a, number> => typeof a === 'object') ?? []
@@ -223,6 +228,7 @@ const queryPostBySlug = cache(async ({ slug, locale }: { slug: string; locale: L
     draft,
     limit: 1,
     locale,
+    fallbackLocale: false,
     overrideAccess: draft,
     pagination: false,
     where: {

@@ -28,6 +28,7 @@ import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import type { LocaleCode } from '@/i18n/locales'
 import { getLexicalPlainText } from '@/utilities/extractHeadings'
 import { uniqueSlug } from '@/utilities/slugify'
+import { isExternalHref, stripLocalePrefix } from '@/utilities/href'
 
 type NodeTypes =
   | DefaultNodeTypes
@@ -51,15 +52,42 @@ const makeInternalDocToHref = (locale: LocaleCode) => {
   }
 }
 
+const localizeCustomHref = (locale: LocaleCode, href: string): string => {
+  if (!href || isExternalHref(href) || href.startsWith('#') || href.startsWith('?')) return href
+  return buildLocalizedPath(locale, stripLocalePrefix(href))
+}
+
 const makeJsxConverters = (
   locale: LocaleCode,
   options?: { headingAnchors?: boolean },
 ): JSXConvertersFunction<NodeTypes> => {
   const usedHeadingIds = new Set<string>()
+  const linkConverters = LinkJSXConverter({ internalDocToHref: makeInternalDocToHref(locale) })
+  const convertLink = linkConverters.link
 
   return ({ defaultConverters }) => ({
     ...defaultConverters,
-    ...LinkJSXConverter({ internalDocToHref: makeInternalDocToHref(locale) }),
+    ...linkConverters,
+    // Prefix relative custom URLs once (strip accidental `/es` first).
+    // Clone fields so we never mutate the editor state in place.
+    link: (args) => {
+      if (typeof convertLink !== 'function') return null
+
+      const { node } = args
+      if (node.fields?.linkType !== 'internal' && typeof node.fields?.url === 'string') {
+        return convertLink({
+          ...args,
+          node: {
+            ...node,
+            fields: {
+              ...node.fields,
+              url: localizeCustomHref(locale, node.fields.url),
+            },
+          },
+        })
+      }
+      return convertLink(args)
+    },
     ...(options?.headingAnchors
       ? {
           heading: ({ node, nodesToJSX }) => {

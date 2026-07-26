@@ -1056,10 +1056,20 @@ export interface User {
  */
 export interface Redirect {
   id: number;
-  /**
-   * You will need to rebuild the website when changing this field.
-   */
+  _order?: string | null;
   from: string;
+  /**
+   * How the request path is compared to "From". Exact is the common case; Regex is for advanced users (capture groups become $1, $2, … in a custom destination).
+   */
+  matchType?: ('exact' | 'startsWith' | 'endsWith' | 'contains' | 'regex') | null;
+  /**
+   * Match the request path regardless of letter case.
+   */
+  caseInsensitive?: boolean | null;
+  /**
+   * Append the incoming query string to the destination (params already on the destination win).
+   */
+  forwardQuery?: boolean | null;
   to?: {
     type?: ('reference' | 'custom') | null;
     reference?:
@@ -1080,7 +1090,36 @@ export interface Redirect {
           value: number | CaseStudy;
         } | null);
     url?: string | null;
+    /**
+     * Optional id of an element on the destination page — appended to the redirect as a #fragment.
+     */
+    scrollTo?: string | null;
+    /**
+     * Optional query parameters appended to the destination (e.g. utm_source = newsletter). These win over any params already on the destination with the same name.
+     */
+    queryParams?:
+      | {
+          key: string;
+          value?: string | null;
+          id?: string | null;
+        }[]
+      | null;
   };
+  status?: ('301' | '302') | null;
+  /**
+   * Internal notes for editors — why does this redirect exist?
+   */
+  notes?: string | null;
+  /**
+   * Reveal matching, query, and metadata options for this redirect.
+   */
+  advanced?: boolean | null;
+  /**
+   * Disabled redirects are kept but excluded from the live cache.
+   */
+  enabled?: boolean | null;
+  hits: number;
+  lastAccess?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1784,14 +1823,32 @@ export interface UsersSelect<T extends boolean = true> {
  * via the `definition` "redirects_select".
  */
 export interface RedirectsSelect<T extends boolean = true> {
+  _order?: T;
   from?: T;
+  matchType?: T;
+  caseInsensitive?: T;
+  forwardQuery?: T;
   to?:
     | T
     | {
         type?: T;
         reference?: T;
         url?: T;
+        scrollTo?: T;
+        queryParams?:
+          | T
+          | {
+              key?: T;
+              value?: T;
+              id?: T;
+            };
       };
+  status?: T;
+  notes?: T;
+  advanced?: T;
+  enabled?: T;
+  hits?: T;
+  lastAccess?: T;
   updatedAt?: T;
   createdAt?: T;
 }

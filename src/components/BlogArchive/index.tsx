@@ -22,13 +22,7 @@ export type BlogArchiveProps = {
 }
 
 export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
-  const {
-    posts,
-    showFeatured = false,
-    currentPage = 1,
-    totalPages = 1,
-    className,
-  } = props
+  const { posts, showFeatured = false, currentPage = 1, totalPages = 1, className } = props
 
   const t = await getTranslations('blog')
   const locale = (await getLocale()) as LocaleCode
@@ -39,8 +33,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   const gridPosts = showFeatured ? posts.slice(FEATURED_POST_COUNT) : posts
   const hasFeatured = Boolean(featuredPost)
 
-  const pagePath =
-    currentPage > 1 ? `${SITE_PATHS.blog}/page/${currentPage}` : SITE_PATHS.blog
+  const pagePath = currentPage > 1 ? `${SITE_PATHS.blog}/page/${currentPage}` : SITE_PATHS.blog
   const localizedPath = buildLocalizedPath(locale, pagePath)
   const absoluteUrl = `${siteUrl}${localizedPath}`
   const localizedBlogUrl = buildLocalizedPath(locale, SITE_PATHS.blog)
@@ -130,7 +123,8 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
           <div
             id="all-posts"
             className={cn(
-              hasFeatured && 'mt-12 border-t border-border pt-12 sm:mt-16 sm:pt-16 lg:mt-20 lg:pt-20',
+              hasFeatured &&
+                'mt-12 border-t border-border pt-12 sm:mt-16 sm:pt-16 lg:mt-20 lg:pt-20',
             )}
           >
             <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-8">

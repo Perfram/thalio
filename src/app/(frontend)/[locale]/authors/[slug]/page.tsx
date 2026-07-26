@@ -1,11 +1,11 @@
 import type { Metadata } from 'next'
 
 import { CollectionArchive } from '@/components/CollectionArchive'
-import { PayloadRedirects } from '@/components/PayloadRedirects'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React, { cache } from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { notFound } from 'next/navigation'
 
 import type { Author } from '@/payload-types'
 
@@ -17,6 +17,7 @@ import { getServerSideURL } from '@/utilities/getURL'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { buildLocalizedPath } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -31,7 +32,7 @@ export async function generateStaticParams() {
   })
 
   return LOCALE_CODES.flatMap((locale) =>
-    authors.docs.map(({ slug }) => ({ locale, slug })),
+    authors.docs.filter((a) => a.slug).map(({ slug }) => ({ locale, slug })),
   )
 }
 
@@ -51,7 +52,7 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
   const url = '/authors/' + decodedSlug
   const author = await queryAuthorBySlug({ slug: decodedSlug, locale })
 
-  if (!author) return <PayloadRedirects url={url} />
+  if (!author) notFound()
 
   const posts = await queryPostsByAuthor({ authorId: author.id, locale })
   const t = await getTranslations('authors')
@@ -98,7 +99,6 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
     <article className="pb-24">
       <JsonLd schema={personSchema} />
       <JsonLd schema={breadcrumbSchema} />
-      <PayloadRedirects disableNotFound url={url} />
 
       <LivePreviewListener />
 
@@ -122,6 +122,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
   const decodedSlug = decodeURIComponent(slug)
   const author = await queryAuthorBySlug({ slug: decodedSlug, locale })
 
+  // Author slugs aren't localized — shared path is enough for hreflang.
   return generateMeta({ doc: author, path: `/authors/${decodedSlug}`, locale })
 }
 
@@ -156,14 +157,15 @@ const queryPostsByAuthor = cache(
       // paginated route rather than an unbounded fetch.
       limit: 50,
       locale,
+      fallbackLocale: false,
       overrideAccess: false,
       sort: '-publishedAt',
-      where: {
+      where: whereHasLocalizedSlug({
         _status: { equals: 'published' },
         authors: {
           contains: authorId,
         },
-      },
+      }),
       select: {
         title: true,
         slug: true,
