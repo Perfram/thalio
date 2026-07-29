@@ -1,17 +1,53 @@
 'use client'
 
 import React from 'react'
+import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 
+import { Marquee } from '@/components/ui/marquee'
 import { cn } from '@/utilities/ui'
 
-const PLACEHOLDER_LOGOS = [
-  'AquaBase',
-  'ReefPoint',
-  'BlueCurrent',
-  'DepthWorks',
-  'CoralBay',
-  'TideLine',
+const LOGOS = [
+  {
+    src: '/images/deep-ocean-logo.png',
+    name: 'Deep Ocean',
+    href: 'https://www.deepoceandiver.es/',
+  },
+  {
+    src: '/images/deepfin-tenerife-logo.png',
+    name: 'Deepfin Tenerife',
+    href: 'https://deepfintenerife.es/',
+  },
+  {
+    src: '/images/dream-dive-logo.png',
+    name: 'Dream Dive',
+    href: 'https://www.dreamdive.es/',
+  },
+  {
+    src: '/images/epir-plongee-logo.png',
+    name: 'Epir Plongée',
+    href: 'https://epirplongee.com/',
+  },
+  {
+    src: '/images/fuerteventura-buceo-logo.png',
+    name: 'Fuerteventura Buceo',
+    href: 'https://fuerteventurabuceo.com/',
+  },
+  {
+    src: '/images/orca-diving-logo.png',
+    name: 'Orca Diving',
+    href: 'https://www.orcadiving.net/',
+  },
+  {
+    src: '/images/reefing-project-logo.png',
+    name: 'Reefing Project',
+    href: 'https://reefingproject.com/',
+  },
+  {
+    src: '/images/te-moana-expeditions-logo.png',
+    name: 'Te Moana Expeditions',
+    href: 'https://temoanaexpeditions.com/',
+  },
 ] as const
 
 type LogoMarqueeProps = {
@@ -20,7 +56,6 @@ type LogoMarqueeProps = {
 
 export const LogoMarquee: React.FC<LogoMarqueeProps> = ({ className }) => {
   const t = useTranslations('homeHero')
-  const logos = [...PLACEHOLDER_LOGOS, ...PLACEHOLDER_LOGOS]
 
   return (
     <div
@@ -33,17 +68,26 @@ export const LogoMarquee: React.FC<LogoMarqueeProps> = ({ className }) => {
         className,
       )}
     >
-      <div className="home-hero-marquee flex w-max items-center gap-10 md:gap-14">
-        {logos.map((name, index) => (
-          <span
-            key={`${name}-${index}`}
-            aria-hidden={index >= PLACEHOLDER_LOGOS.length ? true : undefined}
-            className="shrink-0 text-sm font-semibold tracking-wide text-primary-foreground/40 uppercase md:text-base"
+      <Marquee className="[--duration:32s] [--gap:2.5rem] p-0 md:[--gap:3.5rem]" pauseOnHover>
+        {LOGOS.map((logo) => (
+          <a
+            key={logo.name}
+            href={logo.href}
+            target="_blank"
+            rel="nofollow noopener noreferrer"
+            aria-label={logo.name}
+            className="shrink-0 transition-[filter,opacity] duration-300 grayscale opacity-70 hover:grayscale-0 hover:opacity-100"
           >
-            {name}
-          </span>
+            <Image
+              src={logo.src}
+              alt={logo.name}
+              width={300}
+              height={300}
+              className="h-10 w-auto rounded-xl object-contain md:h-12"
+            />
+          </a>
         ))}
-      </div>
+      </Marquee>
     </div>
   )
 }
