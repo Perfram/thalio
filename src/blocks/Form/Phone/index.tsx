@@ -121,14 +121,14 @@ const PhoneInputs: React.FC<{
   }
 
   return (
-    <div className="flex gap-2">
+    <div className="flex">
       <Select
         onValueChange={(country) => update({ ...parts, country })}
         value={parts.country || undefined}
       >
         <SelectTrigger
           aria-label={t('phoneCountryCode')}
-          className="w-29 shrink-0"
+          className="w-22 shrink-0 border-r-0 rounded-r-none"
           id={`${id}-country`}
         >
           <SelectValue placeholder={t('phoneCountryCodePlaceholder')} />
@@ -149,7 +149,7 @@ const PhoneInputs: React.FC<{
       <Input
         aria-required={required}
         autoComplete="tel-national"
-        className="min-w-0 flex-1"
+        className="min-w-0 flex-1 rounded-l-none"
         id={id}
         inputMode="tel"
         onChange={(event) => update({ ...parts, number: event.target.value })}
