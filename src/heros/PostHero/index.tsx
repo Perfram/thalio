@@ -1,6 +1,5 @@
 import React from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
-import { ArrowLeft } from 'lucide-react'
 
 import type { Post } from '@/payload-types'
 
@@ -40,15 +39,6 @@ export const PostHero: React.FC<Props> = async ({ post }) => {
   return (
     <div className="grid grid-cols-12 gap-6 mb-6">
       <div className="lg:col-span-9 col-span-12">
-        <Link
-          href="/blog"
-          locale={locale}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground mb-8 w-fit"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" />
-          {t('back')}
-        </Link>
-
         <h1 className="text-3xl sm:text-4xl font-medium text-foreground tracking-tight leading-tight mb-4">
           {title}
         </h1>

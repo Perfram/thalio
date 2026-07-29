@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState } from 'react'
+import Image from 'next/image'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
@@ -24,7 +25,7 @@ export const HomeHeroClient: React.FC = () => {
   const showGooglePlay = storeTarget === 'googlePlay' || storeTarget === 'both'
 
   return (
-    <section className="relative -mt-[calc(7rem+var(--admin-bar-h))] w-full overflow-hidden pt-[calc(7rem+var(--admin-bar-h))] text-primary-foreground md:-mt-[calc(8rem+var(--admin-bar-h))] md:pt-[calc(8rem+var(--admin-bar-h))]">
+    <section className="relative -mt-[calc(7rem+var(--admin-bar-h)+var(--announcement-h))] w-full overflow-hidden pt-[calc(7rem+var(--admin-bar-h)+var(--announcement-h))] text-primary-foreground md:-mt-[calc(8rem+var(--admin-bar-h)+var(--announcement-h))] md:pt-[calc(8rem+var(--admin-bar-h)+var(--announcement-h))]">
       <OceanAtmosphere />
 
       <div className="relative z-10 container py-16 pb-24 md:pb-32">
@@ -66,8 +67,17 @@ export const HomeHeroClient: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex flex-col items-center gap-4 md:gap-5">
-              <h1 className="max-w-3xl text-4xl leading-[1.2] font-semibold tracking-tight text-pretty text-secondary-950 md:text-6xl md:leading-[1.15] lg:text-7xl lg:leading-[1.12]">
+            <div className="relative flex w-full max-w-3xl flex-col items-center gap-4 px-10 md:gap-5 sm:px-14 lg:px-16">
+              <Image
+                src="/images/thalio-fish-1.png"
+                alt=""
+                width={205}
+                height={309}
+                aria-hidden
+                className="pointer-events-none absolute -left-2 -top-6 w-14 select-none motion-safe:animate-ocean-surface sm:-left-6 sm:-top-16 sm:w-16 md:w-20 lg:-left-10 lg:w-24"
+              />
+
+              <h1 className="text-4xl leading-[1.2] font-semibold tracking-tight text-pretty text-secondary-950 md:text-6xl md:leading-[1.15] lg:text-7xl lg:leading-[1.12]">
                 {t('headline')}
               </h1>
 
@@ -179,7 +189,17 @@ export const HomeHeroClient: React.FC = () => {
             </div>
           </div>
 
-          <ProductVisual audience={audience} className="relative z-0 w-full min-w-0" />
+          <div className="relative z-0 w-full min-w-0">
+            <Image
+              src="/images/thalio-fish-2.png"
+              alt=""
+              width={427}
+              height={296}
+              aria-hidden
+              className="pointer-events-none absolute -right-18 -top-6 z-10 w-20 -rotate-90 select-none motion-safe:animate-ocean-surface sm:-top-8 sm:w-24 md:w-28 lg:w-32 [animation-delay:1s]"
+            />
+            <ProductVisual audience={audience} className="relative w-full min-w-0" />
+          </div>
         </div>
       </div>
     </section>

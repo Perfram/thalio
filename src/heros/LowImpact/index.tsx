@@ -2,11 +2,13 @@ import React from 'react'
 
 import type { Page } from '@/payload-types'
 
+import { PageHeading } from '@/components/PageLowImpactHeading'
 import RichText from '@/components/RichText'
 
 type LowImpactHeroType =
   | {
       children?: React.ReactNode
+      heading?: string
       richText?: never
     }
   | (Omit<Page['hero'], 'richText'> & {
@@ -14,12 +16,21 @@ type LowImpactHeroType =
       richText?: Page['hero']['richText']
     })
 
-export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, richText }) => {
+export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, heading, richText }) => {
+  if (!heading) return null
+
   return (
-    <div className="container mt-16">
-      <div className="max-w-[48rem]">
-        {children || (richText && <RichText data={richText} enableGutter={false} />)}
-      </div>
-    </div>
+    <section className="container">
+      <PageHeading heading={heading}>
+        {children ||
+          (richText && (
+            <RichText
+              data={richText}
+              enableGutter={false}
+              className="mx-auto max-w-2xl text-xl text-muted-foreground"
+            />
+          ))}
+      </PageHeading>
+    </section>
   )
 }

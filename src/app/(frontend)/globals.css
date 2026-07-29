@@ -163,6 +163,10 @@
      `body.has-admin-bar`, toggled by AdminBar) at the breakpoint where the
      bar itself is visible, so the fixed header can offset below it. */
   --admin-bar-h: 0px;
+
+  /* Height of the site-wide announcement banner; measured by AnnouncementBanner
+     when enabled, otherwise 0 so layout offsets stay unchanged. */
+  --announcement-h: 0px;
 }
 
 @media (min-width: 48rem) {
@@ -322,12 +326,10 @@
 @keyframes ocean-surface {
   0%,
   100% {
-    opacity: 0.7;
     transform: translateY(0);
   }
   50% {
-    opacity: 1;
-    transform: translateY(6px);
+    transform: translateY(10px);
   }
 }
 
@@ -381,21 +383,44 @@
   }
 }
 
-@keyframes home-hero-marquee {
+@keyframes marquee {
   from {
-    transform: translate3d(0, 0, 0);
+    transform: translateX(0);
   }
   to {
-    transform: translate3d(-50%, 0, 0);
+    transform: translateX(calc(-100% - var(--gap)));
   }
 }
 
-.home-hero-marquee {
-  animation: home-hero-marquee 32s linear infinite;
+@keyframes marquee-vertical {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(calc(-100% - var(--gap)));
+  }
+}
+
+.animate-marquee {
+  animation: marquee var(--duration) linear infinite;
+}
+
+.animate-marquee-vertical {
+  animation: marquee-vertical var(--duration) linear infinite;
+}
+
+.animate-reverse {
+  animation-direction: reverse;
+}
+
+.pause-on-hover:hover .animate-marquee,
+.pause-on-hover:hover .animate-marquee-vertical {
+  animation-play-state: paused;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home-hero-marquee {
+  .animate-marquee,
+  .animate-marquee-vertical {
     animation: none;
   }
 }
