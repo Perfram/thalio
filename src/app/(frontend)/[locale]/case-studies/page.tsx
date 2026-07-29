@@ -1,7 +1,7 @@
 import type { Metadata } from 'next/types'
 
 import { CaseStudyArchive } from '@/components/CaseStudyArchive'
-import { PageRange } from '@/components/PageRange'
+import { PageHeading } from '@/components/PageLowImpactHeading'
 import { Pagination } from '@/components/Pagination'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -51,26 +51,14 @@ export default async function Page({ params: paramsPromise }: Args) {
   })
 
   return (
-    <div className="pt-24 pb-24">
-      <div className="container mb-16">
-        <div className="prose max-w-none">
-          <h1>{t('title')}</h1>
-          <p>{t('description')}</p>
-        </div>
-      </div>
-
-      <div className="container mb-8">
-        <PageRange
-          collection="case-studies"
-          currentPage={caseStudies.page}
-          limit={CASE_STUDIES_PER_PAGE}
-          totalDocs={caseStudies.totalDocs}
-        />
-      </div>
+    <>
+      <section className="container pt-16">
+        <PageHeading heading={t('title')} description={t('description')} />
+      </section>
 
       <CaseStudyArchive caseStudies={caseStudies.docs} />
 
-      <div className="container">
+      <section className="container">
         {caseStudies.totalPages > 1 && caseStudies.page && (
           <Pagination
             basePath={SITE_PATHS.caseStudies}
@@ -78,8 +66,8 @@ export default async function Page({ params: paramsPromise }: Args) {
             totalPages={caseStudies.totalPages}
           />
         )}
-      </div>
-    </div>
+      </section>
+    </>
   )
 }
 

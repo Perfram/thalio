@@ -10,6 +10,7 @@ import RichText from '@/components/RichText'
 
 import type { Post } from '@/payload-types'
 
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { Media } from '@/components/Media'
 import { PostSidebar } from '@/components/Post/PostSidebar'
@@ -19,7 +20,7 @@ import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
-import { buildLocalizedPath } from '@/config/site'
+import { SITE_PATHS, buildLocalizedPath } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
 import { getLocalizedDocumentPaths } from '@/utilities/getLocalizedDocumentPaths'
 import { extractHeadings } from '@/utilities/extractHeadings'
@@ -72,6 +73,7 @@ export default async function Post({ params: paramsPromise }: Args) {
   if (!post) notFound()
 
   const t = await getTranslations('blog')
+  const tCommon = await getTranslations('common')
   const siteUrl = getServerSideURL()
   const settings = await getCachedSiteSettings(locale).catch(() => null)
   const siteName = settings?.siteName || DEFAULT_SITE_NAME
@@ -85,7 +87,6 @@ export default async function Post({ params: paramsPromise }: Args) {
     post.authors?.filter((a): a is Exclude<typeof a, number> => typeof a === 'object') ?? []
 
   const localizedUrl = buildLocalizedPath(locale, url)
-  const localizedBlogUrl = buildLocalizedPath(locale, '/blog')
   const absoluteUrl = `${siteUrl}${localizedUrl}`
   const headings = extractHeadings(post.content)
 
@@ -116,36 +117,24 @@ export default async function Post({ params: paramsPromise }: Args) {
     },
   }
 
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t('breadcrumbHome'), item: siteUrl },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: t('breadcrumbBlog'),
-        item: `${siteUrl}${localizedBlogUrl}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: post.title,
-        item: absoluteUrl,
-      },
-    ],
-  }
-
   const heroImage = post.heroImage && typeof post.heroImage === 'object' ? post.heroImage : null
 
   return (
     <article className="py-10 md:py-16">
       <JsonLd schema={articleSchema} />
-      <JsonLd schema={breadcrumbSchema} />
 
       {draft && <LivePreviewListener />}
 
       <div className="container">
+        <Breadcrumbs
+          className="mb-8"
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('breadcrumbBlog'), href: SITE_PATHS.blog },
+            { label: post.title, href: url },
+          ]}
+        />
+
         <PostHero post={post} />
 
         <div className="grid grid-cols-12 gap-6 items-start">

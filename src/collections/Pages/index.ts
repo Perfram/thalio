@@ -9,6 +9,7 @@ import { FAQ } from '../../blocks/FAQ/config'
 import { FishCollect } from '../../blocks/FishCollect/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
+import { Mentions } from '../../blocks/Mentions/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -82,7 +83,16 @@ export const Pages: CollectionConfig = {
             {
               name: 'layout',
               type: 'blocks',
-              blocks: [CallToAction, Content, MediaBlock, Archive, FormBlock, FAQ, FishCollect],
+              blocks: [
+                CallToAction,
+                Content,
+                MediaBlock,
+                Archive,
+                FormBlock,
+                FAQ,
+                FishCollect,
+                Mentions,
+              ],
               localized: true,
               required: true,
               admin: {

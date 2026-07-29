@@ -3,7 +3,7 @@ import { getPayload } from 'payload'
 import config from '@payload-config'
 import { unstable_cache } from 'next/cache'
 import { getServerSideURL } from '@/utilities/getURL'
-import { SITE_PATHS, POSTS_PER_PAGE } from '@/config/site'
+import { SITE_PATHS } from '@/config/site'
 import {
   buildLocalizedSitemapEntries,
   buildLocalizedStaticSitemapEntries,
@@ -38,36 +38,12 @@ const getPagesSitemap = unstable_cache(
 
     const dateFallback = new Date().toISOString()
 
-    const { totalDocs } = await payload.count({
-      collection: 'posts',
-      overrideAccess: false,
-      where: {
-        _status: {
-          equals: 'published',
-        },
-      },
-    })
-
-    const totalPages = Math.ceil(totalDocs / POSTS_PER_PAGE)
-
-    const blogIndexSitemap = buildLocalizedStaticSitemapEntries({
+    // Blog page 2+ is noindex — only include the canonical index here.
+    const defaultSitemap = buildLocalizedStaticSitemapEntries({
       siteUrl: SITE_URL,
       path: SITE_PATHS.blog,
       lastmod: dateFallback,
     })
-
-    const blogPaginationSitemap =
-      totalPages > 1
-        ? Array.from({ length: totalPages - 1 }, (_, index) =>
-            buildLocalizedStaticSitemapEntries({
-              siteUrl: SITE_URL,
-              path: `${SITE_PATHS.blog}/page/${index + 2}`,
-              lastmod: dateFallback,
-            }),
-          ).flat()
-        : []
-
-    const defaultSitemap = [...blogIndexSitemap, ...blogPaginationSitemap]
 
     const sitemap = results.docs
       ? results.docs

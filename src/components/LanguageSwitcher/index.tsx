@@ -1,7 +1,7 @@
 'use client'
 
 import React, { useEffect, useRef, useState } from 'react'
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { cn } from '@/utilities/ui'
@@ -92,10 +92,14 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
   if (entries.length <= 1) {
     return (
       <span
-        className={cn('text-sm font-medium uppercase text-muted-foreground', className)}
+        className={cn(
+          'inline-flex items-center gap-1.5 text-sm font-medium uppercase text-muted-foreground',
+          className,
+        )}
         aria-label={t('label')}
       >
-        {activeLocale}
+        <Languages className="size-4" aria-hidden="true" />
+        <span aria-hidden="true">{activeLocale}</span>
       </span>
     )
   }
@@ -105,12 +109,13 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
       <summary
         aria-label={t('label')}
         className={cn(
-          'flex cursor-pointer list-none items-center gap-1 text-sm font-medium uppercase text-muted-foreground transition-opacity hover:opacity-75',
+          'flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium uppercase text-muted-foreground transition-opacity hover:opacity-75',
           '[&::-webkit-details-marker]:hidden',
         )}
       >
+        <Languages className="size-4" aria-hidden="true" />
         <span aria-hidden="true">{activeLocale}</span>
-        <ChevronDown className="size-3.5 opacity-70" aria-hidden="true" />
+        <ChevronDown className="size-3.5" aria-hidden="true" />
       </summary>
 
       <ul

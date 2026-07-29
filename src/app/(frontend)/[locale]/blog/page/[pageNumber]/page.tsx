@@ -78,6 +78,7 @@ export async function generateMetadata({ params: paramsPromise }: Args): Promise
     description: t('pageDescription', { pageNumber: pageNum }),
     path: `${SITE_PATHS.blog}/page/${pageNumber}`,
     locale,
+    noindex: true,
   })
 }
 

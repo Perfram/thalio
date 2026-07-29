@@ -166,6 +166,7 @@ export interface Page {
   title: string;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    heading: string;
     richText?: {
       root: {
         type: string;
@@ -207,7 +208,16 @@ export interface Page {
       | null;
     media?: (number | null) | Media;
   };
-  layout: (CallToActionBlock | ContentBlock | MediaBlock | ArchiveBlock | FormBlock | FAQBlock | FishCollectBlock)[];
+  layout: (
+    | CallToActionBlock
+    | ContentBlock
+    | MediaBlock
+    | ArchiveBlock
+    | FormBlock
+    | FAQBlock
+    | FishCollectBlock
+    | MentionsBlock
+  )[];
   meta?: {
     title?: string | null;
     /**
@@ -766,6 +776,16 @@ export interface Form {
             blockName?: string | null;
             blockType: 'textarea';
           }
+        | {
+            name: string;
+            label?: string | null;
+            width?: number | null;
+            placeholder?: string | null;
+            required?: boolean | null;
+            id?: string | null;
+            blockName?: string | null;
+            blockType: 'phone';
+          }
       )[]
     | null;
   submitButtonLabel?: string | null;
@@ -885,6 +905,28 @@ export interface FishCollectBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'fishCollect';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MentionsBlock".
+ */
+export interface MentionsBlock {
+  heading: string;
+  items?:
+    | {
+        name: string;
+        description?: string | null;
+        year: string;
+        /**
+         * Optional link for the mention name. Opens in a new tab.
+         */
+        url?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'mentions';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1136,6 +1178,15 @@ export interface FormSubmission {
         value: string;
         id?: string | null;
       }[]
+    | null;
+  submissionDataJSON?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
     | null;
   updatedAt: string;
   createdAt: string;
@@ -1392,6 +1443,7 @@ export interface PagesSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        heading?: T;
         richText?: T;
         links?:
           | T
@@ -1420,6 +1472,7 @@ export interface PagesSelect<T extends boolean = true> {
         formBlock?: T | FormBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
         fishCollect?: T | FishCollectBlockSelect<T>;
+        mentions?: T | MentionsBlockSelect<T>;
       };
   meta?:
     | T
@@ -1570,6 +1623,24 @@ export interface FishCollectBlockSelect<T extends boolean = true> {
         scientificName?: T;
         image?: T;
         rarity?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MentionsBlock_select".
+ */
+export interface MentionsBlockSelect<T extends boolean = true> {
+  heading?: T;
+  items?:
+    | T
+    | {
+        name?: T;
+        description?: T;
+        year?: T;
+        url?: T;
         id?: T;
       };
   id?: T;
@@ -1961,6 +2032,17 @@ export interface FormsSelect<T extends boolean = true> {
               id?: T;
               blockName?: T;
             };
+        phone?:
+          | T
+          | {
+              name?: T;
+              label?: T;
+              width?: T;
+              placeholder?: T;
+              required?: T;
+              id?: T;
+              blockName?: T;
+            };
       };
   submitButtonLabel?: T;
   confirmationType?: T;
@@ -1998,6 +2080,7 @@ export interface FormSubmissionsSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  submissionDataJSON?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -2117,6 +2200,41 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
  */
 export interface Header {
   id: number;
+  /**
+   * Site-wide banner above the header. Toggle and copy are per locale — e.g. show in English but not Spanish. Not dismissable by visitors.
+   */
+  announcement?: {
+    /**
+     * Applies only to the currently selected locale.
+     */
+    enabled?: boolean | null;
+    /**
+     * Optional short label, e.g. "New".
+     */
+    badge?: string | null;
+    /**
+     * Main announcement text shown in the banner.
+     */
+    message?: string | null;
+    /**
+     * Optional CTA after the message, e.g. "See what changed".
+     */
+    link?: {
+      type?: ('reference' | 'custom') | null;
+      newTab?: boolean | null;
+      reference?:
+        | ({
+            relationTo: 'pages';
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: 'posts';
+            value: number | Post;
+          } | null);
+      url?: string | null;
+      label?: string | null;
+    };
+  };
   navItems?:
     | {
         link: {
@@ -2359,6 +2477,22 @@ export interface SiteSetting {
  * via the `definition` "header_select".
  */
 export interface HeaderSelect<T extends boolean = true> {
+  announcement?:
+    | T
+    | {
+        enabled?: T;
+        badge?: T;
+        message?: T;
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+      };
   navItems?:
     | T
     | {

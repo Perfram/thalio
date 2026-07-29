@@ -4,6 +4,7 @@ import { getLocale, getTranslations } from 'next-intl/server'
 
 import { BlogCard, type CardPostData } from '@/components/BlogCard'
 import { JsonLd } from '@/components/JsonLd'
+import { PageHeading } from '@/components/PageLowImpactHeading'
 import { Pagination } from '@/components/Pagination'
 import { POSTS_PER_PAGE, SITE_PATHS, buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -32,8 +33,13 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   const listPosts = showFeatured ? posts.slice(1, FEATURED_POST_COUNT) : []
   const gridPosts = showFeatured ? posts.slice(FEATURED_POST_COUNT) : posts
   const hasFeatured = Boolean(featuredPost)
+  const isPaginated = currentPage > 1
+  const heading = isPaginated ? t('pageTitle', { pageNumber: currentPage }) : t('title')
+  const description = isPaginated
+    ? t('pageDescription', { pageNumber: currentPage })
+    : t('description')
 
-  const pagePath = currentPage > 1 ? `${SITE_PATHS.blog}/page/${currentPage}` : SITE_PATHS.blog
+  const pagePath = isPaginated ? `${SITE_PATHS.blog}/page/${currentPage}` : SITE_PATHS.blog
   const localizedPath = buildLocalizedPath(locale, pagePath)
   const absoluteUrl = `${siteUrl}${localizedPath}`
   const localizedBlogUrl = buildLocalizedPath(locale, SITE_PATHS.blog)
@@ -42,8 +48,8 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    name: t('title'),
-    description: t('description'),
+    name: heading,
+    description,
     url: absoluteUrl,
     isPartOf: {
       '@type': 'WebSite',
@@ -72,12 +78,12 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
         name: t('breadcrumbBlog'),
         item: `${siteUrl}${localizedBlogUrl}`,
       },
-      ...(currentPage > 1
+      ...(isPaginated
         ? [
             {
               '@type': 'ListItem',
               position: 3,
-              name: t('pageTitle', { pageNumber: currentPage }),
+              name: heading,
               item: absoluteUrl,
             },
           ]
@@ -86,15 +92,13 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   }
 
   return (
-    <section className={cn('bg-background pt-24 pb-16 sm:pb-20 lg:pb-24', className)}>
-      <JsonLd schema={collectionSchema} />
-      <JsonLd schema={breadcrumbSchema} />
-
-      <div className="container">
-        <div className="mb-12 text-center sm:mb-16 lg:mb-20">
-          <h1 className="mb-4 text-2xl font-semibold md:text-3xl lg:text-4xl">{t('title')}</h1>
-          <p className="mx-auto max-w-2xl text-xl text-muted-foreground">{t('description')}</p>
-        </div>
+    <>
+      <section className="container pt-16">
+        <PageHeading heading={heading} description={description} />
+      </section>
+      <section className={cn('container', className)}>
+        <JsonLd schema={collectionSchema} />
+        <JsonLd schema={breadcrumbSchema} />
 
         {hasFeatured && featuredPost && (
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start">
@@ -144,7 +148,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
             <Pagination page={currentPage} totalPages={totalPages} basePath={SITE_PATHS.blog} />
           </div>
         )}
-      </div>
-    </section>
+      </section>
+    </>
   )
 }

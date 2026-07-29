@@ -10,9 +10,12 @@ import RichText from '@/components/RichText'
 
 import type { CaseStudy } from '@/payload-types'
 
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { CaseStudyArchive } from '@/components/CaseStudyArchive'
+import { CaseStudySidebar } from '@/components/CaseStudy/CaseStudySidebar'
+import { CaseStudyTestimonial } from '@/components/CaseStudy/CaseStudyTestimonial'
 import { JsonLd } from '@/components/JsonLd'
-import { CaseStudyHero } from '@/heros/CaseStudyHero'
+import { Media } from '@/components/Media'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
@@ -68,6 +71,7 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
   if (!caseStudy) notFound()
 
   const t = await getTranslations('caseStudies')
+  const tCommon = await getTranslations('common')
   const siteUrl = getServerSideURL()
   const settings = await getCachedSiteSettings(locale).catch(() => null)
   const siteName = settings?.siteName || DEFAULT_SITE_NAME
@@ -78,7 +82,7 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
       : null
 
   const localizedUrl = buildLocalizedPath(locale, url)
-  const localizedIndexUrl = buildLocalizedPath(locale, SITE_PATHS.caseStudies)
+  const absoluteUrl = `${siteUrl}${localizedUrl}`
 
   const articleSchema = {
     '@context': 'https://schema.org',
@@ -105,28 +109,8 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `${siteUrl}${localizedUrl}`,
+      '@id': absoluteUrl,
     },
-  }
-
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t('breadcrumbHome'), item: siteUrl },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: t('breadcrumbCaseStudies'),
-        item: `${siteUrl}${localizedIndexUrl}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: caseStudy.title,
-        item: `${siteUrl}${localizedUrl}`,
-      },
-    ],
   }
 
   const relatedDocs =
@@ -134,76 +118,121 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
       (doc): doc is CaseStudy => typeof doc === 'object' && doc !== null,
     ) ?? []
 
+  const heroImage =
+    caseStudy.heroImage && typeof caseStudy.heroImage === 'object' ? caseStudy.heroImage : null
+
+  const proseClassName =
+    'max-w-none prose-headings:font-medium prose-headings:tracking-tight prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground'
+
+  const metrics = caseStudy.metrics?.filter((metric) => metric.value && metric.label) ?? []
+
   return (
-    <article className="pt-16 pb-16">
+    <article className="py-10 md:py-16">
       <JsonLd schema={articleSchema} />
-      <JsonLd schema={breadcrumbSchema} />
 
       {draft && <LivePreviewListener />}
 
-      <CaseStudyHero caseStudy={caseStudy} />
+      <div className="container">
+        <Breadcrumbs
+          className="mb-8"
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('title'), href: SITE_PATHS.caseStudies },
+            { label: caseStudy.title, href: url },
+          ]}
+        />
 
-      <div className="flex flex-col items-center gap-12 pt-8">
-        {caseStudy.metrics && caseStudy.metrics.length > 0 && (
-          <div className="container">
-            <dl className="mx-auto grid max-w-3xl grid-cols-2 gap-6 md:grid-cols-3">
-              {caseStudy.metrics.map((metric) => (
-                <div key={metric.id ?? `${metric.value}-${metric.label}`}>
-                  <dt className="text-sm text-muted-foreground">{metric.label}</dt>
-                  <dd className="mt-1 text-2xl font-semibold md:text-3xl">{metric.value}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-        )}
-
-        <div className="container space-y-12">
-          {caseStudy.challenge && (
-            <section className="max-w-3xl mx-auto">
-              <h2 className="mb-4 text-2xl font-semibold">{t('challenge')}</h2>
-              <RichText className="max-w-none" data={caseStudy.challenge} enableGutter={false} />
-            </section>
-          )}
-
-          {caseStudy.solution && (
-            <section className="max-w-3xl mx-auto">
-              <h2 className="mb-4 text-2xl font-semibold">{t('solution')}</h2>
-              <RichText className="max-w-none" data={caseStudy.solution} enableGutter={false} />
-            </section>
-          )}
-
-          {caseStudy.results && (
-            <section className="max-w-3xl mx-auto">
-              <h2 className="mb-4 text-2xl font-semibold">{t('results')}</h2>
-              <RichText className="max-w-none" data={caseStudy.results} enableGutter={false} />
-            </section>
-          )}
-
-          {caseStudy.testimonial?.quote && (
-            <figure className="max-w-3xl mx-auto border-l-4 border-border pl-6">
-              <blockquote className="text-xl md:text-2xl leading-relaxed">
-                &ldquo;{caseStudy.testimonial.quote}&rdquo;
-              </blockquote>
-              {(caseStudy.testimonial.name || caseStudy.testimonial.role) && (
-                <figcaption className="mt-4 text-sm text-muted-foreground">
-                  {caseStudy.testimonial.name}
-                  {caseStudy.testimonial.name && caseStudy.testimonial.role && ' — '}
-                  {caseStudy.testimonial.role}
-                </figcaption>
-              )}
-            </figure>
-          )}
-
-          {relatedDocs.length > 0 && (
-            <section className="mt-12">
-              <div className="container mb-8">
-                <h2 className="text-2xl font-semibold">{t('relatedCaseStudies')}</h2>
+        <div className="grid grid-cols-12 gap-6 items-start">
+          <div className="lg:col-span-9 col-span-12 lg:order-1 order-2 space-y-10">
+            {heroImage && (
+              <div className="relative w-full aspect-video rounded-xl overflow-hidden border border-border bg-muted">
+                <Media
+                  resource={heroImage}
+                  fill
+                  priority
+                  htmlElement={null}
+                  imgClassName="object-cover"
+                  pictureClassName="absolute inset-0"
+                  size="(max-width: 1024px) 100vw, 75vw"
+                />
               </div>
-              <CaseStudyArchive caseStudies={relatedDocs} />
-            </section>
-          )}
+            )}
+
+            <h1 className="text-3xl sm:text-4xl font-medium text-foreground tracking-tight leading-tight">
+              {caseStudy.title}
+            </h1>
+
+            {metrics.length > 0 && (
+              <dl
+                className="grid w-full gap-3 sm:gap-4"
+                style={{
+                  gridTemplateColumns: `repeat(${metrics.length}, minmax(0, 1fr))`,
+                }}
+              >
+                {metrics.map((metric) => (
+                  <div
+                    key={metric.id ?? `${metric.value}-${metric.label}`}
+                    className="rounded-xl bg-accent-100 px-4 py-5 sm:px-5 sm:py-6"
+                  >
+                    <dd className="text-2xl sm:text-3xl font-semibold tracking-tight text-foreground">
+                      {metric.value}
+                    </dd>
+                    <dt className="mt-1.5 text-sm text-muted-foreground">{metric.label}</dt>
+                  </div>
+                ))}
+              </dl>
+            )}
+
+            {caseStudy.challenge && (
+              <section>
+                <h2 className="mb-4 text-2xl font-medium tracking-tight">{t('challenge')}</h2>
+                <RichText
+                  className={proseClassName}
+                  data={caseStudy.challenge}
+                  enableGutter={false}
+                />
+              </section>
+            )}
+
+            {caseStudy.solution && (
+              <section>
+                <h2 className="mb-4 text-2xl font-medium tracking-tight">{t('solution')}</h2>
+                <RichText
+                  className={proseClassName}
+                  data={caseStudy.solution}
+                  enableGutter={false}
+                />
+              </section>
+            )}
+
+            {caseStudy.results && (
+              <section>
+                <h2 className="mb-4 text-2xl font-medium tracking-tight">{t('results')}</h2>
+                <RichText className={proseClassName} data={caseStudy.results} enableGutter={false} />
+              </section>
+            )}
+
+            {caseStudy.testimonial?.quote && (
+              <CaseStudyTestimonial
+                quote={caseStudy.testimonial.quote}
+                name={caseStudy.testimonial.name}
+                role={caseStudy.testimonial.role}
+              />
+            )}
+          </div>
+
+          <CaseStudySidebar caseStudy={caseStudy} />
         </div>
       </div>
+
+      {relatedDocs.length > 0 && (
+        <section className="mt-16 md:mt-20">
+          <div className="container mb-8">
+            <h2 className="text-2xl font-medium tracking-tight">{t('relatedCaseStudies')}</h2>
+          </div>
+          <CaseStudyArchive caseStudies={relatedDocs} />
+        </section>
+      )}
     </article>
   )
 }

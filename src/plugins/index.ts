@@ -3,9 +3,11 @@ import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@whatworks/payload-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
 import { searchPlugin } from '@payloadcms/plugin-search'
-import { Plugin } from 'payload'
+import { Plugin, type Field } from 'payload'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+import { phoneField } from '@/blocks/Form/Phone/field'
+import { submissionDataJsonField } from '@/components/FormSubmissionDataField/field'
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
@@ -76,6 +78,7 @@ export const plugins: Plugin[] = [
   formBuilderPlugin({
     fields: {
       payment: false,
+      phone: phoneField,
     },
     formOverrides: {
       admin: {
@@ -105,6 +108,21 @@ export const plugins: Plugin[] = [
       admin: {
         group: COLLECTION_GROUPS.TOOLS,
       },
+      fields: ({ defaultFields }): Field[] => [
+        ...defaultFields.map((field): Field => {
+          if ('name' in field && field.name === 'submissionData') {
+            return {
+              ...field,
+              admin: {
+                ...field.admin,
+                hidden: true,
+              },
+            } as Field
+          }
+          return field
+        }),
+        submissionDataJsonField,
+      ],
     },
   }),
   searchPlugin({

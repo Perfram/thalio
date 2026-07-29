@@ -15,7 +15,8 @@
     "homeAriaLabel": "Ir a la página de inicio",
     "openMenuAriaLabel": "Abrir menú principal",
     "closeMenuAriaLabel": "Cerrar menú principal",
-    "mobileNavAriaLabel": "Móvil"
+    "mobileNavAriaLabel": "Móvil",
+    "announcementAriaLabel": "Anuncio"
   },
   "footer": {
     "copyright": "© {year} {siteName}. Todos los derechos reservados.",
@@ -128,7 +129,11 @@
     "somethingWentWrong": "Algo salió mal.",
     "loading": "Cargando, espera un momento...",
     "requiredField": "Este campo es obligatorio",
-    "requiredIndicator": "(obligatorio)"
+    "requiredIndicator": "(obligatorio)",
+    "phoneCountryCode": "Código de país",
+    "phoneCountryCodePlaceholder": "Código",
+    "phonePlaceholder": "Número de teléfono",
+    "phoneInvalid": "Introduce un teléfono válido con código de país"
   },
   "notFound": {
     "title": "404",
@@ -171,11 +176,23 @@
     "pageDescription": "Explora los casos de éxito de centros de buceo, página {pageNumber}.",
     "breadcrumbHome": "Inicio",
     "breadcrumbCaseStudies": "Casos de éxito",
+    "back": "Volver",
     "challenge": "Reto",
     "solution": "Solución",
     "results": "Resultados",
     "relatedCaseStudies": "Casos de éxito relacionados",
     "customer": "Cliente",
+    "readCaseStudy": "Leer caso de éxito",
+    "sidebar": {
+      "company": "Empresa",
+      "centerType": "Tipo de centro",
+      "location": "Ubicación",
+      "website": "Sitio web",
+      "keyResults": "Resultados clave",
+      "ctaEyebrow": "Tu turno",
+      "ctaTitle": "Consigue resultados como estos",
+      "ctaDescription": "Descubre cómo Thalio puede reducir el tiempo de administración y aumentar las reservas de tu centro de buceo."
+    },
     "centerType": {
       "dive_shop": "Tienda de buceo",
       "resort": "Resort",
@@ -208,6 +225,14 @@
     "heading": "Preguntas frecuentes",
     "contactAlt": "Contacto",
     "contactUs": "Contáctanos"
+  },
+  "mentions": {
+    "heading": "Menciones",
+    "columns": {
+      "mention": "Mención",
+      "description": "Descripción",
+      "year": "Año"
+    }
   },
   "fishCollect": {
     "common": "Común",

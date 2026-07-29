@@ -160,7 +160,7 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
             <Header />
             <main
               id="main-content"
-              className="pt-[calc(7rem+var(--admin-bar-h))] md:pt-[calc(8rem+var(--admin-bar-h))]"
+              className="pt-[calc(7rem+var(--admin-bar-h)+var(--announcement-h))] md:pt-[calc(8rem+var(--admin-bar-h)+var(--announcement-h))]"
             >
               {children}
             </main>

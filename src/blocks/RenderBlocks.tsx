@@ -9,6 +9,7 @@ import { FAQBlock } from '@/blocks/FAQ/Component'
 import { FishCollectBlock } from '@/blocks/FishCollect/Component'
 import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
+import { MentionsBlock } from '@/blocks/Mentions/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -18,6 +19,7 @@ const blockComponents = {
   fishCollect: FishCollectBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
+  mentions: MentionsBlock,
 }
 
 export const RenderBlocks: React.FC<{

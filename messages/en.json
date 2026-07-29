@@ -15,7 +15,8 @@
     "homeAriaLabel": "Go to homepage",
     "openMenuAriaLabel": "Open main menu",
     "closeMenuAriaLabel": "Close main menu",
-    "mobileNavAriaLabel": "Mobile"
+    "mobileNavAriaLabel": "Mobile",
+    "announcementAriaLabel": "Announcement"
   },
   "footer": {
     "copyright": "© {year} {siteName}. All rights reserved.",
@@ -128,7 +129,11 @@
     "somethingWentWrong": "Something went wrong.",
     "loading": "Loading, please wait...",
     "requiredField": "This field is required",
-    "requiredIndicator": "(required)"
+    "requiredIndicator": "(required)",
+    "phoneCountryCode": "Country calling code",
+    "phoneCountryCodePlaceholder": "Code",
+    "phonePlaceholder": "Phone number",
+    "phoneInvalid": "Enter a valid phone number with country code"
   },
   "notFound": {
     "title": "404",
@@ -171,11 +176,23 @@
     "pageDescription": "Browse dive center case studies, page {pageNumber}.",
     "breadcrumbHome": "Home",
     "breadcrumbCaseStudies": "Case Studies",
+    "back": "Back",
     "challenge": "Challenge",
     "solution": "Solution",
     "results": "Results",
     "relatedCaseStudies": "Related case studies",
     "customer": "Customer",
+    "readCaseStudy": "Read case study",
+    "sidebar": {
+      "company": "Company",
+      "centerType": "Center type",
+      "location": "Location",
+      "website": "Website",
+      "keyResults": "Key results",
+      "ctaEyebrow": "Your turn",
+      "ctaTitle": "Get results like these",
+      "ctaDescription": "See how Thalio can cut admin time and grow bookings for your dive center."
+    },
     "centerType": {
       "dive_shop": "Dive shop",
       "resort": "Resort",
@@ -208,6 +225,14 @@
     "heading": "FAQ",
     "contactAlt": "Contact",
     "contactUs": "Contact us"
+  },
+  "mentions": {
+    "heading": "Mentions",
+    "columns": {
+      "mention": "Mention",
+      "description": "Description",
+      "year": "Year"
+    }
   },
   "fishCollect": {
     "common": "Common",
