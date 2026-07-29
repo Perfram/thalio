@@ -38,7 +38,7 @@ export const MobileNav: React.FC<MobileNavProps> = ({
     <div
       aria-hidden={!open}
       className={cn(
-        'fixed inset-x-4 md:inset-x-7 top-[calc(4.5rem+1rem+var(--admin-bar-h))] z-40 origin-top rounded-3xl border border-primary-100/60 bg-background/95 shadow-xl shadow-primary-500/10 backdrop-blur-md transition-all duration-300 ease-in-out md:top-[calc(4.5rem+1.5rem+var(--admin-bar-h))] lg:hidden',
+        'fixed inset-x-4 md:inset-x-7 top-[calc(4.5rem+1rem+var(--admin-bar-h)+var(--announcement-h))] z-40 origin-top rounded-3xl border border-primary-100/60 bg-background/95 shadow-xl shadow-primary-500/10 backdrop-blur-md transition-all duration-300 ease-in-out md:top-[calc(4.5rem+1.5rem+var(--admin-bar-h)+var(--announcement-h))] lg:hidden',
         open ? 'visible translate-y-0 opacity-100' : 'invisible -translate-y-4 opacity-0',
       )}
       onClickCapture={(event) => {

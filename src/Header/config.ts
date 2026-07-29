@@ -1,7 +1,23 @@
-import type { GlobalConfig } from 'payload'
+import type { GlobalConfig, GroupField } from 'payload'
 
 import { link } from '@/fields/link'
 import { revalidateHeader } from './hooks/revalidateHeader'
+
+function optionalLink(overrides: Parameters<typeof link>[0] = {}): GroupField {
+  const field = link(overrides) as GroupField
+
+  for (const child of field.fields) {
+    if (child.type === 'row') {
+      for (const rowChild of child.fields) {
+        if ('required' in rowChild) rowChild.required = false
+      }
+    } else if ('required' in child) {
+      child.required = false
+    }
+  }
+
+  return field
+}
 
 export const Header: GlobalConfig = {
   slug: 'header',
@@ -9,6 +25,59 @@ export const Header: GlobalConfig = {
     read: () => true,
   },
   fields: [
+    {
+      name: 'announcement',
+      type: 'group',
+      label: 'Announcement banner',
+      admin: {
+        description:
+          'Site-wide banner above the header. Toggle and copy are per locale — e.g. show in English but not Spanish. Not dismissable by visitors.',
+      },
+      fields: [
+        {
+          name: 'enabled',
+          type: 'checkbox',
+          label: 'Show announcement banner',
+          defaultValue: false,
+          localized: true,
+          admin: {
+            description: 'Applies only to the currently selected locale.',
+          },
+        },
+        {
+          name: 'badge',
+          type: 'text',
+          label: 'Badge',
+          localized: true,
+          admin: {
+            condition: (_, siblingData) => Boolean(siblingData?.enabled),
+            description: 'Optional short label, e.g. "New".',
+          },
+        },
+        {
+          name: 'message',
+          type: 'text',
+          label: 'Message',
+          localized: true,
+          required: true,
+          admin: {
+            condition: (_, siblingData) => Boolean(siblingData?.enabled),
+            description: 'Main announcement text shown in the banner.',
+          },
+        },
+        optionalLink({
+          appearances: false,
+          overrides: {
+            name: 'link',
+            label: 'Link',
+            admin: {
+              condition: (_, siblingData) => Boolean(siblingData?.enabled),
+              description: 'Optional CTA after the message, e.g. "See what changed".',
+            },
+          },
+        }),
+      ],
+    },
     {
       name: 'navItems',
       type: 'array',

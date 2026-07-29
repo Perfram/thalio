@@ -18,14 +18,24 @@ export async function Header() {
   const initialPath = stripLocalePrefix(rawPathname)
   const localeAlternates = await resolveLocaleAlternatesForPath(initialPath)
 
+  const showAnnouncement = Boolean(
+    headerData?.announcement?.enabled && headerData?.announcement?.message,
+  )
+
   return (
-    <HeaderClient
-      data={headerData}
-      logo={siteSettings?.logo}
-      logoDark={siteSettings?.logoDark}
-      siteName={siteSettings?.siteName}
-      localeAlternates={localeAlternates}
-      initialPath={initialPath}
-    />
+    <>
+      {/* SSR fallback so layout offsets don't jump before ResizeObserver runs */}
+      {showAnnouncement && (
+        <style>{`:root { --announcement-h: 2.75rem; }`}</style>
+      )}
+      <HeaderClient
+        data={headerData}
+        logo={siteSettings?.logo}
+        logoDark={siteSettings?.logoDark}
+        siteName={siteSettings?.siteName}
+        localeAlternates={localeAlternates}
+        initialPath={initialPath}
+      />
+    </>
   )
 }
