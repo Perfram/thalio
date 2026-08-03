@@ -14,9 +14,12 @@ import {
 } from 'lucide-react'
 
 import type { LocaleCode } from '@/i18n/locales'
+import type { Media } from '@/payload-types'
 import { CMSLink } from '@/components/Link'
 import { CookieButton } from '@/components/Cookies/FloatingButton'
 import { OceanAtmosphere } from '@/components/OceanAtmosphere'
+import { Link } from '@/i18n/navigation'
+import { getMediaUrl } from '@/utilities/getMediaUrl'
 
 const SOCIAL_ICONS: Record<string, LucideIcon> = {
   twitter: Twitter,
@@ -41,38 +44,30 @@ export async function Footer() {
   const siteName = siteSettings?.siteName || DEFAULT_SITE_NAME
   const copyright = t('copyright', { year: new Date().getFullYear(), siteName })
 
-  const ctaTitle = footerData?.ctaTitle
-  const ctaDescription = footerData?.ctaDescription || siteSettings?.tagline
-
-  const ctaLink = footerData?.ctaLink
-  const ctaLabel = ctaLink?.label || t('ctaFallback')
+  const logoMedia =
+    siteSettings?.logo && typeof siteSettings.logo === 'object'
+      ? (siteSettings.logo as Media)
+      : null
+  const logoSrc = logoMedia?.url ? getMediaUrl(logoMedia.url, logoMedia.updatedAt) : null
 
   return (
     <footer className="relative mt-auto flex w-full flex-col items-center gap-14 overflow-hidden pt-28 text-primary-foreground lg:pt-32">
       <OceanAtmosphere />
 
-      <div className="relative z-10 container space-y-3 text-center">
-        <h2 className="text-2xl tracking-tight text-secondary-950 md:text-4xl lg:text-5xl">
-          {ctaTitle}
-        </h2>
-        {ctaDescription && (
-          <p className="mx-auto max-w-xl text-balance leading-snug text-secondary-900/75">
-            {ctaDescription}
-          </p>
-        )}
-        <div>
-          <CMSLink
-            type={ctaLink?.type || 'custom'}
-            url={ctaLink?.url || '#'}
-            reference={ctaLink?.reference}
-            newTab={ctaLink?.newTab}
-            appearance={ctaLink?.appearance || 'default'}
-            size="lg"
-            className="mt-4"
-            label={ctaLabel}
-          />
+      {logoSrc && (
+        <div className="relative z-10 container flex justify-center">
+          <Link href="/" className="block" aria-label={siteName}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={logoSrc}
+              alt={siteName}
+              className="h-16 w-auto md:h-20 lg:h-24"
+              loading="lazy"
+              decoding="async"
+            />
+          </Link>
         </div>
-      </div>
+      )}
 
       <div className="relative z-10 container flex flex-col items-center gap-6">
         {navItems.length > 0 && (

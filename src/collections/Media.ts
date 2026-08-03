@@ -87,5 +87,12 @@ export const Media: CollectionConfig = {
         crop: 'center',
       },
     ],
+    formatOptions: {
+      format: 'webp',
+      options: {
+        quality: 75,
+        effort: 6,
+      },
+    },
   },
 }
