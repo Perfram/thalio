@@ -45,8 +45,8 @@ export async function Footer() {
   const copyright = t('copyright', { year: new Date().getFullYear(), siteName })
 
   const logoMedia =
-    siteSettings?.logo && typeof siteSettings.logo === 'object'
-      ? (siteSettings.logo as Media)
+    siteSettings?.logoDark && typeof siteSettings.logoDark === 'object'
+      ? (siteSettings.logoDark as Media)
       : null
   const logoSrc = logoMedia?.url ? getMediaUrl(logoMedia.url, logoMedia.updatedAt) : null
 
