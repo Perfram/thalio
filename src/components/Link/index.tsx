@@ -3,7 +3,7 @@ import { cn } from '@/utilities/ui'
 import { Link } from '@/i18n/navigation'
 import React from 'react'
 
-import type { Page, Post } from '@/payload-types'
+import type { Legal, Page, Post } from '@/payload-types'
 import { getDocumentPath } from '@/config/site'
 import { isExternalHref, stripLocalePrefix } from '@/utilities/href'
 
@@ -14,8 +14,8 @@ type CMSLinkType = {
   label?: string | null
   newTab?: boolean | null
   reference?: {
-    relationTo: 'pages' | 'posts'
-    value: Page | Post | string | number
+    relationTo: 'pages' | 'posts' | 'legal'
+    value: Page | Post | Legal | string | number
   } | null
   size?: ButtonProps['size'] | null
   type?: 'custom' | 'reference' | null

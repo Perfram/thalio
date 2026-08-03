@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 
-import type { Author, CaseStudy, Media, Page, Post, Config } from '../payload-types'
+import type { Author, CaseStudy, Legal, Media, Page, Post, Config } from '../payload-types'
 
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
@@ -59,7 +59,7 @@ const resolveSiteSeo = async (locale: LocaleCode): Promise<ResolvedSiteSeo> => {
 
 /** Document title used when meta.title is empty (page/post/case study title or author name). */
 const getDocumentTitle = (
-  doc: Partial<Page> | Partial<Post> | Partial<Author> | Partial<CaseStudy> | null,
+  doc: Partial<Page> | Partial<Post> | Partial<Author> | Partial<CaseStudy> | Partial<Legal> | null,
 ): string => {
   if (!doc) return ''
   if ('title' in doc && typeof doc.title === 'string' && doc.title) return doc.title
@@ -175,7 +175,7 @@ const buildDocumentLanguageAlternates = (
  * Generate metadata for a document-backed route (page, post, author, case study).
  */
 export const generateMeta = async (args: {
-  doc: Partial<Page> | Partial<Post> | Partial<Author> | Partial<CaseStudy> | null
+  doc: Partial<Page> | Partial<Post> | Partial<Author> | Partial<CaseStudy> | Partial<Legal> | null
   path: string // canonical, *unprefixed* path, e.g. '/blog/my-post' or '/'
   locale: LocaleCode
   /** Per-locale unprefixed paths for the same document, when its slug is translated. */

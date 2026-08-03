@@ -201,6 +201,13 @@
       "club": "Club"
     }
   },
+  "legal": {
+    "title": "Legal",
+    "description": "Policies and terms that govern how Thalio works for you.",
+    "empty": "No legal documents yet.",
+    "effectiveAsOf": "Effective as of {date}",
+    "updatedAt": "Updated {date}"
+  },
   "authors": {
     "title": "Explore Our Authors",
     "description": "Discover a wealth of knowledge and expertise from our team of experts.",

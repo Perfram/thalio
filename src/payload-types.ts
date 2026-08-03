@@ -70,6 +70,7 @@ export interface Config {
     pages: Page;
     posts: Post;
     'case-studies': CaseStudy;
+    legal: Legal;
     media: Media;
     categories: Category;
     authors: Author;
@@ -94,6 +95,7 @@ export interface Config {
     pages: PagesSelect<false> | PagesSelect<true>;
     posts: PostsSelect<false> | PostsSelect<true>;
     'case-studies': CaseStudiesSelect<false> | CaseStudiesSelect<true>;
+    legal: LegalSelect<false> | LegalSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     categories: CategoriesSelect<false> | CategoriesSelect<true>;
     authors: AuthorsSelect<false> | AuthorsSelect<true>;
@@ -195,6 +197,10 @@ export interface Page {
               | ({
                   relationTo: 'posts';
                   value: number | Post;
+                } | null)
+              | ({
+                  relationTo: 'legal';
+                  value: number | Legal;
                 } | null);
             url?: string | null;
             label: string;
@@ -497,6 +503,59 @@ export interface Author {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal".
+ */
+export interface Legal {
+  id: number;
+  title: string;
+  content: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  };
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+    /**
+     * Exclude this page from search results.
+     */
+    noindex?: boolean | null;
+    /**
+     * Tell crawlers not to follow links on this page.
+     */
+    nofollow?: boolean | null;
+  };
+  /**
+   * Shown on the page as “Effective as of”.
+   */
+  effectiveDate?: string | null;
+  publishedAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "CallToActionBlock".
  */
 export interface CallToActionBlock {
@@ -528,6 +587,10 @@ export interface CallToActionBlock {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
               } | null);
           url?: string | null;
           label: string;
@@ -568,6 +631,10 @@ export interface CallToActionDiversBlock {
       | ({
           relationTo: 'posts';
           value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'legal';
+          value: number | Legal;
         } | null);
     url?: string | null;
     label: string;
@@ -622,6 +689,10 @@ export interface ContentBlock {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
               } | null);
           url?: string | null;
           label: string;
@@ -908,6 +979,10 @@ export interface FAQBlock {
         | ({
             relationTo: 'posts';
             value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'legal';
+            value: number | Legal;
           } | null);
       url?: string | null;
       label: string;
@@ -1175,6 +1250,10 @@ export interface Redirect {
       | ({
           relationTo: 'case-studies';
           value: number | CaseStudy;
+        } | null)
+      | ({
+          relationTo: 'legal';
+          value: number | Legal;
         } | null);
     url?: string | null;
     /**
@@ -1399,6 +1478,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'case-studies';
         value: number | CaseStudy;
+      } | null)
+    | ({
+        relationTo: 'legal';
+        value: number | Legal;
       } | null)
     | ({
         relationTo: 'media';
@@ -1786,6 +1869,31 @@ export interface CaseStudiesSelect<T extends boolean = true> {
         noindex?: T;
         nofollow?: T;
       };
+  publishedAt?: T;
+  generateSlug?: T;
+  slug?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  deletedAt?: T;
+  _status?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "legal_select".
+ */
+export interface LegalSelect<T extends boolean = true> {
+  title?: T;
+  content?: T;
+  meta?:
+    | T
+    | {
+        title?: T;
+        image?: T;
+        description?: T;
+        noindex?: T;
+        nofollow?: T;
+      };
+  effectiveDate?: T;
   publishedAt?: T;
   generateSlug?: T;
   slug?: T;
@@ -2303,6 +2411,10 @@ export interface Header {
         | ({
             relationTo: 'posts';
             value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'legal';
+            value: number | Legal;
           } | null);
       url?: string | null;
       label?: string | null;
@@ -2321,6 +2433,10 @@ export interface Header {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
               } | null);
           url?: string | null;
           label: string;
@@ -2341,6 +2457,10 @@ export interface Header {
                   | ({
                       relationTo: 'posts';
                       value: number | Post;
+                    } | null)
+                  | ({
+                      relationTo: 'legal';
+                      value: number | Legal;
                     } | null);
                 url?: string | null;
                 label: string;
@@ -2369,6 +2489,10 @@ export interface Header {
       | ({
           relationTo: 'posts';
           value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'legal';
+          value: number | Legal;
         } | null);
     url?: string | null;
     label: string;
@@ -2408,6 +2532,10 @@ export interface Footer {
       | ({
           relationTo: 'posts';
           value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'legal';
+          value: number | Legal;
         } | null);
     url?: string | null;
     label: string;
@@ -2432,6 +2560,10 @@ export interface Footer {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
               } | null);
           url?: string | null;
           label: string;
@@ -2455,6 +2587,10 @@ export interface Footer {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
               } | null);
           url?: string | null;
           label: string;
@@ -2718,6 +2854,10 @@ export interface TaskSchedulePublish {
       | ({
           relationTo: 'case-studies';
           value: number | CaseStudy;
+        } | null)
+      | ({
+          relationTo: 'legal';
+          value: number | Legal;
         } | null);
     global?: string | null;
     user?: (number | null) | User;

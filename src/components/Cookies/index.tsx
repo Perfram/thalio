@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl'
 
 import { Link } from '@/i18n/navigation'
 import { cn } from '@/utilities/ui'
-import { SITE_PATHS } from '@/config/site'
+import { getDocumentPath } from '@/config/site'
 import { useCookieStore } from '@/store/useCookieStore'
 import { Button } from '@/components/ui/button'
 import { Preferences } from '@/components/Cookies/preferences'
@@ -94,7 +94,7 @@ export function CookieConsent() {
             <p className="text-muted-foreground text-left text-xs">
               {t('moreInfo')}{' '}
               <Link
-                href={SITE_PATHS.privacyPolicy}
+                href={getDocumentPath('legal', 'privacy-policy')}
                 className="text-primary relative before:absolute before:bottom-0 before:left-0 before:h-px before:w-full before:origin-right before:scale-x-100 before:bg-current before:transition-transform before:duration-500 hover:before:scale-x-0"
               >
                 {t('privacyPolicyLink')}

@@ -5,7 +5,7 @@ import configPromise from '@payload-config'
 import { getDocumentPath } from '@/config/site'
 import { LOCALE_CODES, type LocaleCode } from '@/i18n/locales'
 
-type RoutableCollection = 'pages' | 'posts' | 'case-studies' | 'authors'
+type RoutableCollection = 'pages' | 'posts' | 'case-studies' | 'authors' | 'legal'
 
 type LocalizedSlugMap = Partial<Record<LocaleCode, string | null | undefined>>
 
@@ -63,6 +63,7 @@ export async function resolveLocaleAlternatesForPath(
     unprefixedPath === '/blog' ||
     unprefixedPath === '/authors' ||
     unprefixedPath === '/case-studies' ||
+    unprefixedPath === '/legal' ||
     unprefixedPath === '/search' ||
     unprefixedPath.startsWith('/blog/page/') ||
     unprefixedPath.startsWith('/case-studies/page/')
@@ -117,6 +118,10 @@ function matchDocumentPath(
   if (path.startsWith('/case-studies/')) {
     const slug = path.slice('/case-studies/'.length)
     if (slug && !slug.includes('/')) return { collection: 'case-studies', slug }
+  }
+  if (path.startsWith('/legal/')) {
+    const slug = path.slice('/legal/'.length)
+    if (slug && !slug.includes('/')) return { collection: 'legal', slug }
   }
   if (path.startsWith('/authors/')) {
     const slug = path.slice('/authors/'.length)

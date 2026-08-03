@@ -11,19 +11,19 @@ import { submissionDataJsonField } from '@/components/FormSubmissionDataField/fi
 import { searchFields } from '@/search/fieldOverrides'
 import { beforeSyncWithSearch } from '@/search/beforeSync'
 
-import { CaseStudy, Page, Post } from '@/payload-types'
+import { CaseStudy, Legal, Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { isSupportedLocale } from '@/i18n/locales'
 import { redirectsConfig } from '@/redirects.config'
 
-const generateTitle: GenerateTitle<Post | Page | CaseStudy> = ({ doc }) => {
+const generateTitle: GenerateTitle<Post | Page | CaseStudy | Legal> = ({ doc }) => {
   // Bare title only — the frontend appends the site name once in generateMeta.
   return doc?.title || ''
 }
 
-const generateURL: GenerateURL<Post | Page | CaseStudy> = ({ doc, collectionSlug, locale }) => {
+const generateURL: GenerateURL<Post | Page | CaseStudy | Legal> = ({ doc, collectionSlug, locale }) => {
   const url = getServerSideURL()
 
   if (!doc?.slug) return url
@@ -33,7 +33,7 @@ const generateURL: GenerateURL<Post | Page | CaseStudy> = ({ doc, collectionSlug
 
 /** Unprefixed public path for a referenced document (locale applied at serve time). */
 const documentPath =
-  (collection: 'pages' | 'posts' | 'authors' | 'case-studies') =>
+  (collection: 'pages' | 'posts' | 'authors' | 'case-studies' | 'legal') =>
   ({ doc }: { doc: { slug?: string | null } }) =>
     getDocumentPath(collection, doc.slug)
 
@@ -56,6 +56,10 @@ export const plugins: Plugin[] = [
       },
       'case-studies': {
         path: documentPath('case-studies'),
+        select: { slug: true },
+      },
+      legal: {
+        path: documentPath('legal'),
         select: { slug: true },
       },
     },

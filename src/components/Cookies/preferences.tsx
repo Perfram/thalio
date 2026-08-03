@@ -2,7 +2,7 @@
 
 import { useTranslations } from 'next-intl'
 import { Link } from '@/i18n/navigation'
-import { SITE_PATHS } from '@/config/site'
+import { getDocumentPath } from '@/config/site'
 import { useCookieStore } from '@/store/useCookieStore'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -119,7 +119,7 @@ export function Preferences({
           <p>
             {t('consentNotice')}{' '}
             <Link
-              href={SITE_PATHS.privacyPolicy}
+              href={getDocumentPath('legal', 'privacy-policy')}
               className="text-primary underline hover:no-underline"
               aria-label={t('privacyPolicyAriaLabel')}
             >

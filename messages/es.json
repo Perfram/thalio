@@ -201,6 +201,13 @@
       "club": "Club"
     }
   },
+  "legal": {
+    "title": "Legal",
+    "description": "Políticas y condiciones que rigen cómo Thalio funciona para ti.",
+    "empty": "Aún no hay documentos legales.",
+    "effectiveAsOf": "En vigor desde el {date}",
+    "updatedAt": "Actualizado el {date}"
+  },
   "authors": {
     "title": "Conoce a nuestros autores",
     "description": "Descubre el conocimiento y la experiencia de nuestro equipo de expertos.",

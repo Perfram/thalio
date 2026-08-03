@@ -7,6 +7,7 @@ import { fileURLToPath } from 'url'
 import { Authors } from './collections/Authors'
 import { CaseStudies } from './collections/CaseStudies'
 import { Categories } from './collections/Categories'
+import { Legal } from './collections/Legal'
 import { Media } from './collections/Media'
 import { Pages } from './collections/Pages'
 import { Posts } from './collections/Posts'
@@ -63,7 +64,7 @@ export default buildConfig({
       connectionString: process.env.DATABASE_URL || '',
     },
   }),
-  collections: [Pages, Posts, CaseStudies, Media, Categories, Authors, Users],
+  collections: [Pages, Posts, CaseStudies, Legal, Media, Categories, Authors, Users],
   cors: [getServerSideURL()].filter(Boolean),
   globals: [Header, Footer, SiteSettings],
   localization: {

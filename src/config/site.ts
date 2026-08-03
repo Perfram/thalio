@@ -19,6 +19,7 @@ export const COLLECTION_ROUTE_PREFIXES = {
   pages: '',
   authors: '/authors',
   'case-studies': '/case-studies',
+  legal: '/legal',
 } satisfies Partial<Record<CollectionSlug, string>>
 
 export type RoutableCollection = keyof typeof COLLECTION_ROUTE_PREFIXES
@@ -66,10 +67,10 @@ export const CASE_STUDIES_PER_PAGE = 12
  * Surfaced here so links (cookie banner, footer, etc.) never hardcode them.
  */
 export const SITE_PATHS = {
-  privacyPolicy: '/legal/privacy-policy',
   blog: COLLECTION_ROUTE_PREFIXES.posts,
   authors: COLLECTION_ROUTE_PREFIXES.authors,
   caseStudies: COLLECTION_ROUTE_PREFIXES['case-studies'],
+  legal: COLLECTION_ROUTE_PREFIXES.legal,
 } as const
 
 /**
