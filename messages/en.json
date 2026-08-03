@@ -45,7 +45,11 @@
     "description": "Search the site.",
     "placeholder": "Search",
     "submit": "submit",
-    "noResults": "No results found."
+    "noResults": "No results found.",
+    "collectionPages": "Page",
+    "collectionPosts": "Post",
+    "collectionCaseStudies": "Case study",
+    "collectionLegal": "Legal"
   },
   "pagination": {
     "ariaLabel": "pagination",

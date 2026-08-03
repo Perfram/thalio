@@ -21,7 +21,12 @@ const getSiteSettings = (locale: LocaleCode) =>
   unstable_cache(
     async (): Promise<SiteSetting> => {
       const payload = await getPayload({ config: configPromise })
-      return payload.findGlobal({ slug: 'site-settings', depth: 1, locale })
+      return payload.findGlobal({
+        slug: 'site-settings',
+        depth: 1,
+        locale,
+        fallbackLocale: false,
+      })
     },
     ['site-settings', locale],
     { tags: [`global_site-settings_${locale}`] },

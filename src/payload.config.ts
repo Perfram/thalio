@@ -70,7 +70,7 @@ export default buildConfig({
   localization: {
     locales: SUPPORTED_LOCALES.map(({ code, label }) => ({ code, label })),
     defaultLocale: DEFAULT_LOCALE,
-    fallback: true,
+    fallback: false,
   },
   plugins,
   secret: process.env.PAYLOAD_SECRET,

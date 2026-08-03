@@ -1,12 +1,11 @@
 import type { Metadata } from 'next/types'
 
-import { CollectionArchive } from '@/components/CollectionArchive'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { Search } from '@/search/Component'
-import { CardPostData } from '@/components/BlogCard'
+import { SearchResults } from '@/search/Results'
 import { generateListingMeta } from '@/utilities/generateMeta'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
 
@@ -30,14 +29,14 @@ export default async function Page({
 
   const posts = await payload.find({
     collection: 'search',
-    depth: 1,
+    depth: 0,
     limit: 12,
     locale,
+    fallbackLocale: false,
     select: {
       title: true,
       slug: true,
-      categories: true,
-      meta: true,
+      doc: true,
     },
     // pagination: false reduces overhead if you don't need totalDocs
     pagination: false,
@@ -84,8 +83,8 @@ export default async function Page({
       </div>
 
       {posts.totalDocs > 0 ? (
-        <div className="container">
-          <CollectionArchive posts={posts.docs as CardPostData[]} />
+        <div className="container max-w-3xl">
+          <SearchResults results={posts.docs} />
         </div>
       ) : (
         <div className="container">{t('noResults')}</div>

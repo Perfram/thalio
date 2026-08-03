@@ -91,6 +91,7 @@ export async function generateStaticParams() {
     const { totalDocs } = await payload.count({
       collection: 'posts',
       locale,
+      fallbackLocale: false,
       overrideAccess: false,
       where: whereHasLocalizedSlug(),
     })

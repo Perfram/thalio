@@ -1327,12 +1327,20 @@ export interface Search {
   priority?: number | null;
   doc:
     | {
+        relationTo: 'pages';
+        value: number | Page;
+      }
+    | {
         relationTo: 'posts';
         value: number | Post;
       }
     | {
         relationTo: 'case-studies';
         value: number | CaseStudy;
+      }
+    | {
+        relationTo: 'legal';
+        value: number | Legal;
       };
   slug?: string | null;
   meta?: {

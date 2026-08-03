@@ -45,7 +45,11 @@
     "description": "Busca en el sitio.",
     "placeholder": "Buscar",
     "submit": "enviar",
-    "noResults": "No se encontraron resultados."
+    "noResults": "No se encontraron resultados.",
+    "collectionPages": "Página",
+    "collectionPosts": "Artículo",
+    "collectionCaseStudies": "Caso de éxito",
+    "collectionLegal": "Legal"
   },
   "pagination": {
     "ariaLabel": "paginación",

@@ -28,6 +28,7 @@ export default async function Page({ params: paramsPromise }: Args) {
     depth: 1,
     limit: 1000,
     locale,
+    fallbackLocale: false,
     overrideAccess: false,
     pagination: false,
     sort: 'name',

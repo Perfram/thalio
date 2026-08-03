@@ -130,7 +130,7 @@ export const plugins: Plugin[] = [
     },
   }),
   searchPlugin({
-    collections: ['posts', 'case-studies'],
+    collections: ['pages', 'posts', 'case-studies', 'legal'],
     localize: true,
     beforeSync: beforeSyncWithSearch,
     searchOverrides: {

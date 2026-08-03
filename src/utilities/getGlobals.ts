@@ -18,6 +18,7 @@ async function getGlobal<T extends Global>(
     slug,
     depth,
     locale,
+    fallbackLocale: false,
   })
 
   return global

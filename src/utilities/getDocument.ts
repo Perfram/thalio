@@ -14,6 +14,7 @@ async function getDocument(collection: Collection, slug: string, locale: LocaleC
     collection,
     depth,
     locale,
+    fallbackLocale: false,
     where: {
       slug: {
         equals: slug,
@@ -47,6 +48,7 @@ async function getDocumentById(
     id,
     depth,
     locale,
+    fallbackLocale: false,
   })
 }
 

@@ -134,6 +134,7 @@ const queryAuthorBySlug = cache(async ({ slug, locale }: { slug: string; locale:
     depth: 1,
     limit: 1,
     locale,
+    fallbackLocale: false,
     overrideAccess: false,
     pagination: false,
     where: {
