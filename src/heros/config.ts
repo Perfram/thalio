@@ -42,12 +42,18 @@ export const hero: Field = {
     {
       name: 'heading',
       type: 'text',
+      admin: {
+        condition: (_, { type } = {}) => type !== 'none',
+      },
       label: 'Heading',
       required: true,
     },
     {
       name: 'richText',
       type: 'richText',
+      admin: {
+        condition: (_, { type } = {}) => type !== 'none',
+      },
       editor: lexicalEditor({
         features: ({ rootFeatures }) => {
           return [
@@ -63,6 +69,9 @@ export const hero: Field = {
     linkGroup({
       overrides: {
         maxRows: 2,
+        admin: {
+          condition: (_, { type } = {}) => type !== 'none',
+        },
       },
     }),
     {

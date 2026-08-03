@@ -4,6 +4,7 @@ import type { Page } from '@/payload-types'
 
 import { ArchiveBlock } from '@/blocks/ArchiveBlock/Component'
 import { CallToActionBlock } from '@/blocks/CallToAction/Component'
+import { CallToActionDiversBlock } from '@/blocks/CallToActionDivers/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
 import { FAQBlock } from '@/blocks/FAQ/Component'
 import { FishCollectBlock } from '@/blocks/FishCollect/Component'
@@ -15,6 +16,7 @@ const blockComponents = {
   archive: ArchiveBlock,
   content: ContentBlock,
   cta: CallToActionBlock,
+  ctaDivers: CallToActionDiversBlock,
   faq: FAQBlock,
   fishCollect: FishCollectBlock,
   formBlock: FormBlock,

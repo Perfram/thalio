@@ -14,8 +14,7 @@ export const metaRobotsFields: Field = {
       defaultValue: false,
       admin: {
         width: '50%',
-        description:
-          'Exclude this page from search results. Links can still be followed unless nofollow is also enabled.',
+        description: 'Exclude this page from search results.',
       },
     },
     {

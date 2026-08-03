@@ -4,6 +4,7 @@ import { authenticated } from '../../access/authenticated'
 import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
+import { CallToActionDivers } from '../../blocks/CallToActionDivers/config'
 import { Content } from '../../blocks/Content/config'
 import { FAQ } from '../../blocks/FAQ/config'
 import { FishCollect } from '../../blocks/FishCollect/config'
@@ -85,6 +86,7 @@ export const Pages: CollectionConfig = {
               type: 'blocks',
               blocks: [
                 CallToAction,
+                CallToActionDivers,
                 Content,
                 MediaBlock,
                 Archive,

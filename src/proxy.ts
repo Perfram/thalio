@@ -97,8 +97,10 @@ export default async function proxy(request: NextRequest, event: NextFetchEvent)
 }
 
 export const config = {
-  // Match every pathname except: Payload's /admin and /api, Next.js internals,
-  // and anything with a file extension (static assets, sitemap*.xml,
-  // robots.txt, favicon.ico, etc.) — those are served as-is, unlocalized.
-  matcher: ['/((?!api|admin|_next|_vercel|.*\\..*).*)'],
+  // Match every pathname except: Payload's /admin and /api, draft preview
+  // routes under /next (outside [locale]), Next.js internals, and anything
+  // with a file extension (static assets, sitemap*.xml, robots.txt, etc.).
+  // Without excluding /next, next-intl rewrites /next/preview → /en/next/preview
+  // and the route handler 404s.
+  matcher: ['/((?!api|admin|next|_next|_vercel|.*\\..*).*)'],
 }

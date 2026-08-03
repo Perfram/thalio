@@ -166,7 +166,7 @@ export interface Page {
   title: string;
   hero: {
     type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
-    heading: string;
+    heading?: string | null;
     richText?: {
       root: {
         type: string;
@@ -210,6 +210,7 @@ export interface Page {
   };
   layout: (
     | CallToActionBlock
+    | CallToActionDiversBlock
     | ContentBlock
     | MediaBlock
     | ArchiveBlock
@@ -226,7 +227,7 @@ export interface Page {
     image?: (number | null) | Media;
     description?: string | null;
     /**
-     * Exclude this page from search results. Links can still be followed unless nofollow is also enabled.
+     * Exclude this page from search results.
      */
     noindex?: boolean | null;
     /**
@@ -277,7 +278,7 @@ export interface Post {
     image?: (number | null) | Media;
     description?: string | null;
     /**
-     * Exclude this page from search results. Links can still be followed unless nofollow is also enabled.
+     * Exclude this page from search results.
      */
     noindex?: boolean | null;
     /**
@@ -478,7 +479,7 @@ export interface Author {
     image?: (number | null) | Media;
     description?: string | null;
     /**
-     * Exclude this page from search results. Links can still be followed unless nofollow is also enabled.
+     * Exclude this page from search results.
      */
     noindex?: boolean | null;
     /**
@@ -541,6 +542,50 @@ export interface CallToActionBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'cta';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionDiversBlock".
+ */
+export interface CallToActionDiversBlock {
+  /**
+   * Full-bleed photo behind the banner. Prefer a dive/ocean scene with room for a dark overlay.
+   */
+  backgroundImage: number | Media;
+  heading: string;
+  description?: string | null;
+  /**
+   * Primary action — typically App Store, Google Play, or an app landing page.
+   */
+  link: {
+    type?: ('reference' | 'custom') | null;
+    newTab?: boolean | null;
+    reference?:
+      | ({
+          relationTo: 'pages';
+          value: number | Page;
+        } | null)
+      | ({
+          relationTo: 'posts';
+          value: number | Post;
+        } | null);
+    url?: string | null;
+    label: string;
+  };
+  /**
+   * Optional trust card on the right. Avatars are fixed in the design; editors only set metric and caption.
+   */
+  socialProof?: {
+    enabled?: boolean | null;
+    /**
+     * Large figure, e.g. "15K" or "4.9★".
+     */
+    metric?: string | null;
+    caption?: string | null;
+  };
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'ctaDivers';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1047,7 +1092,7 @@ export interface CaseStudy {
     image?: (number | null) | Media;
     description?: string | null;
     /**
-     * Exclude this page from search results. Links can still be followed unless nofollow is also enabled.
+     * Exclude this page from search results.
      */
     noindex?: boolean | null;
     /**
@@ -1466,6 +1511,7 @@ export interface PagesSelect<T extends boolean = true> {
     | T
     | {
         cta?: T | CallToActionBlockSelect<T>;
+        ctaDivers?: T | CallToActionDiversBlockSelect<T>;
         content?: T | ContentBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
         archive?: T | ArchiveBlockSelect<T>;
@@ -1511,6 +1557,33 @@ export interface CallToActionBlockSelect<T extends boolean = true> {
               appearance?: T;
             };
         id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "CallToActionDiversBlock_select".
+ */
+export interface CallToActionDiversBlockSelect<T extends boolean = true> {
+  backgroundImage?: T;
+  heading?: T;
+  description?: T;
+  link?:
+    | T
+    | {
+        type?: T;
+        newTab?: T;
+        reference?: T;
+        url?: T;
+        label?: T;
+      };
+  socialProof?:
+    | T
+    | {
+        enabled?: T;
+        metric?: T;
+        caption?: T;
       };
   id?: T;
   blockName?: T;

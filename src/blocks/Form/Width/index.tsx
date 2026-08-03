@@ -11,7 +11,7 @@ export const Width: React.FC<{
 
   return (
     <div
-      className={cn('mb-6 w-full px-2 md:w-[var(--field-width)]', className)}
+      className={cn('mb-4 w-full px-2 md:w-[var(--field-width)]', className)}
       style={{ ['--field-width' as string]: fieldWidth }}
     >
       {children}
