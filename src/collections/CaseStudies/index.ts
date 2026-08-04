@@ -98,7 +98,8 @@ export const CaseStudies: CollectionConfig = {
       localized: true,
       required: true,
       admin: {
-        description: 'Headline for the case study, e.g. "How Blue Horizon cut booking admin in half".',
+        description:
+          'Headline for the case study, e.g. "How Blue Horizon cut booking admin in half".',
       },
     },
     {
@@ -126,7 +127,7 @@ export const CaseStudies: CollectionConfig = {
               label: 'Challenge',
               localized: true,
               admin: {
-                description: 'What problem the dive center faced before ThalioDive.',
+                description: 'What problem the dive center faced before Thalio.',
               },
             },
             {
@@ -135,7 +136,7 @@ export const CaseStudies: CollectionConfig = {
               label: 'Solution',
               localized: true,
               admin: {
-                description: 'How ThalioDive was rolled out and used day to day.',
+                description: 'How Thalio was rolled out and used day to day.',
               },
             },
             {
@@ -144,7 +145,7 @@ export const CaseStudies: CollectionConfig = {
               label: 'Results',
               localized: true,
               admin: {
-                description: 'Outcomes after adopting ThalioDive.',
+                description: 'Outcomes after adopting Thalio.',
               },
             },
             {
@@ -156,7 +157,8 @@ export const CaseStudies: CollectionConfig = {
                 plural: 'Metrics',
               },
               admin: {
-                description: 'Key results highlighted on the page, e.g. "+40%" / "Online bookings".',
+                description:
+                  'Key results highlighted on the page, e.g. "+40%" / "Online bookings".',
               },
               fields: [
                 {

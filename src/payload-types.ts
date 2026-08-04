@@ -1064,7 +1064,7 @@ export interface CaseStudy {
    */
   summary?: string | null;
   /**
-   * What problem the dive center faced before ThalioDive.
+   * What problem the dive center faced before Thalio.
    */
   challenge?: {
     root: {
@@ -1082,7 +1082,7 @@ export interface CaseStudy {
     [k: string]: unknown;
   } | null;
   /**
-   * How ThalioDive was rolled out and used day to day.
+   * How Thalio was rolled out and used day to day.
    */
   solution?: {
     root: {
@@ -1100,7 +1100,7 @@ export interface CaseStudy {
     [k: string]: unknown;
   } | null;
   /**
-   * Outcomes after adopting ThalioDive.
+   * Outcomes after adopting Thalio.
    */
   results?: {
     root: {
