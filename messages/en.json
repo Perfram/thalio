@@ -251,7 +251,13 @@
     "rare": "Rare",
     "epic": "Epic",
     "collected": "Collected",
-    "collect": "Collect"
+    "collect": "Collect",
+    "downloadModal": {
+      "title": "Collect more with Thalio",
+      "description": "You've collected your free fish. Download the Thalio app to keep discovering and collecting marine life.",
+      "qrHint": "Scan with your phone to download",
+      "qrTitle": "Download Thalio"
+    }
   },
   "code": {
     "copy": "Copy",

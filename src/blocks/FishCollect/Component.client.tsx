@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Autoplay from 'embla-carousel-autoplay'
 import { Check, Lock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
+import { QRCodeSVG } from 'qrcode.react'
 
 import type { FishCollectBlock as FishCollectBlockProps, Media } from '@/payload-types'
 
@@ -16,7 +17,22 @@ import {
   CarouselNext,
   CarouselPrevious,
 } from '@/components/ui/carousel'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { useAppStoreTarget } from '@/heros/HomeHero/useAppStoreTarget'
+import { getClientSideURL } from '@/utilities/getURL'
 import { cn } from '@/utilities/ui'
+
+/** Prefer a dedicated download / smart link when available; fall back to the site URL. */
+function getAppDownloadUrl() {
+  return process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL || getClientSideURL() || 'https://thalio.app'
+}
 
 type FishItem = NonNullable<FishCollectBlockProps['fish']>[number]
 
@@ -24,6 +40,9 @@ type Props = FishCollectBlockProps & {
   className?: string
   disableInnerContainer?: boolean
 }
+
+/** Free collections on the site before prompting to download the app. */
+const FREE_COLLECT_LIMIT = 4
 
 const RARITY_STYLES: Record<NonNullable<FishItem['rarity']>, { className: string }> = {
   common: {
@@ -173,6 +192,62 @@ function FishCard({
   )
 }
 
+function DownloadAppModal({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const t = useTranslations('fishCollect.downloadModal')
+  const tDivers = useTranslations('homeHero.divers')
+  const storeTarget = useAppStoreTarget()
+  const showAppStore = storeTarget === 'appStore' || storeTarget === 'both'
+  const showGooglePlay = storeTarget === 'googlePlay' || storeTarget === 'both'
+  const downloadUrl = useMemo(() => getAppDownloadUrl(), [])
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>{t('title')}</DialogTitle>
+          <DialogDescription>{t('description')}</DialogDescription>
+        </DialogHeader>
+
+        <div className="flex flex-col items-center gap-2 py-2">
+          <div className="rounded-xl border bg-white p-3 shadow-sm">
+            <QRCodeSVG
+              value={downloadUrl}
+              size={168}
+              level="M"
+              marginSize={2}
+              title={t('qrTitle')}
+            />
+          </div>
+          <p className="text-center text-xs text-muted-foreground">{t('qrHint')}</p>
+        </div>
+
+        <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
+          {showAppStore && (
+            <Button asChild className="w-full">
+              <a href={downloadUrl} aria-label={tDivers('appStore')}>
+                {tDivers('appStore')}
+              </a>
+            </Button>
+          )}
+          {showGooglePlay && (
+            <Button asChild variant="outline" className="w-full">
+              <a href={downloadUrl} aria-label={tDivers('googlePlay')}>
+                {tDivers('googlePlay')}
+              </a>
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
 export const FishCollectBlockClient: React.FC<Props> = ({
   className,
   description,
@@ -182,6 +257,7 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   const items = useMemo(() => fish?.filter((item) => item?.name && item?.image) ?? [], [fish])
   const [collectedIds, setCollectedIds] = useState<Set<string>>(() => new Set())
   const [justCollectedId, setJustCollectedId] = useState<string | null>(null)
+  const [downloadModalOpen, setDownloadModalOpen] = useState(false)
   const revealTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   const plugin = useRef(
@@ -198,20 +274,31 @@ export const FishCollectBlockClient: React.FC<Props> = ({
     }
   }, [])
 
-  const collectFish = useCallback((id: string) => {
-    setCollectedIds((prev) => {
-      if (prev.has(id)) return prev
-      const next = new Set(prev)
-      next.add(id)
-      return next
-    })
+  const collectFish = useCallback(
+    (id: string) => {
+      if (collectedIds.has(id)) return
 
-    setJustCollectedId(id)
-    if (revealTimeout.current) clearTimeout(revealTimeout.current)
-    revealTimeout.current = setTimeout(() => {
-      setJustCollectedId((current) => (current === id ? null : current))
-    }, 1100)
-  }, [])
+      // 5th collect attempt → prompt to download the app instead of collecting
+      if (collectedIds.size >= FREE_COLLECT_LIMIT) {
+        setDownloadModalOpen(true)
+        return
+      }
+
+      setCollectedIds((prev) => {
+        if (prev.has(id)) return prev
+        const next = new Set(prev)
+        next.add(id)
+        return next
+      })
+
+      setJustCollectedId(id)
+      if (revealTimeout.current) clearTimeout(revealTimeout.current)
+      revealTimeout.current = setTimeout(() => {
+        setJustCollectedId((current) => (current === id ? null : current))
+      }, 1100)
+    },
+    [collectedIds],
+  )
 
   if (items.length === 0) return null
 
@@ -259,6 +346,8 @@ export const FishCollectBlockClient: React.FC<Props> = ({
           <CarouselNext className="right-1 hidden size-7 border-border bg-background/90 md:flex" />
         </Carousel>
       </div>
+
+      <DownloadAppModal open={downloadModalOpen} onOpenChange={setDownloadModalOpen} />
     </div>
   )
 }

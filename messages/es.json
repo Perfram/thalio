@@ -251,7 +251,13 @@
     "rare": "Raro",
     "epic": "Épico",
     "collected": "Recolectado",
-    "collect": "Recolectar"
+    "collect": "Recolectar",
+    "downloadModal": {
+      "title": "Colecciona más con Thalio",
+      "description": "Has recolectado tus peces gratis. Descarga la app de Thalio para seguir descubriendo y coleccionando vida marina.",
+      "qrHint": "Escanea con tu teléfono para descargar",
+      "qrTitle": "Descargar Thalio"
+    }
   },
   "code": {
     "copy": "Copiar",
