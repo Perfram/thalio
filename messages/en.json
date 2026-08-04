@@ -256,7 +256,8 @@
       "title": "Collect more with Thalio",
       "description": "You've collected your free fish. Download the Thalio app to keep discovering and collecting marine life.",
       "qrHint": "Scan with your phone to download",
-      "qrTitle": "Download Thalio"
+      "qrAppStoreTitle": "Download Thalio on the App Store",
+      "qrGooglePlayTitle": "Download Thalio on Google Play"
     }
   },
   "code": {

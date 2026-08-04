@@ -256,7 +256,8 @@
       "title": "Colecciona más con Thalio",
       "description": "Has recolectado tus peces gratis. Descarga la app de Thalio para seguir descubriendo y coleccionando vida marina.",
       "qrHint": "Escanea con tu teléfono para descargar",
-      "qrTitle": "Descargar Thalio"
+      "qrAppStoreTitle": "Descargar Thalio en App Store",
+      "qrGooglePlayTitle": "Descargar Thalio en Google Play"
     }
   },
   "code": {

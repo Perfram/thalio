@@ -4,7 +4,8 @@ declare global {
       PAYLOAD_SECRET: string
       DATABASE_URL: string
       NEXT_PUBLIC_SERVER_URL: string
-      NEXT_PUBLIC_APP_DOWNLOAD_URL?: string
+      NEXT_PUBLIC_APP_STORE_URL?: string
+      NEXT_PUBLIC_PLAY_STORE_URL?: string
       VERCEL_PROJECT_PRODUCTION_URL: string
     }
   }

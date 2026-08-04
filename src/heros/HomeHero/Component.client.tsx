@@ -15,6 +15,7 @@ import { LogoMarquee } from './LogoMarquee'
 import { ProductVisual } from './ProductVisual'
 import type { Audience } from './types'
 import { useAppStoreTarget } from './useAppStoreTarget'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
 
 export const HomeHeroClient: React.FC = () => {
   const t = useTranslations('homeHero')
@@ -145,7 +146,12 @@ export const HomeHeroClient: React.FC = () => {
                     size="lg"
                     className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-5 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
                   >
-                    <a href="#" aria-label={t('divers.appStore')}>
+                    <a
+                      href={APP_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t('divers.appStore')}
+                    >
                       {t('divers.appStore')}
                     </a>
                   </Button>
@@ -157,7 +163,12 @@ export const HomeHeroClient: React.FC = () => {
                     size="lg"
                     className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-5 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
                   >
-                    <a href="#" aria-label={t('divers.googlePlay')}>
+                    <a
+                      href={PLAY_STORE_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={t('divers.googlePlay')}
+                    >
                       {t('divers.googlePlay')}
                     </a>
                   </Button>

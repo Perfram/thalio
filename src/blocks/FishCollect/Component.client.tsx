@@ -26,13 +26,8 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import { useAppStoreTarget } from '@/heros/HomeHero/useAppStoreTarget'
-import { getClientSideURL } from '@/utilities/getURL'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
 import { cn } from '@/utilities/ui'
-
-/** Prefer a dedicated download / smart link when available; fall back to the site URL. */
-function getAppDownloadUrl() {
-  return process.env.NEXT_PUBLIC_APP_DOWNLOAD_URL || getClientSideURL() || 'https://thalio.app'
-}
 
 type FishItem = NonNullable<FishCollectBlockProps['fish']>[number]
 
@@ -204,7 +199,7 @@ function DownloadAppModal({
   const storeTarget = useAppStoreTarget()
   const showAppStore = storeTarget === 'appStore' || storeTarget === 'both'
   const showGooglePlay = storeTarget === 'googlePlay' || storeTarget === 'both'
-  const downloadUrl = useMemo(() => getAppDownloadUrl(), [])
+  const showBothQr = showAppStore && showGooglePlay
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -215,14 +210,39 @@ function DownloadAppModal({
         </DialogHeader>
 
         <div className="flex flex-col items-center gap-2 py-2">
-          <div className="rounded-xl border bg-white p-3 shadow-sm">
-            <QRCodeSVG
-              value={downloadUrl}
-              size={168}
-              level="M"
-              marginSize={2}
-              title={t('qrTitle')}
-            />
+          <div className={cn('flex w-full justify-center gap-4', showBothQr && 'flex-wrap')}>
+            {showAppStore && (
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="rounded-xl border bg-white p-3 shadow-sm">
+                  <QRCodeSVG
+                    value={APP_STORE_URL}
+                    size={showBothQr ? 128 : 168}
+                    level="M"
+                    marginSize={2}
+                    title={t('qrAppStoreTitle')}
+                  />
+                </div>
+                {showBothQr && (
+                  <span className="text-[11px] text-muted-foreground">{tDivers('appStore')}</span>
+                )}
+              </div>
+            )}
+            {showGooglePlay && (
+              <div className="flex flex-col items-center gap-1.5">
+                <div className="rounded-xl border bg-white p-3 shadow-sm">
+                  <QRCodeSVG
+                    value={PLAY_STORE_URL}
+                    size={showBothQr ? 128 : 168}
+                    level="M"
+                    marginSize={2}
+                    title={t('qrGooglePlayTitle')}
+                  />
+                </div>
+                {showBothQr && (
+                  <span className="text-[11px] text-muted-foreground">{tDivers('googlePlay')}</span>
+                )}
+              </div>
+            )}
           </div>
           <p className="text-center text-xs text-muted-foreground">{t('qrHint')}</p>
         </div>
@@ -230,14 +250,19 @@ function DownloadAppModal({
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
           {showAppStore && (
             <Button asChild className="w-full">
-              <a href={downloadUrl} aria-label={tDivers('appStore')}>
+              <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={tDivers('appStore')}>
                 {tDivers('appStore')}
               </a>
             </Button>
           )}
           {showGooglePlay && (
             <Button asChild variant="outline" className="w-full">
-              <a href={downloadUrl} aria-label={tDivers('googlePlay')}>
+              <a
+                href={PLAY_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tDivers('googlePlay')}
+              >
                 {tDivers('googlePlay')}
               </a>
             </Button>
