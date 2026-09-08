@@ -13,6 +13,7 @@ type CMSLinkType = {
   className?: string
   label?: string | null
   newTab?: boolean | null
+  onClick?: React.MouseEventHandler<HTMLAnchorElement>
   reference?: {
     relationTo: 'pages' | 'posts' | 'legal'
     value: Page | Post | Legal | string | number
@@ -30,6 +31,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
     className,
     label,
     newTab,
+    onClick,
     reference,
     size: sizeFromProps,
     url,
@@ -59,7 +61,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   if (appearance === 'inline') {
     if (external) {
       return (
-        <a className={cn(className)} href={href} {...newTabProps}>
+        <a className={cn(className)} href={href} onClick={onClick} {...newTabProps}>
           {label && label}
           {children && children}
         </a>
@@ -67,7 +69,7 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
     }
 
     return (
-      <Link className={cn(className)} href={href} {...newTabProps}>
+      <Link className={cn(className)} href={href} onClick={onClick} {...newTabProps}>
         {label && label}
         {children && children}
       </Link>
@@ -77,12 +79,12 @@ export const CMSLink: React.FC<CMSLinkType> = (props) => {
   return (
     <Button asChild className={className} size={size} variant={appearance}>
       {external ? (
-        <a href={href} {...newTabProps}>
+        <a href={href} onClick={onClick} {...newTabProps}>
           {label && label}
           {children && children}
         </a>
       ) : (
-        <Link href={href} {...newTabProps}>
+        <Link href={href} onClick={onClick} {...newTabProps}>
           {label && label}
           {children && children}
         </Link>

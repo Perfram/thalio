@@ -1,12 +1,15 @@
 import type { Metadata } from 'next/types'
 
 import { AuthorArchive } from '@/components/AuthorArchive'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { generateListingMeta } from '@/utilities/generateMeta'
+import { SITE_PATHS } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
+import { PageHeading } from '@/components/PageLowImpactHeading'
 
 export const dynamic = 'force-static'
 export const revalidate = 600
@@ -21,6 +24,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   setRequestLocale(locale)
 
   const t = await getTranslations('authors')
+  const tCommon = await getTranslations('common')
   const payload = await getPayload({ config: configPromise })
 
   const authors = await payload.find({
@@ -43,16 +47,18 @@ export default async function Page({ params: paramsPromise }: Args) {
   })
 
   return (
-    <div className="pt-24 pb-24">
-      <div className="container mb-16">
-        <div className="prose max-w-none">
-          <h1>{t('title')}</h1>
-          <p>{t('description')}</p>
-        </div>
-      </div>
+    <section className="container pt-4">
+      <Breadcrumbs
+        className="mb-6"
+        items={[
+          { label: tCommon('home'), href: '/' },
+          { label: t('breadcrumbAuthors'), href: SITE_PATHS.authors },
+        ]}
+      />
+      <PageHeading heading={t('title')} description={t('description')} />
 
       <AuthorArchive authors={authors.docs} />
-    </div>
+    </section>
   )
 }
 

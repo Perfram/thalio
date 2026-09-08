@@ -1,4 +1,3 @@
-import { PostSidebarCTA } from '@/components/Post/PostSidebarCTA'
 import { ShareButtons } from '@/components/Post/ShareButtons'
 import { SummarizeWithAI } from '@/components/Post/SummarizeWithAI'
 import { TableOfContents } from '@/components/Post/TableOfContents'
@@ -17,7 +16,6 @@ export const PostSidebar: React.FC<Props> = async ({ headings, shareUrl, title }
   return (
     <aside className="lg:col-span-3 col-span-12 lg:order-2 order-1 lg:sticky lg:top-30">
       <div className="flex flex-col gap-5">
-        <PostSidebarCTA />
         <TableOfContents headings={headings} title={t('tableOfContents')} />
         <SummarizeWithAI url={shareUrl} title={title} />
         <div className="hidden lg:block">

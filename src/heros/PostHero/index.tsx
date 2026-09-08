@@ -47,7 +47,7 @@ export const PostHero: React.FC<Props> = async ({ post }) => {
           {primaryAuthor && (
             <>
               <div className="flex items-center sm:gap-2 gap-1.5">
-                <div className="size-5 rounded-full overflow-hidden shrink-0 bg-muted relative">
+                <div className="size-7 rounded-full overflow-hidden shrink-0 bg-muted relative">
                   {primaryAuthor.avatar && typeof primaryAuthor.avatar === 'object' ? (
                     <Media
                       resource={primaryAuthor.avatar}

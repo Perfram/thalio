@@ -14,10 +14,13 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { Media } from '@/components/Media'
 import { PostSidebar } from '@/components/Post/PostSidebar'
+import { PreferredSource } from '@/components/Post/PreferredSource'
 import { ShareButtons } from '@/components/Post/ShareButtons'
 import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
+import { getPreferredSourceDeeplink } from '@/utilities/preferredSource'
+import { assemblePageStructuredData, resolveSchemaDates } from '@/utilities/structuredData'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { SITE_PATHS, buildLocalizedPath } from '@/config/site'
@@ -90,44 +93,55 @@ export default async function Post({ params: paramsPromise }: Args) {
   const absoluteUrl = `${siteUrl}${localizedUrl}`
   const headings = extractHeadings(post.content)
 
-  const articleSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: post.title,
-    ...(post.meta?.description ? { description: post.meta.description } : {}),
-    ...(post.publishedAt ? { datePublished: post.publishedAt } : {}),
-    dateModified: post.updatedAt,
-    ...(post.heroImage && typeof post.heroImage === 'object' && post.heroImage.url
-      ? { image: `${siteUrl}${post.heroImage.url}` }
-      : {}),
-    author: authorDocs.map((author) => ({
-      '@type': 'Person',
-      name: [author.name, author.lastName].filter(Boolean).join(' '),
-      url: `${siteUrl}${buildLocalizedPath(locale, `/authors/${author.slug}`)}`,
-    })),
-    publisher: {
-      '@type': 'Organization',
-      name: siteName,
-      url: siteUrl,
-      ...(logoUrl ? { logo: { '@type': 'ImageObject', url: logoUrl } } : {}),
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': absoluteUrl,
-    },
-  }
+  const dates = resolveSchemaDates({
+    publishedAt: post.publishedAt,
+    createdAt: post.createdAt,
+    updatedAt: post.updatedAt,
+  })
+
+  const structuredData = assemblePageStructuredData({
+    pageNodes: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: post.title,
+        ...(post.meta?.description ? { description: post.meta.description } : {}),
+        ...dates,
+        ...(post.heroImage && typeof post.heroImage === 'object' && post.heroImage.url
+          ? { image: `${siteUrl}${post.heroImage.url}` }
+          : {}),
+        author: authorDocs.map((author) => ({
+          '@type': 'Person',
+          name: [author.name, author.lastName].filter(Boolean).join(' '),
+          url: `${siteUrl}${buildLocalizedPath(locale, `/authors/${author.slug}`)}`,
+        })),
+        publisher: {
+          '@type': 'Organization',
+          name: siteName,
+          url: siteUrl,
+          ...(logoUrl ? { logo: { '@type': 'ImageObject', url: logoUrl } } : {}),
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': absoluteUrl,
+        },
+      },
+    ],
+  })
 
   const heroImage = post.heroImage && typeof post.heroImage === 'object' ? post.heroImage : null
 
   return (
-    <article className="py-10 md:py-16">
-      <JsonLd schema={articleSchema} />
+    <article className="pt-4 pb-10 md:pb-16">
+      {structuredData.map((schema, index) => (
+        <JsonLd key={index} schema={schema} />
+      ))}
 
       {draft && <LivePreviewListener />}
 
       <div className="container">
         <Breadcrumbs
-          className="mb-8"
+          className="mb-6"
           items={[
             { label: tCommon('home'), href: '/' },
             { label: t('breadcrumbBlog'), href: SITE_PATHS.blog },
@@ -160,7 +174,14 @@ export default async function Post({ params: paramsPromise }: Args) {
               headingAnchors
             />
 
-            <div className="mt-10 lg:hidden">
+            <PreferredSource
+              className="mt-10"
+              siteName={siteName}
+              locale={locale}
+              deeplinkUrl={getPreferredSourceDeeplink(siteUrl)}
+            />
+
+            <div className="mt-6 lg:hidden">
               <ShareButtons url={absoluteUrl} title={post.title} />
             </div>
           </div>

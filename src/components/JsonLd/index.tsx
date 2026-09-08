@@ -1,7 +1,9 @@
 import React from 'react'
 
+import type { JsonLdNode } from '@/utilities/structuredData'
+
 type Props = {
-  schema: Record<string, unknown>
+  schema: JsonLdNode
 }
 
 export function JsonLd({ schema }: Props) {

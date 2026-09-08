@@ -5,12 +5,15 @@ import { authenticatedOrPublished } from '../../access/authenticatedOrPublished'
 import { Archive } from '../../blocks/ArchiveBlock/config'
 import { CallToAction } from '../../blocks/CallToAction/config'
 import { CallToActionDivers } from '../../blocks/CallToActionDivers/config'
+import { Contact } from '../../blocks/Contact/config'
 import { Content } from '../../blocks/Content/config'
+import { Demo } from '../../blocks/Demo/config'
 import { FAQ } from '../../blocks/FAQ/config'
 import { FishCollect } from '../../blocks/FishCollect/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { Mentions } from '../../blocks/Mentions/config'
+import { Steps } from '../../blocks/Steps/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -87,13 +90,16 @@ export const Pages: CollectionConfig = {
               blocks: [
                 CallToAction,
                 CallToActionDivers,
+                Contact,
                 Content,
+                Demo,
                 MediaBlock,
                 Archive,
                 FormBlock,
                 FAQ,
                 FishCollect,
                 Mentions,
+                Steps,
               ],
               localized: true,
               required: true,

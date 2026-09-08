@@ -14,6 +14,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
+import { assemblePageStructuredData, generateWebPage } from '@/utilities/structuredData'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { buildLocalizedPath, getDocumentPath, SITE_PATHS } from '@/config/site'
@@ -88,34 +89,35 @@ export default async function LegalPage({ params: paramsPromise }: Args) {
       })
     : null
 
-  const webPageSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: legalPage.title,
-    ...(legalPage.meta?.description ? { description: legalPage.meta.description } : {}),
-    ...(legalPage.effectiveDate ? { datePublished: legalPage.effectiveDate } : {}),
-    dateModified: legalPage.updatedAt,
-    publisher: {
-      '@type': 'Organization',
-      name: siteName,
-      url: siteUrl,
-      ...(logoUrl ? { logo: { '@type': 'ImageObject', url: logoUrl } } : {}),
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': absoluteUrl,
-    },
-  }
+  const structuredData = assemblePageStructuredData({
+    pageNodes: [
+      generateWebPage({
+        name: legalPage.title,
+        description: legalPage.meta?.description,
+        url: absoluteUrl,
+        publishedAt: legalPage.effectiveDate,
+        createdAt: legalPage.createdAt,
+        updatedAt: legalPage.updatedAt,
+        publisher: {
+          name: siteName,
+          url: siteUrl,
+          logoUrl,
+        },
+      }),
+    ],
+  })
 
   return (
-    <article className="py-10 md:py-16">
-      <JsonLd schema={webPageSchema} />
+    <article className="pt-4 pb-10 md:pb-16">
+      {structuredData.map((schema, index) => (
+        <JsonLd key={index} schema={schema} />
+      ))}
 
       {draft && <LivePreviewListener />}
 
       <div className="container">
         <Breadcrumbs
-          className="mb-8"
+          className="mb-6"
           items={[
             { label: tCommon('home'), href: '/' },
             { label: t('title'), href: SITE_PATHS.legal },

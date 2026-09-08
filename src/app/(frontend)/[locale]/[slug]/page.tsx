@@ -4,16 +4,22 @@ import configPromise from '@payload-config'
 import { getPayload, type RequiredDataFromCollectionSlug } from 'payload'
 import { draftMode } from 'next/headers'
 import React, { cache } from 'react'
-import { setRequestLocale } from 'next-intl/server'
+import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 
 import { RenderBlocks } from '@/blocks/RenderBlocks'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
+import { JsonLd } from '@/components/JsonLd'
 import { HomeHero } from '@/heros/HomeHero'
 import { RenderHero } from '@/heros/RenderHero'
+import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { generateMeta } from '@/utilities/generateMeta'
+import { getServerSideURL } from '@/utilities/getURL'
+import { assemblePageStructuredData, generateWebPage } from '@/utilities/structuredData'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
 import { getLocalizedDocumentPaths } from '@/utilities/getLocalizedDocumentPaths'
+import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 
 export async function generateStaticParams() {
   const payload = await getPayload({ config: configPromise })
@@ -68,12 +74,59 @@ export default async function Page({ params: paramsPromise }: Args) {
   if (!page) notFound()
 
   const { hero, layout } = page
+  const isHome = decodedSlug === 'home'
+  const path = getDocumentPath('pages', decodedSlug)
+  const siteUrl = getServerSideURL()
+  const absoluteUrl = `${siteUrl}${buildLocalizedPath(locale, path)}`
+  const settings = await getCachedSiteSettings(locale).catch(() => null)
+  const siteName = settings?.siteName || DEFAULT_SITE_NAME
+  const logoUrl =
+    settings?.logo && typeof settings.logo === 'object' && settings.logo.url
+      ? `${siteUrl}${settings.logo.url}`
+      : null
+
+  const tCommon = await getTranslations('common')
+
+  // CMS pages use WebPage — not Article. Pass block generators through
+  // assemblePageStructuredData's blockNodes so Article duplicates are stripped.
+  const structuredData = assemblePageStructuredData({
+    pageNodes: [
+      generateWebPage({
+        name: page.title,
+        description: page.meta?.description,
+        url: absoluteUrl,
+        publishedAt: page.publishedAt,
+        createdAt: page.createdAt,
+        updatedAt: page.updatedAt,
+        publisher: {
+          name: siteName,
+          url: siteUrl,
+          logoUrl,
+        },
+      }),
+    ],
+  })
 
   return (
-    <div className={decodedSlug === 'home' ? 'pb-24' : 'pt-16 pb-24'}>
+    <div className={isHome ? 'pb-24' : 'pt-4 pb-24'}>
+      {structuredData.map((schema, index) => (
+        <JsonLd key={index} schema={schema} />
+      ))}
+
       {draft && <LivePreviewListener />}
 
-      {decodedSlug === 'home' ? <HomeHero /> : <RenderHero {...hero} />}
+      {!isHome && (
+        <div className="container mb-6">
+          <Breadcrumbs
+            items={[
+              { label: tCommon('home'), href: '/' },
+              { label: page.title, href: path },
+            ]}
+          />
+        </div>
+      )}
+
+      {isHome ? <HomeHero /> : <RenderHero {...hero} />}
       <RenderBlocks blocks={layout} />
     </div>
   )

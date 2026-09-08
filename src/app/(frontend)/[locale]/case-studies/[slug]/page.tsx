@@ -18,6 +18,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { Media } from '@/components/Media'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
+import { assemblePageStructuredData, resolveSchemaDates } from '@/utilities/structuredData'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { SITE_PATHS, buildLocalizedPath, getDocumentPath } from '@/config/site'
@@ -84,34 +85,43 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
   const localizedUrl = buildLocalizedPath(locale, url)
   const absoluteUrl = `${siteUrl}${localizedUrl}`
 
-  const articleSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'Article',
-    headline: caseStudy.title,
-    ...(caseStudy.meta?.description || caseStudy.summary
-      ? { description: caseStudy.meta?.description || caseStudy.summary }
-      : {}),
-    ...(caseStudy.publishedAt ? { datePublished: caseStudy.publishedAt } : {}),
-    dateModified: caseStudy.updatedAt,
-    ...(caseStudy.heroImage && typeof caseStudy.heroImage === 'object' && caseStudy.heroImage.url
-      ? { image: `${siteUrl}${caseStudy.heroImage.url}` }
-      : {}),
-    about: {
-      '@type': 'Organization',
-      name: caseStudy.customerName,
-      ...(caseStudy.website ? { url: caseStudy.website } : {}),
-    },
-    publisher: {
-      '@type': 'Organization',
-      name: siteName,
-      url: siteUrl,
-      ...(logoUrl ? { logo: { '@type': 'ImageObject', url: logoUrl } } : {}),
-    },
-    mainEntityOfPage: {
-      '@type': 'WebPage',
-      '@id': absoluteUrl,
-    },
-  }
+  const dates = resolveSchemaDates({
+    publishedAt: caseStudy.publishedAt,
+    createdAt: caseStudy.createdAt,
+    updatedAt: caseStudy.updatedAt,
+  })
+
+  const structuredData = assemblePageStructuredData({
+    pageNodes: [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'Article',
+        headline: caseStudy.title,
+        ...(caseStudy.meta?.description || caseStudy.summary
+          ? { description: caseStudy.meta?.description || caseStudy.summary }
+          : {}),
+        ...dates,
+        ...(caseStudy.heroImage && typeof caseStudy.heroImage === 'object' && caseStudy.heroImage.url
+          ? { image: `${siteUrl}${caseStudy.heroImage.url}` }
+          : {}),
+        about: {
+          '@type': 'Organization',
+          name: caseStudy.customerName,
+          ...(caseStudy.website ? { url: caseStudy.website } : {}),
+        },
+        publisher: {
+          '@type': 'Organization',
+          name: siteName,
+          url: siteUrl,
+          ...(logoUrl ? { logo: { '@type': 'ImageObject', url: logoUrl } } : {}),
+        },
+        mainEntityOfPage: {
+          '@type': 'WebPage',
+          '@id': absoluteUrl,
+        },
+      },
+    ],
+  })
 
   const relatedDocs =
     caseStudy.relatedCaseStudies?.filter(
@@ -127,14 +137,16 @@ export default async function CaseStudyPage({ params: paramsPromise }: Args) {
   const metrics = caseStudy.metrics?.filter((metric) => metric.value && metric.label) ?? []
 
   return (
-    <article className="py-10 md:py-16">
-      <JsonLd schema={articleSchema} />
+    <article className="pt-4 pb-10 md:pb-16">
+      {structuredData.map((schema, index) => (
+        <JsonLd key={index} schema={schema} />
+      ))}
 
       {draft && <LivePreviewListener />}
 
       <div className="container">
         <Breadcrumbs
-          className="mb-8"
+          className="mb-6"
           items={[
             { label: tCommon('home'), href: '/' },
             { label: t('title'), href: SITE_PATHS.caseStudies },

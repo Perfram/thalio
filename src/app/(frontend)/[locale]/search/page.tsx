@@ -4,6 +4,7 @@ import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 import React from 'react'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { Search } from '@/search/Component'
 import { SearchResults } from '@/search/Results'
 import { generateListingMeta } from '@/utilities/generateMeta'
@@ -25,6 +26,7 @@ export default async function Page({
 
   const { q: query } = await searchParamsPromise
   const t = await getTranslations('search')
+  const tCommon = await getTranslations('common')
   const payload = await getPayload({ config: configPromise })
 
   const posts = await payload.find({
@@ -71,8 +73,15 @@ export default async function Page({
   })
 
   return (
-    <div className="pt-24 pb-24">
+    <div className="pt-4 pb-24">
       <div className="container mb-16">
+        <Breadcrumbs
+          className="mb-6"
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('title'), href: '/search' },
+          ]}
+        />
         <div className="prose max-w-none text-center">
           <h1 className="mb-8 lg:mb-16">{t('title')}</h1>
 

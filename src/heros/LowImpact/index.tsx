@@ -27,7 +27,7 @@ export const LowImpactHero: React.FC<LowImpactHeroType> = ({ children, heading, 
             <RichText
               data={richText}
               enableGutter={false}
-              className="mx-auto max-w-2xl text-xl text-muted-foreground"
+              className="mx-auto max-w-2xl text-lg text-muted-foreground"
             />
           ))}
       </PageHeading>

@@ -1,6 +1,13 @@
 'use client'
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
 import Autoplay from 'embla-carousel-autoplay'
 import { Check, Lock } from 'lucide-react'
 import { useTranslations } from 'next-intl'
@@ -12,6 +19,7 @@ import { Media as MediaComponent } from '@/components/Media'
 import { Button } from '@/components/ui/button'
 import {
   Carousel,
+  type CarouselApi,
   CarouselContent,
   CarouselItem,
   CarouselNext,
@@ -25,8 +33,9 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { useAppStoreTarget } from '@/heros/HomeHero/useAppStoreTarget'
 import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
+import { useAppStoreTarget } from '@/utilities/useAppStoreTarget'
+import { usePrefersReducedMotion } from '@/utilities/usePrefersReducedMotion'
 import { cn } from '@/utilities/ui'
 
 type FishItem = NonNullable<FishCollectBlockProps['fish']>[number]
@@ -37,7 +46,32 @@ type Props = FishCollectBlockProps & {
 }
 
 /** Free collections on the site before prompting to download the app. */
-const FREE_COLLECT_LIMIT = 4
+const FREE_COLLECT_LIMIT = 3
+
+/**
+ * How many cards fit in the carousel row. Keep in sync with CarouselItem basis classes.
+ * Mobile `basis-[42%]` shows two full cards; xl `basis-1/6` shows six.
+ */
+function getVisibleFishCount(width: number) {
+  if (width >= 1280) return 6
+  if (width >= 1024) return 5
+  if (width >= 768) return 4
+  if (width >= 640) return 3
+  return 2
+}
+
+function subscribeViewport(onStoreChange: () => void) {
+  window.addEventListener('resize', onStoreChange)
+  return () => window.removeEventListener('resize', onStoreChange)
+}
+
+function useVisibleFishCount() {
+  return useSyncExternalStore(
+    subscribeViewport,
+    () => getVisibleFishCount(window.innerWidth),
+    () => 2,
+  )
+}
 
 const RARITY_STYLES: Record<NonNullable<FishItem['rarity']>, { className: string }> = {
   common: {
@@ -250,7 +284,12 @@ function DownloadAppModal({
         <DialogFooter className="flex-col gap-2 sm:flex-col sm:space-x-0">
           {showAppStore && (
             <Button asChild className="w-full">
-              <a href={APP_STORE_URL} target="_blank" rel="noopener noreferrer" aria-label={tDivers('appStore')}>
+              <a
+                href={APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={tDivers('appStore')}
+              >
                 {tDivers('appStore')}
               </a>
             </Button>
@@ -283,9 +322,14 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   const [collectedIds, setCollectedIds] = useState<Set<string>>(() => new Set())
   const [justCollectedId, setJustCollectedId] = useState<string | null>(null)
   const [downloadModalOpen, setDownloadModalOpen] = useState(false)
+  const [emblaApi, setEmblaApi] = useState<CarouselApi>()
   const revealTimeout = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const prefersReducedMotion = usePrefersReducedMotion()
+  const visibleCount = useVisibleFishCount()
+  const shouldLoop = items.length > visibleCount
+  const shouldAutoplay = shouldLoop && !prefersReducedMotion
 
-  const plugin = useRef(
+  const autoplayPlugin = useRef(
     Autoplay({
       delay: 3500,
       stopOnInteraction: false,
@@ -293,11 +337,31 @@ export const FishCollectBlockClient: React.FC<Props> = ({
     }),
   )
 
+  const carouselOpts = useMemo(
+    () => ({
+      align: 'start' as const,
+      loop: shouldLoop,
+    }),
+    [shouldLoop],
+  )
+
+  const carouselPlugins = useMemo(
+    () => (shouldAutoplay ? [autoplayPlugin.current] : []),
+    [shouldAutoplay],
+  )
+
   useEffect(() => {
     return () => {
       if (revealTimeout.current) clearTimeout(revealTimeout.current)
     }
   }, [])
+
+  useEffect(() => {
+    const autoplay = emblaApi?.plugins()?.autoplay
+    if (!autoplay) return
+    if (downloadModalOpen || !shouldAutoplay) autoplay.stop()
+    else autoplay.play()
+  }, [downloadModalOpen, emblaApi, shouldAutoplay])
 
   const collectFish = useCallback(
     (id: string) => {
@@ -328,49 +392,50 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   if (items.length === 0) return null
 
   return (
-    <div className={cn('-my-16 py-14 md:py-20', className)}>
-      <div className="container">
-        <div className="mb-6 max-w-2xl md:mb-8">
-          <h2 className="text-2xl font-medium tracking-tight md:text-4xl">{heading}</h2>
-          {description && (
-            <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
-              {description}
-            </p>
-          )}
-        </div>
-
-        <Carousel
-          opts={{
-            align: 'start',
-            loop: true,
-          }}
-          plugins={[plugin.current]}
-          className="w-full"
-        >
-          <CarouselContent className="-ml-2.5 sm:-ml-3">
-            {items.map((item, index) => {
-              const id = item.id || `fish-${index}`
-              const collected = collectedIds.has(id)
-
-              return (
-                <CarouselItem
-                  key={id}
-                  className="basis-[42%] pl-2.5 sm:basis-[30%] sm:pl-3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6"
-                >
-                  <FishCard
-                    fish={item}
-                    collected={collected}
-                    justCollected={justCollectedId === id}
-                    onCollect={() => collectFish(id)}
-                  />
-                </CarouselItem>
-              )
-            })}
-          </CarouselContent>
-          <CarouselPrevious className="left-1 hidden size-7 border-border bg-background/90 md:flex" />
-          <CarouselNext className="right-1 hidden size-7 border-border bg-background/90 md:flex" />
-        </Carousel>
+    <div className="container">
+      <div className="mb-6 max-w-2xl md:mb-8">
+        <h2 className="text-2xl font-medium tracking-tight md:text-4xl">{heading}</h2>
+        {description && (
+          <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
+            {description}
+          </p>
+        )}
       </div>
+
+      <Carousel
+        key={`${shouldLoop ? 'loop' : 'static'}-${shouldAutoplay ? 'auto' : 'manual'}`}
+        opts={carouselOpts}
+        plugins={carouselPlugins}
+        setApi={setEmblaApi}
+        className="w-full"
+      >
+        <CarouselContent className="-ml-2.5 sm:-ml-3">
+          {items.map((item, index) => {
+            const id = item.id || `fish-${index}`
+            const collected = collectedIds.has(id)
+
+            return (
+              <CarouselItem
+                key={id}
+                className="basis-[42%] pl-2.5 sm:basis-[30%] sm:pl-3 md:basis-1/4 lg:basis-1/5 xl:basis-1/6"
+              >
+                <FishCard
+                  fish={item}
+                  collected={collected}
+                  justCollected={justCollectedId === id}
+                  onCollect={() => collectFish(id)}
+                />
+              </CarouselItem>
+            )
+          })}
+        </CarouselContent>
+        {shouldLoop && (
+          <>
+            <CarouselPrevious className="left-1 hidden size-7 border-border bg-background/90 md:flex" />
+            <CarouselNext className="right-1 hidden size-7 border-border bg-background/90 md:flex" />
+          </>
+        )}
+      </Carousel>
 
       <DownloadAppModal open={downloadModalOpen} onOpenChange={setDownloadModalOpen} />
     </div>

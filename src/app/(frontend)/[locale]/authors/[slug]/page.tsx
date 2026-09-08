@@ -10,12 +10,13 @@ import { notFound } from 'next/navigation'
 import type { Author } from '@/payload-types'
 
 import { JsonLd } from '@/components/JsonLd'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { AuthorHero } from '@/heros/AuthorHero'
 import { getAuthorDisplayName } from '@/utilities/formatAuthors'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
-import { buildLocalizedPath } from '@/config/site'
+import { buildLocalizedPath, SITE_PATHS } from '@/config/site'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
 import { whereHasLocalizedSlug } from '@/utilities/whereHasLocalizedSlug'
 
@@ -56,17 +57,17 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
 
   const posts = await queryPostsByAuthor({ authorId: author.id, locale })
   const t = await getTranslations('authors')
+  const tCommon = await getTranslations('common')
   const siteUrl = getServerSideURL()
   const localizedUrl = buildLocalizedPath(locale, url)
-  const localizedIndexUrl = buildLocalizedPath(locale, '/authors')
 
-  const personSchema: Record<string, unknown> = {
+  const personSchema = {
     '@context': 'https://schema.org',
     '@type': 'Person',
     name: getAuthorDisplayName(author),
     url: `${siteUrl}${localizedUrl}`,
     ...(author.profession ? { jobTitle: author.profession } : {}),
-    ...(author.description ? { description: author.description } : {}),
+    ...(author.content ? { description: author.content } : {}),
     ...(author.avatar && typeof author.avatar === 'object' && author.avatar.url
       ? { image: `${siteUrl}${author.avatar.url}` }
       : {}),
@@ -75,32 +76,21 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
       : {}),
   }
 
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t('breadcrumbHome'), item: siteUrl },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: t('breadcrumbAuthors'),
-        item: `${siteUrl}${localizedIndexUrl}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: getAuthorDisplayName(author),
-        item: `${siteUrl}${localizedUrl}`,
-      },
-    ],
-  }
-
   return (
     <article className="pb-24">
       <JsonLd schema={personSchema} />
-      <JsonLd schema={breadcrumbSchema} />
 
       <LivePreviewListener />
+
+      <div className="container mb-6 pt-4">
+        <Breadcrumbs
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('breadcrumbAuthors'), href: SITE_PATHS.authors },
+            { label: getAuthorDisplayName(author), href: url },
+          ]}
+        />
+      </div>
 
       <AuthorHero author={author} />
 
@@ -131,7 +121,7 @@ const queryAuthorBySlug = cache(async ({ slug, locale }: { slug: string; locale:
 
   const result = await payload.find({
     collection: 'authors',
-    depth: 1,
+    depth: 2,
     limit: 1,
     locale,
     fallbackLocale: false,
@@ -153,7 +143,7 @@ const queryPostsByAuthor = cache(
 
     const result = await payload.find({
       collection: 'posts',
-      depth: 2,
+      depth: 1,
       // Cap author profile listings; prolific authors would warrant a dedicated
       // paginated route rather than an unbounded fetch.
       limit: 50,

@@ -3,6 +3,7 @@ import React from 'react'
 import { getLocale, getTranslations } from 'next-intl/server'
 
 import { BlogCard, type CardPostData } from '@/components/BlogCard'
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { PageHeading } from '@/components/PageLowImpactHeading'
 import { Pagination } from '@/components/Pagination'
@@ -26,6 +27,7 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   const { posts, showFeatured = false, currentPage = 1, totalPages = 1, className } = props
 
   const t = await getTranslations('blog')
+  const tCommon = await getTranslations('common')
   const locale = (await getLocale()) as LocaleCode
   const siteUrl = getServerSideURL()
 
@@ -42,7 +44,6 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
   const pagePath = isPaginated ? `${SITE_PATHS.blog}/page/${currentPage}` : SITE_PATHS.blog
   const localizedPath = buildLocalizedPath(locale, pagePath)
   const absoluteUrl = `${siteUrl}${localizedPath}`
-  const localizedBlogUrl = buildLocalizedPath(locale, SITE_PATHS.blog)
   const positionOffset = (currentPage - 1) * POSTS_PER_PAGE
 
   const collectionSchema = {
@@ -67,38 +68,21 @@ export const BlogArchive: React.FC<BlogArchiveProps> = async (props) => {
     },
   }
 
-  const breadcrumbSchema = {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: t('breadcrumbHome'), item: siteUrl },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: t('breadcrumbBlog'),
-        item: `${siteUrl}${localizedBlogUrl}`,
-      },
-      ...(isPaginated
-        ? [
-            {
-              '@type': 'ListItem',
-              position: 3,
-              name: heading,
-              item: absoluteUrl,
-            },
-          ]
-        : []),
-    ],
-  }
-
   return (
     <>
-      <section className="container pt-16">
+      <section className="container pt-4">
+        <Breadcrumbs
+          className="mb-6"
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('breadcrumbBlog'), href: SITE_PATHS.blog },
+            ...(isPaginated ? [{ label: heading, href: pagePath }] : []),
+          ]}
+        />
         <PageHeading heading={heading} description={description} />
       </section>
       <section className={cn('container', className)}>
         <JsonLd schema={collectionSchema} />
-        <JsonLd schema={breadcrumbSchema} />
 
         {hasFeatured && featuredPost && (
           <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:items-start">

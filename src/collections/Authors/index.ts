@@ -1,9 +1,25 @@
 import type { CollectionConfig } from 'payload'
 
+import {
+  AlignFeature,
+  BlockquoteFeature,
+  BlocksFeature,
+  EXPERIMENTAL_TableFeature,
+  FixedToolbarFeature,
+  HeadingFeature,
+  HorizontalRuleFeature,
+  InlineToolbarFeature,
+  lexicalEditor,
+  OrderedListFeature,
+  UnorderedListFeature,
+} from '@payloadcms/richtext-lexical'
 import { slugField } from 'payload'
 
 import { anyone } from '../../access/anyone'
 import { authenticated } from '../../access/authenticated'
+import { Banner } from '../../blocks/Banner/config'
+import { Code } from '../../blocks/Code/config'
+import { MediaBlock } from '../../blocks/MediaBlock/config'
 import { generatePreviewPath } from '../../utilities/generatePreviewPath'
 import { revalidateAuthor, revalidateAuthorDelete } from './hooks/revalidateAuthor'
 import {
@@ -48,7 +64,6 @@ export const Authors: CollectionConfig = {
     lastName: true,
     slug: true,
     profession: true,
-    description: true,
     avatar: true,
     socials: true,
   },
@@ -84,12 +99,26 @@ export const Authors: CollectionConfig = {
               },
             },
             {
-              name: 'description',
-              type: 'textarea',
+              name: 'content',
+              type: 'richText',
+              editor: lexicalEditor({
+                features: ({ rootFeatures }) => {
+                  return [
+                    ...rootFeatures,
+                    HeadingFeature({ enabledHeadingSizes: ['h2', 'h3', 'h4'] }),
+                    BlocksFeature({ blocks: [Banner, Code, MediaBlock] }),
+                    FixedToolbarFeature(),
+                    InlineToolbarFeature(),
+                    HorizontalRuleFeature(),
+                    UnorderedListFeature(),
+                    OrderedListFeature(),
+                    BlockquoteFeature(),
+                    AlignFeature(),
+                    EXPERIMENTAL_TableFeature(),
+                  ]
+                },
+              }),
               localized: true,
-              admin: {
-                description: 'Short bio shown on author profiles and post bylines.',
-              },
             },
             {
               name: 'avatar',

@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import { useTranslations } from 'next-intl'
 import { Menu, X } from 'lucide-react'
 
@@ -12,7 +12,9 @@ import { Logo } from '@/components/Logo/Logo'
 import { cn } from '@/utilities/ui'
 import { AnnouncementBanner } from './AnnouncementBanner'
 import { HeaderNav } from './Nav'
-import { MobileNav } from './MobileNav'
+import { MOBILE_NAV_ID, MobileNav } from './MobileNav'
+
+const DESKTOP_NAV_MQ = '(min-width: 64rem)'
 
 interface HeaderClientProps {
   data: Header
@@ -35,6 +37,8 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+  const triggerRef = useRef<HTMLButtonElement>(null)
+  const panelRef = useRef<HTMLDivElement>(null)
 
   const ctaLink = data?.ctaLink
   const announcement = data?.announcement
@@ -52,29 +56,74 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   }, [pathname])
 
   useEffect(() => {
-    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    const mq = window.matchMedia(DESKTOP_NAV_MQ)
+    const onChange = () => {
+      if (mq.matches) setMobileOpen(false)
+    }
+    mq.addEventListener('change', onChange)
+    return () => mq.removeEventListener('change', onChange)
+  }, [])
+
+  useEffect(() => {
+    if (!mobileOpen) return
+
+    const { overflow, position, top, width, paddingRight } = document.body.style
+    const scrollY = window.scrollY
+    const scrollbarGap = window.innerWidth - document.documentElement.clientWidth
+
+    document.body.style.overflow = 'hidden'
+    document.body.style.position = 'fixed'
+    document.body.style.top = `-${scrollY}px`
+    document.body.style.width = '100%'
+    if (scrollbarGap > 0) document.body.style.paddingRight = `${scrollbarGap}px`
+
     return () => {
-      document.body.style.overflow = ''
+      document.body.style.overflow = overflow
+      document.body.style.position = position
+      document.body.style.top = top
+      document.body.style.width = width
+      document.body.style.paddingRight = paddingRight
+      window.scrollTo(0, scrollY)
     }
   }, [mobileOpen])
 
   useEffect(() => {
+    if (!mobileOpen) return
+
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node
+      if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return
+      setMobileOpen(false)
+    }
+
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMobileOpen(false)
     }
+
+    document.addEventListener('pointerdown', onPointerDown)
     document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [])
+    return () => {
+      document.removeEventListener('pointerdown', onPointerDown)
+      document.removeEventListener('keydown', onKeyDown)
+    }
+  }, [mobileOpen])
 
   return (
     <>
       {showAnnouncement && announcement && <AnnouncementBanner announcement={announcement} />}
 
+      {mobileOpen && (
+        <div
+          aria-hidden
+          className="fixed inset-0 z-40 bg-secondary-950/15 lg:hidden"
+          onClick={() => setMobileOpen(false)}
+        />
+      )}
+
       <header
         className={cn(
           'fixed inset-x-0 z-50',
-          'top-[calc(1rem+var(--admin-bar-h)+var(--announcement-h))]',
-          'md:top-[calc(1.5rem+var(--admin-bar-h)+var(--announcement-h))]',
+          'top-[calc(var(--header-inset)+var(--admin-bar-h)+var(--announcement-h))]',
         )}
       >
         <div className="container">
@@ -116,11 +165,13 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
             </div>
 
             <button
+              ref={triggerRef}
               type="button"
               aria-label={mobileOpen ? t('closeMenuAriaLabel') : t('openMenuAriaLabel')}
               aria-expanded={mobileOpen}
+              aria-controls={MOBILE_NAV_ID}
               onClick={() => setMobileOpen((value) => !value)}
-              className="flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted lg:hidden"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-muted lg:hidden"
             >
               {mobileOpen ? (
                 <X className="size-5" aria-hidden="true" />
@@ -132,6 +183,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
         </div>
 
         <MobileNav
+          ref={panelRef}
           data={data}
           open={mobileOpen}
           onNavigate={() => setMobileOpen(false)}

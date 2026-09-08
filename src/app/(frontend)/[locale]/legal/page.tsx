@@ -1,5 +1,6 @@
 import type { Metadata } from 'next/types'
 
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { PageHeading } from '@/components/PageLowImpactHeading'
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
@@ -24,6 +25,7 @@ export default async function LegalArchivePage({ params: paramsPromise }: Args) 
   setRequestLocale(locale)
 
   const t = await getTranslations('legal')
+  const tCommon = await getTranslations('common')
   const payload = await getPayload({ config: configPromise })
 
   const legalPages = await payload.find({
@@ -44,7 +46,14 @@ export default async function LegalArchivePage({ params: paramsPromise }: Args) 
   })
 
   return (
-    <section className="container py-16 md:py-20">
+    <section className="container pt-4 pb-16 md:pb-20">
+      <Breadcrumbs
+        className="mb-6"
+        items={[
+          { label: tCommon('home'), href: '/' },
+          { label: t('title'), href: SITE_PATHS.legal },
+        ]}
+      />
       <PageHeading heading={t('title')} description={t('description')} />
 
       {legalPages.docs.length === 0 ? (

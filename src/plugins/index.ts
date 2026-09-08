@@ -23,7 +23,11 @@ const generateTitle: GenerateTitle<Post | Page | CaseStudy | Legal> = ({ doc }) 
   return doc?.title || ''
 }
 
-const generateURL: GenerateURL<Post | Page | CaseStudy | Legal> = ({ doc, collectionSlug, locale }) => {
+const generateURL: GenerateURL<Post | Page | CaseStudy | Legal> = ({
+  doc,
+  collectionSlug,
+  locale,
+}) => {
   const url = getServerSideURL()
 
   if (!doc?.slug) return url

@@ -6,7 +6,9 @@ import { useTranslations } from 'next-intl'
 
 import { Button } from '@/components/ui/button'
 import { OceanAtmosphere } from '@/components/OceanAtmosphere'
+import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
 import { Link } from '@/i18n/navigation'
+import { useAppStoreTarget } from '@/utilities/useAppStoreTarget'
 import { cn } from '@/utilities/ui'
 
 import { AudienceStats } from './AudienceStats'
@@ -14,8 +16,6 @@ import { AudienceSwitcherHint } from './AudienceSwitcherHint'
 import { LogoMarquee } from './LogoMarquee'
 import { ProductVisual } from './ProductVisual'
 import type { Audience } from './types'
-import { useAppStoreTarget } from './useAppStoreTarget'
-import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
 
 export const HomeHeroClient: React.FC = () => {
   const t = useTranslations('homeHero')
@@ -82,10 +82,10 @@ export const HomeHeroClient: React.FC = () => {
                 {t('headline')}
               </h1>
 
-              <div className="relative min-h-[4.5rem] w-full max-w-2xl md:min-h-[5.5rem]">
+              <div className="grid w-full max-w-2xl">
                 <p
                   className={cn(
-                    'absolute inset-x-0 top-0 text-base leading-relaxed text-pretty text-primary-foreground md:text-xl',
+                    'col-start-1 row-start-1 text-base leading-relaxed text-pretty text-primary-foreground md:text-xl',
                     isDiveCenters
                       ? 'opacity-100 motion-safe:transition-opacity motion-safe:duration-300'
                       : 'pointer-events-none opacity-0 transition-none',
@@ -95,7 +95,7 @@ export const HomeHeroClient: React.FC = () => {
                 </p>
                 <p
                   className={cn(
-                    'absolute inset-x-0 top-0 text-base leading-relaxed text-pretty text-primary-foreground md:text-xl',
+                    'col-start-1 row-start-1 text-base leading-relaxed text-pretty text-primary-foreground md:text-xl',
                     !isDiveCenters
                       ? 'opacity-100 motion-safe:transition-opacity motion-safe:duration-300'
                       : 'pointer-events-none opacity-0 transition-none',
@@ -106,7 +106,7 @@ export const HomeHeroClient: React.FC = () => {
               </div>
             </div>
 
-            <div className="relative flex min-h-[7rem] w-full max-w-xl flex-col items-center justify-center md:min-h-[3rem]">
+            <div className="relative flex w-full max-w-xl flex-col items-center justify-center">
               <div
                 className={cn(
                   'flex flex-wrap items-center justify-center gap-3',

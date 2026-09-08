@@ -5,17 +5,18 @@ import type { Author } from '@/payload-types'
 
 import { Media } from '@/components/Media'
 import { getAuthorDisplayName } from '@/utilities/formatAuthors'
+import RichText from '@/components/RichText'
 
 export const AuthorHero: React.FC<{
   author: Author
 }> = async ({ author }) => {
-  const { avatar, description, profession, socials } = author
+  const { avatar, profession, socials, content } = author
   const displayName = getAuthorDisplayName(author)
   const t = await getTranslations('authors')
 
   return (
-    <div className="container pt-24 pb-12">
-      <div className="flex flex-col md:flex-row gap-8 md:gap-12 items-start max-w-4xl">
+    <div className="container pt-4 pb-12">
+      <div className="flex flex-col md:flex-row gap-8 md:gap-12 items-start">
         <div className="relative w-40 h-40 shrink-0 rounded-full overflow-hidden bg-muted">
           {avatar && typeof avatar === 'object' ? (
             <Media
@@ -36,7 +37,13 @@ export const AuthorHero: React.FC<{
             {profession && <p className="text-lg text-muted-foreground mt-1">{profession}</p>}
           </div>
 
-          {description && <p className="text-base max-w-prose">{description}</p>}
+          {content && (
+            <RichText
+              className="prose-headings:font-medium prose-headings:tracking-tight prose-p:text-muted-foreground prose-li:text-muted-foreground prose-strong:text-foreground"
+              data={content}
+              enableGutter={false}
+            />
+          )}
 
           {socials && socials.length > 0 && (
             <ul className="flex flex-wrap gap-3">

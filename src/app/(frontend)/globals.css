@@ -126,7 +126,7 @@
   --secondary-foreground: var(--color-muted-50);
 
   --muted: var(--color-muted-100);
-  --muted-foreground: var(--color-muted-500);
+  --muted-foreground: var(--color-muted-600);
 
   --accent: var(--color-accent-400);
   --accent-foreground: var(--color-secondary-900);
@@ -167,9 +167,18 @@
   /* Height of the site-wide announcement banner; measured by AnnouncementBanner
      when enabled, otherwise 0 so layout offsets stay unchanged. */
   --announcement-h: 0px;
+
+  /* Floating header: inset from the top of the remaining viewport, and the
+     pill's reserved height so the mobile menu can sit just below it. */
+  --header-inset: 1rem;
+  --header-pill-h: 4.5rem;
 }
 
 @media (min-width: 48rem) {
+  :root {
+    --header-inset: 1.5rem;
+  }
+
   body.has-admin-bar {
     --admin-bar-h: 2.75rem;
   }
@@ -420,7 +429,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-marquee,
-  .animate-marquee-vertical {
+  .animate-marquee-vertical,
+  .animate-fish-reveal-pop,
+  .animate-fish-gold-pulse,
+  .animate-fish-gold-ring,
+  .animate-fish-shimmer,
+  .animate-fish-spark {
     animation: none;
   }
 }

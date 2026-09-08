@@ -131,7 +131,7 @@
   "forms": {
     "internalServerError": "Internal Server Error",
     "somethingWentWrong": "Something went wrong.",
-    "loading": "Loading, please wait...",
+    "loading": "Sending, please wait...",
     "requiredField": "This field is required",
     "requiredIndicator": "(required)",
     "phoneCountryCode": "Country calling code",
@@ -168,9 +168,13 @@
       "shareReddit": "Reddit",
       "copyLink": "Copy link",
       "linkCopied": "Link copied",
-      "ctaEyebrow": "For dive centers",
-      "ctaFallbackTitle": "See Thalio in action",
-      "ctaFallbackDescription": "Book a short walkthrough and see how dive centers plan trips, manage bookings, and grow with Thalio."
+      "preferredSource": {
+        "title": "See {siteName} first in Google",
+        "description": "Enjoyed this article? Add us as a preferred source.",
+        "cta": "Prefer {siteName} in Google",
+        "loading": "Opening Google…",
+        "ariaLabel": "Add {siteName} as a preferred source in Google Search"
+      }
     }
   },
   "caseStudies": {
@@ -254,7 +258,7 @@
     "collect": "Collect",
     "downloadModal": {
       "title": "Collect more with Thalio",
-      "description": "You've collected your free fish. Download the Thalio app to keep discovering and collecting marine life.",
+      "description": "Download the Thalio app to keep discovering and collecting marine life.",
       "qrHint": "Scan with your phone to download",
       "qrAppStoreTitle": "Download Thalio on the App Store",
       "qrGooglePlayTitle": "Download Thalio on Google Play"
@@ -273,25 +277,25 @@
     "switcherHint": "Who are you?",
     "forDiveCenters": "For dive centers",
     "forDivers": "For divers",
-    "headline": "The dive platform built for centers and divers.",
+    "headline": "Dive. Identify. Book. Protect.",
     "diveCenters": {
-      "subhead": "Plan trips, manage bookings, and grow your dive business in one place — purpose-built for dive centers.",
-      "primaryCta": "Explore for dive centers",
+      "subhead": "Automate bookings, guest CRM, and digital check-in — put your center in front of divers using the Thalio App. Plan dives, manage your team, and keep paperwork and certifications in one place.",
+      "primaryCta": "See Thalio Manager",
       "secondaryCta": "Schedule a demo"
     },
     "divers": {
-      "subhead": "Discover species, log dives, and explore the ocean with an app built for divers.",
-      "primaryCta": "Explore for divers",
+      "subhead": "Identify what you saw, build your ocean collection, and compete with dive buddies. Every sighting becomes a memory — and helps map the biodiversity of the world’s oceans.",
+      "primaryCta": "Explore the app",
       "appStore": "Download on the App Store",
       "googlePlay": "Get it on Google Play"
     },
     "stats": {
-      "diversValue": "15,000+",
-      "diversLabel": "divers use the app",
-      "speciesValue": "700+",
-      "speciesLabel": "species to discover",
-      "centersValue": "120+",
-      "centersLabel": "dive centers connected"
+      "diversValue": "21,000+",
+      "diversLabel": "divers exploring with Thalio",
+      "speciesValue": "1000+",
+      "speciesLabel": "smarine species to collect",
+      "regionsValue": "New regions weekly",
+      "regionsLabel": "from the Philippines to Cozumel & Baja"
     },
     "visual": {
       "webLabel": "Dive center web",

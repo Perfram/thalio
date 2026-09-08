@@ -1,5 +1,6 @@
 import type { Metadata } from 'next/types'
 
+import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { CaseStudyArchive } from '@/components/CaseStudyArchive'
 import { PageHeading } from '@/components/PageLowImpactHeading'
 import { Pagination } from '@/components/Pagination'
@@ -25,6 +26,7 @@ export default async function Page({ params: paramsPromise }: Args) {
   setRequestLocale(locale)
 
   const t = await getTranslations('caseStudies')
+  const tCommon = await getTranslations('common')
   const payload = await getPayload({ config: configPromise })
 
   const caseStudies = await payload.find({
@@ -52,13 +54,18 @@ export default async function Page({ params: paramsPromise }: Args) {
 
   return (
     <>
-      <section className="container pt-16">
+      <section className="container pt-4">
+        <Breadcrumbs
+          className="mb-6"
+          items={[
+            { label: tCommon('home'), href: '/' },
+            { label: t('breadcrumbCaseStudies'), href: SITE_PATHS.caseStudies },
+          ]}
+        />
         <PageHeading heading={t('title')} description={t('description')} />
-      </section>
 
-      <CaseStudyArchive caseStudies={caseStudies.docs} />
+        <CaseStudyArchive caseStudies={caseStudies.docs} />
 
-      <section className="container">
         {caseStudies.totalPages > 1 && caseStudies.page && (
           <Pagination
             basePath={SITE_PATHS.caseStudies}

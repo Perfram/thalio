@@ -15,16 +15,11 @@ export const AudienceStats: React.FC<AudienceStatsProps> = ({ className }) => {
   const stats = [
     { value: t('diversValue'), label: t('diversLabel') },
     { value: t('speciesValue'), label: t('speciesLabel') },
-    { value: t('centersValue'), label: t('centersLabel') },
+    { value: t('regionsValue'), label: t('regionsLabel') },
   ] as const
 
   return (
-    <ul
-      className={cn(
-        'grid w-full grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-4',
-        className,
-      )}
-    >
+    <ul className={cn('grid w-full grid-cols-1 gap-6 sm:grid-cols-3 sm:gap-4', className)}>
       {stats.map(({ value, label }) => (
         <li key={label} className="flex flex-col items-center gap-1 text-center">
           <span className="text-2xl font-semibold tracking-tight text-primary-foreground md:text-3xl">

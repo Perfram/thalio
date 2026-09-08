@@ -19,7 +19,7 @@ export async function AuthorArchive({ authors, className }: Props) {
       {authors?.map((author, index) => {
         if (typeof author === 'object' && author !== null) {
           return (
-            <div className="col-span-4" key={author.slug ?? index}>
+            <div className="col-span-4 sm:col-span-2 lg:col-span-4" key={author.slug ?? index}>
               <AuthorCard className="h-full" doc={author} />
             </div>
           )
