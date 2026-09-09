@@ -27,7 +27,7 @@ export const ContactBlock: React.FC<Props> = ({ cards, className, form }) => {
             {cards?.map((card, index) => (
               <div
                 key={card.id || `card-${index}`}
-                className="flex h-full flex-col gap-3 rounded-2xl border border-border bg-light p-6"
+                className="flex h-full flex-col gap-3 rounded-2xl-50 p-6"
               >
                 {card.icon && (
                   <div className="flex size-10 items-center justify-center rounded-full bg-primary-50 text-primary-900">
