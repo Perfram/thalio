@@ -109,7 +109,7 @@ export const StepsBlock: React.FC<Props> = ({ className, description, heading, s
   return (
     <div className={cn('container', className)} ref={rootRef}>
       <div className="mx-auto mb-12 max-w-3xl space-y-4 text-center lg:mb-24">
-        <h2 className="text-2xl leading-none font-medium tracking-tight md:text-4xl">{heading}</h2>
+        <h2 className="text-3xl leading-none font-medium tracking-tight md:text-5xl">{heading}</h2>
         {description && (
           <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
             {description}

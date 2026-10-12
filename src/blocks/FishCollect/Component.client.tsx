@@ -394,7 +394,7 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   return (
     <div className="container">
       <div className="mb-6 max-w-2xl md:mb-8">
-        <h2 className="text-2xl font-medium tracking-tight md:text-4xl">{heading}</h2>
+        <h2 className="text-3xl font-medium tracking-tight md:text-5xl">{heading}</h2>
         {description && (
           <p className="mt-2 text-sm leading-relaxed text-muted-foreground md:text-base">
             {description}

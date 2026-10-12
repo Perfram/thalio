@@ -12,8 +12,10 @@ import { FAQ } from '../../blocks/FAQ/config'
 import { FishCollect } from '../../blocks/FishCollect/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
+import { MediaText } from '../../blocks/MediaText/config'
 import { Mentions } from '../../blocks/Mentions/config'
 import { Steps } from '../../blocks/Steps/config'
+import { Team } from '../../blocks/Team/config'
 import { hero } from '@/heros/config'
 import { slugField } from 'payload'
 import { populatePublishedAt } from '../../hooks/populatePublishedAt'
@@ -94,12 +96,14 @@ export const Pages: CollectionConfig = {
                 Content,
                 Demo,
                 MediaBlock,
+                MediaText,
                 Archive,
                 FormBlock,
                 FAQ,
                 FishCollect,
                 Mentions,
                 Steps,
+                Team,
               ],
               localized: true,
               required: true,

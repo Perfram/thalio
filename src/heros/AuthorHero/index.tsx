@@ -33,7 +33,7 @@ export const AuthorHero: React.FC<{
 
         <div className="flex flex-col gap-4">
           <div>
-            <h1 className="text-3xl md:text-4xl font-bold">{displayName}</h1>
+            <h1 className="text-3xl md:text-5xl font-semibold">{displayName}</h1>
             {profession && <p className="text-lg text-muted-foreground mt-1">{profession}</p>}
           </div>
 

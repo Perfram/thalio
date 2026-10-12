@@ -1,6 +1,7 @@
 import { TextField } from 'payload'
 import { ColorPickerArgs } from './types'
 import { text } from 'payload/shared'
+import { BACKGROUND_PRESETS } from './presets'
 
 export const colorField = (options?: ColorPickerArgs): TextField => {
   const baseField: TextField = {
@@ -13,7 +14,7 @@ export const colorField = (options?: ColorPickerArgs): TextField => {
         Field: {
           path: '@/fields/color-picker',
           clientProps: {
-            colorPresets: options?.colorPresets || [],
+            colorPresets: options?.colorPresets || BACKGROUND_PRESETS,
             debounceDelay: options?.debounceDelay || 300,
             showTextInput: options?.showTextInput !== false, // default true
           },

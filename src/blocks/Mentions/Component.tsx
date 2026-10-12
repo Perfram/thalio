@@ -17,7 +17,7 @@ export const MentionsBlock: React.FC<Props> = async ({ className, heading, items
 
   return (
     <div className="container space-y-10 lg:space-y-12">
-      <h2 className="max-w-xl text-4xl leading-none font-medium tracking-tight sm:text-6xl">
+      <h2 className="max-w-xl text-3xl leading-none font-semibold tracking-tight md:text-5xl">
         {heading || t('heading')}
       </h2>
 

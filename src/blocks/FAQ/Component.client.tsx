@@ -90,7 +90,7 @@ export const FAQBlockClient: React.FC<Props> = ({ className, contact, heading, i
 
         <div className="lg:col-span-3 xl:col-span-8">
           <div className="mb-8 md:text-center lg:mb-16 lg:text-left">
-            <h2 className="text-4xl leading-none font-medium tracking-tight sm:text-6xl">
+            <h2 className="text-3xl leading-none font-medium tracking-tight md:text-5xl">
               {heading || t('heading')}
             </h2>
           </div>

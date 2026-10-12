@@ -40,7 +40,7 @@ export const PageHeading: React.FC<PageHeadingProps> = ({
         className="pointer-events-none absolute -bottom-4 -right-2 w-20 select-none motion-safe:animate-ocean-surface sm:-bottom-6 sm:-right-6 sm:w-24 md:w-28 lg:-right-10 lg:w-32 [animation-delay:1s]"
       />
 
-      <h1 className="mb-4 text-2xl font-semibold md:text-3xl lg:text-4xl">{heading}</h1>
+      <h1 className="mb-4 text-3xl font-semibold md:text-3xl lg:text-4xl">{heading}</h1>
 
       {description && (
         <p className="mx-auto max-w-2xl text-xl text-muted-foreground">{description}</p>

@@ -15,11 +15,12 @@ import { AudienceStats } from './AudienceStats'
 import { AudienceSwitcherHint } from './AudienceSwitcherHint'
 import { LogoMarquee } from './LogoMarquee'
 import { ProductVisual } from './ProductVisual'
+import { AppleStoreIcon, PlayStoreIcon } from './StoreIcons'
 import type { Audience } from './types'
 
 export const HomeHeroClient: React.FC = () => {
   const t = useTranslations('homeHero')
-  const [audience, setAudience] = useState<Audience>('diveCenters')
+  const [audience, setAudience] = useState<Audience>('divers')
   const storeTarget = useAppStoreTarget()
   const isDiveCenters = audience === 'diveCenters'
   const showAppStore = storeTarget === 'appStore' || storeTarget === 'both'
@@ -29,7 +30,7 @@ export const HomeHeroClient: React.FC = () => {
     <section className="relative -mt-[calc(7rem+var(--admin-bar-h)+var(--announcement-h))] w-full overflow-hidden pt-[calc(7rem+var(--admin-bar-h)+var(--announcement-h))] text-primary-foreground md:-mt-[calc(8rem+var(--admin-bar-h)+var(--announcement-h))] md:pt-[calc(8rem+var(--admin-bar-h)+var(--announcement-h))]">
       <OceanAtmosphere />
 
-      <div className="relative z-10 container py-16 pb-24 md:pb-32">
+      <div className="relative z-10 container pt-16">
         <div className="flex flex-col items-center gap-10 md:gap-14">
           <div className="relative z-10 flex w-full flex-col items-center gap-6 text-center md:gap-8">
             <div className="relative inline-flex">
@@ -136,43 +137,40 @@ export const HomeHeroClient: React.FC = () => {
                     : 'pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-none',
                 )}
               >
-                <Button asChild size="lg" className="rounded-full px-6">
-                  <Link href="#">{t('divers.primaryCta')}</Link>
-                </Button>
                 {showAppStore && (
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="lg"
-                    className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-5 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
-                  >
+                  <Button asChild size="lg" className="rounded-full px-6">
                     <a
                       href={APP_STORE_URL}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="noopener noreferrer nofollow"
                       aria-label={t('divers.appStore')}
                     >
                       {t('divers.appStore')}
+                      <AppleStoreIcon />
                     </a>
                   </Button>
                 )}
                 {showGooglePlay && (
-                  <Button
-                    asChild
-                    variant="outline"
-                    size="lg"
-                    className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-5 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
-                  >
+                  <Button asChild size="lg" className="rounded-full px-6">
                     <a
                       href={PLAY_STORE_URL}
                       target="_blank"
-                      rel="noopener noreferrer"
+                      rel="noopener noreferrer nofollow"
                       aria-label={t('divers.googlePlay')}
                     >
                       {t('divers.googlePlay')}
+                      <PlayStoreIcon />
                     </a>
                   </Button>
                 )}
+                <Button
+                  asChild
+                  variant="outline"
+                  size="lg"
+                  className="rounded-full border-primary-foreground/35 bg-primary-foreground/10 px-5 text-primary-foreground hover:bg-primary-foreground/20 hover:text-primary-foreground"
+                >
+                  <Link href="/for-divers">{t('divers.primaryCta')}</Link>
+                </Button>
               </div>
             </div>
 

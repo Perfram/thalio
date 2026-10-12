@@ -96,7 +96,7 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
 
       {posts.length > 0 && (
         <div className="container pt-8">
-          <h2 className="text-2xl font-semibold mb-8">
+          <h2 className="text-3xl md:text-5xl font-semibold mb-8">
             {t('postsBy', { name: getAuthorDisplayName(author) })}
           </h2>
           <CollectionArchive posts={posts} />

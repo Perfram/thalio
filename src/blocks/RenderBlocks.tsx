@@ -14,6 +14,8 @@ import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
 import { MentionsBlock } from '@/blocks/Mentions/Component'
 import { StepsBlock } from '@/blocks/Steps/Component'
+import { TeamBlock } from '@/blocks/Team/Component'
+import { MediaTextBlock } from './MediaText/Component'
 
 const blockComponents = {
   archive: ArchiveBlock,
@@ -26,8 +28,10 @@ const blockComponents = {
   fishCollect: FishCollectBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
+  mediaText: MediaTextBlock,
   mentions: MentionsBlock,
   steps: StepsBlock,
+  team: TeamBlock,
 }
 
 export const RenderBlocks: React.FC<{
@@ -48,7 +52,7 @@ export const RenderBlocks: React.FC<{
 
             if (Block) {
               return (
-                <section className="my-24 md:my-32 last:mb-0" key={index}>
+                <section className="py-18 md:py-24 last:pb-0" key={index}>
                   {/* @ts-expect-error there may be some mismatch between the expected types here */}
                   <Block {...block} disableInnerContainer />
                 </section>

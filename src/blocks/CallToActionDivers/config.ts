@@ -74,7 +74,7 @@ export const CallToActionDivers: Block = {
           name: 'caption',
           type: 'text',
           label: 'Caption',
-          defaultValue: 'Chosen by 15,000+ divers worldwide',
+          defaultValue: 'Chosen by 21000+ divers worldwide',
           admin: {
             condition: (_, siblingData) => Boolean(siblingData?.enabled),
           },

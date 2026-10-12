@@ -221,12 +221,14 @@ export interface Page {
     | ContentBlock
     | DemoBlock
     | MediaBlock
+    | MediaTextBlock
     | ArchiveBlock
     | FormBlock
     | FAQBlock
     | FishCollectBlock
     | MentionsBlock
     | StepsBlock
+    | TeamBlock
   )[];
   meta?: {
     title?: string | null;
@@ -981,6 +983,84 @@ export interface MediaBlock {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MediaTextBlock".
+ */
+export interface MediaTextBlock {
+  mediaPosition: 'right' | 'left';
+  /**
+   * Optional section background. Leave empty for none.
+   */
+  backgroundColor?: string | null;
+  heading: string;
+  richText?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  enableIcons?: boolean | null;
+  /**
+   * List is icon + text. Cards are a grid of up to 4 with a title and description.
+   */
+  iconStyle?: ('list' | 'cards') | null;
+  /**
+   * Up to 4 items.
+   */
+  items?:
+    | {
+        icon?: string | null;
+        title: string;
+        description?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  links?:
+    | {
+        link: {
+          type?: ('reference' | 'custom') | null;
+          newTab?: boolean | null;
+          reference?:
+            | ({
+                relationTo: 'pages';
+                value: number | Page;
+              } | null)
+            | ({
+                relationTo: 'posts';
+                value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'legal';
+                value: number | Legal;
+              } | null);
+          url?: string | null;
+          label: string;
+          /**
+           * Choose how the link should be rendered.
+           */
+          appearance?: ('default' | 'outline') | null;
+        };
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Upload an image or video for the media column.
+   */
+  media: number | Media;
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'mediaText';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ArchiveBlock".
  */
 export interface ArchiveBlock {
@@ -1149,6 +1229,37 @@ export interface StepsBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'steps';
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamBlock".
+ */
+export interface TeamBlock {
+  /**
+   * Optional section background. Leave empty for none.
+   */
+  backgroundColor?: string | null;
+  heading: string;
+  description?: string | null;
+  people: {
+    photo: number | Media;
+    name: string;
+    role: string;
+    socials?:
+      | {
+          platform: 'website' | 'linkedin' | 'x' | 'github' | 'instagram' | 'facebook' | 'youtube' | 'other';
+          /**
+           * Full URL including https://
+           */
+          url: string;
+          id?: string | null;
+        }[]
+      | null;
+    id?: string | null;
+  }[];
+  id?: string | null;
+  blockName?: string | null;
+  blockType: 'team';
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -1709,12 +1820,14 @@ export interface PagesSelect<T extends boolean = true> {
         content?: T | ContentBlockSelect<T>;
         demo?: T | DemoBlockSelect<T>;
         mediaBlock?: T | MediaBlockSelect<T>;
+        mediaText?: T | MediaTextBlockSelect<T>;
         archive?: T | ArchiveBlockSelect<T>;
         formBlock?: T | FormBlockSelect<T>;
         faq?: T | FAQBlockSelect<T>;
         fishCollect?: T | FishCollectBlockSelect<T>;
         mentions?: T | MentionsBlockSelect<T>;
         steps?: T | StepsBlockSelect<T>;
+        team?: T | TeamBlockSelect<T>;
       };
   meta?:
     | T
@@ -1858,6 +1971,44 @@ export interface MediaBlockSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "MediaTextBlock_select".
+ */
+export interface MediaTextBlockSelect<T extends boolean = true> {
+  mediaPosition?: T;
+  backgroundColor?: T;
+  heading?: T;
+  richText?: T;
+  enableIcons?: T;
+  iconStyle?: T;
+  items?:
+    | T
+    | {
+        icon?: T;
+        title?: T;
+        description?: T;
+        id?: T;
+      };
+  links?:
+    | T
+    | {
+        link?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+              appearance?: T;
+            };
+        id?: T;
+      };
+  media?: T;
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "ArchiveBlock_select".
  */
 export interface ArchiveBlockSelect<T extends boolean = true> {
@@ -1964,6 +2115,32 @@ export interface StepsBlockSelect<T extends boolean = true> {
     | {
         title?: T;
         description?: T;
+        id?: T;
+      };
+  id?: T;
+  blockName?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "TeamBlock_select".
+ */
+export interface TeamBlockSelect<T extends boolean = true> {
+  backgroundColor?: T;
+  heading?: T;
+  description?: T;
+  people?:
+    | T
+    | {
+        photo?: T;
+        name?: T;
+        role?: T;
+        socials?:
+          | T
+          | {
+              platform?: T;
+              url?: T;
+              id?: T;
+            };
         id?: T;
       };
   id?: T;

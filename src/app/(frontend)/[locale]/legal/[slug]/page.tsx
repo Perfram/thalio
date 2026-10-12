@@ -127,7 +127,7 @@ export default async function LegalPage({ params: paramsPromise }: Args) {
 
         <div className="mx-auto max-w-3xl">
           <header className="mb-10 space-y-3">
-            <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-4xl">
+            <h1 className="font-heading text-3xl font-semibold tracking-tight md:text-5xl">
               {legalPage.title}
             </h1>
             {effectiveDate && (

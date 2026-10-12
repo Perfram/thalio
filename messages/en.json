@@ -280,20 +280,20 @@
     "headline": "Dive. Identify. Book. Protect.",
     "diveCenters": {
       "subhead": "Automate bookings, guest CRM, and digital check-in — put your center in front of divers using the Thalio App. Plan dives, manage your team, and keep paperwork and certifications in one place.",
-      "primaryCta": "See Thalio Manager",
-      "secondaryCta": "Schedule a demo"
+      "primaryCta": "Book a demo",
+      "secondaryCta": "Explore Thalio Manager"
     },
     "divers": {
       "subhead": "Identify what you saw, build your ocean collection, and compete with dive buddies. Every sighting becomes a memory — and helps map the biodiversity of the world’s oceans.",
-      "primaryCta": "Explore the app",
+      "primaryCta": "Explore Thalio App",
       "appStore": "Download on the App Store",
       "googlePlay": "Get it on Google Play"
     },
     "stats": {
-      "diversValue": "21,000+",
+      "diversValue": "21000+",
       "diversLabel": "divers exploring with Thalio",
       "speciesValue": "1000+",
-      "speciesLabel": "smarine species to collect",
+      "speciesLabel": "marine species to collect",
       "regionsValue": "New regions weekly",
       "regionsLabel": "from the Philippines to Cozumel & Baja"
     },
