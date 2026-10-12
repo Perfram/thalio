@@ -49,6 +49,7 @@ async function getDocumentById(
     depth,
     locale,
     fallbackLocale: false,
+    overrideAccess: true,
   })
 }
 

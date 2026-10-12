@@ -19,6 +19,7 @@ async function getGlobal<T extends Global>(
     depth,
     locale,
     fallbackLocale: false,
+    overrideAccess: true,
   })
 
   return global

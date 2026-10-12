@@ -17,7 +17,7 @@ const getImageURL = (
   const serverUrl = getServerSideURL()
 
   if (image && typeof image === 'object' && 'url' in image) {
-    const ogUrl = image.sizes?.og?.url
+    const ogUrl = image.variants?.og?.url
     return ogUrl ? serverUrl + ogUrl : serverUrl + image.url
   }
 

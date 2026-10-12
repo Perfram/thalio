@@ -40,6 +40,7 @@ export default async function Page({
       slug: true,
       doc: true,
     },
+    overrideAccess: true,
     // pagination: false reduces overhead if you don't need totalDocs
     pagination: false,
     ...(query
