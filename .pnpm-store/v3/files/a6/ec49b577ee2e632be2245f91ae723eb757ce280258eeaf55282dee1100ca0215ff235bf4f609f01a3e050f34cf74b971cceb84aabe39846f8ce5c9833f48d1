@@ -1,0 +1,24 @@
+"use client";
+import { jsx as _jsx } from "react/jsx-runtime";
+import { LogOutIcon, useConfig, useTranslation } from "@payloadcms/ui";
+import { formatAdminURL } from "payload/shared";
+import React from "react";
+const baseClass = "nav";
+export const LogoutButton = ({ tabIndex = 0 })=>{
+    const { t } = useTranslation();
+    const { config } = useConfig();
+    const { admin: { routes: { logout: logoutRoute } }, routes: { admin: adminRoute } } = config;
+    return /*#__PURE__*/ _jsx("a", {
+        "aria-label": t("authentication:logOut"),
+        className: `${baseClass}__log-out`,
+        href: formatAdminURL({
+            adminRoute,
+            path: logoutRoute
+        }),
+        tabIndex: tabIndex,
+        title: t("authentication:logOut"),
+        children: /*#__PURE__*/ _jsx(LogOutIcon, {})
+    });
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC9jb21wb25lbnRzL2xvZ291dC1idXR0b24udHN4Il0sInNvdXJjZXNDb250ZW50IjpbIlwidXNlIGNsaWVudFwiO1xuXG5pbXBvcnQgeyBMb2dPdXRJY29uLCB1c2VDb25maWcsIHVzZVRyYW5zbGF0aW9uIH0gZnJvbSBcIkBwYXlsb2FkY21zL3VpXCI7XG5pbXBvcnQgeyBmb3JtYXRBZG1pblVSTCB9IGZyb20gXCJwYXlsb2FkL3NoYXJlZFwiO1xuaW1wb3J0IFJlYWN0IGZyb20gXCJyZWFjdFwiO1xuXG5jb25zdCBiYXNlQ2xhc3MgPSBcIm5hdlwiO1xuXG5leHBvcnQgY29uc3QgTG9nb3V0QnV0dG9uOiBSZWFjdC5GQzx7XG4gIHRhYkluZGV4PzogbnVtYmVyO1xufT4gPSAoeyB0YWJJbmRleCA9IDAgfSkgPT4ge1xuICBjb25zdCB7IHQgfSA9IHVzZVRyYW5zbGF0aW9uKCk7XG4gIGNvbnN0IHsgY29uZmlnIH0gPSB1c2VDb25maWcoKTtcblxuICBjb25zdCB7XG4gICAgYWRtaW46IHtcbiAgICAgIHJvdXRlczogeyBsb2dvdXQ6IGxvZ291dFJvdXRlIH1cbiAgICB9LFxuICAgIHJvdXRlczogeyBhZG1pbjogYWRtaW5Sb3V0ZSB9XG4gIH0gPSBjb25maWc7XG5cbiAgcmV0dXJuIChcbiAgICA8YVxuICAgICAgYXJpYS1sYWJlbD17dChcImF1dGhlbnRpY2F0aW9uOmxvZ091dFwiKX1cbiAgICAgIGNsYXNzTmFtZT17YCR7YmFzZUNsYXNzfV9fbG9nLW91dGB9XG4gICAgICBocmVmPXtmb3JtYXRBZG1pblVSTCh7XG4gICAgICAgIGFkbWluUm91dGUsXG4gICAgICAgIHBhdGg6IGxvZ291dFJvdXRlXG4gICAgICB9KX1cbiAgICAgIHRhYkluZGV4PXt0YWJJbmRleH1cbiAgICAgIHRpdGxlPXt0KFwiYXV0aGVudGljYXRpb246bG9nT3V0XCIpfVxuICAgID5cbiAgICAgIDxMb2dPdXRJY29uIC8+XG4gICAgPC9hPlxuICApO1xufTtcbiJdLCJuYW1lcyI6WyJMb2dPdXRJY29uIiwidXNlQ29uZmlnIiwidXNlVHJhbnNsYXRpb24iLCJmb3JtYXRBZG1pblVSTCIsIlJlYWN0IiwiYmFzZUNsYXNzIiwiTG9nb3V0QnV0dG9uIiwidGFiSW5kZXgiLCJ0IiwiY29uZmlnIiwiYWRtaW4iLCJyb3V0ZXMiLCJsb2dvdXQiLCJsb2dvdXRSb3V0ZSIsImFkbWluUm91dGUiLCJhIiwiYXJpYS1sYWJlbCIsImNsYXNzTmFtZSIsImhyZWYiLCJwYXRoIiwidGl0bGUiXSwibWFwcGluZ3MiOiJBQUFBOztBQUVBLFNBQVNBLFVBQVUsRUFBRUMsU0FBUyxFQUFFQyxjQUFjLFFBQVEsaUJBQWlCO0FBQ3ZFLFNBQVNDLGNBQWMsUUFBUSxpQkFBaUI7QUFDaEQsT0FBT0MsV0FBVyxRQUFRO0FBRTFCLE1BQU1DLFlBQVk7QUFFbEIsT0FBTyxNQUFNQyxlQUVSLENBQUMsRUFBRUMsV0FBVyxDQUFDLEVBQUU7SUFDcEIsTUFBTSxFQUFFQyxDQUFDLEVBQUUsR0FBR047SUFDZCxNQUFNLEVBQUVPLE1BQU0sRUFBRSxHQUFHUjtJQUVuQixNQUFNLEVBQ0pTLE9BQU8sRUFDTEMsUUFBUSxFQUFFQyxRQUFRQyxXQUFXLEVBQUUsRUFDaEMsRUFDREYsUUFBUSxFQUFFRCxPQUFPSSxVQUFVLEVBQUUsRUFDOUIsR0FBR0w7SUFFSixxQkFDRSxLQUFDTTtRQUNDQyxjQUFZUixFQUFFO1FBQ2RTLFdBQVcsR0FBR1osVUFBVSxTQUFTLENBQUM7UUFDbENhLE1BQU1mLGVBQWU7WUFDbkJXO1lBQ0FLLE1BQU1OO1FBQ1I7UUFDQU4sVUFBVUE7UUFDVmEsT0FBT1osRUFBRTtrQkFFVCxjQUFBLEtBQUNSOztBQUdQLEVBQUUifQ==

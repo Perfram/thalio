@@ -1,0 +1,23 @@
+import { jsx as _jsx } from "react/jsx-runtime";
+import { FormSubmit } from "@payloadcms/ui";
+import React from "react";
+import { useFormContext } from "..";
+export const Submit = ({ label, loadingLabel })=>{
+    const form = useFormContext();
+    return /*#__PURE__*/ _jsx(form.Subscribe, {
+        selector: (state)=>[
+                state.canSubmit,
+                state.isSubmitting
+            ],
+        children: ([canSubmit, isSubmitting])=>/*#__PURE__*/ _jsx(FormSubmit, {
+                buttonStyle: "primary",
+                type: "button",
+                onClick: ()=>form.handleSubmit(),
+                size: "large",
+                disabled: !canSubmit,
+                children: isSubmitting ? loadingLabel : label
+            })
+    });
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9zaGFyZWQvZm9ybS9jb21wb25lbnRzL3N1Ym1pdC50c3giXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgRm9ybVN1Ym1pdCB9IGZyb20gXCJAcGF5bG9hZGNtcy91aVwiO1xuaW1wb3J0IFJlYWN0IGZyb20gXCJyZWFjdFwiO1xuaW1wb3J0IHsgdXNlRm9ybUNvbnRleHQgfSBmcm9tIFwiLi5cIjtcblxudHlwZSBTdWJtaXRQcm9wcyA9IHtcbiAgbGFiZWw6IHN0cmluZztcbiAgbG9hZGluZ0xhYmVsOiBzdHJpbmc7XG59O1xuXG5leHBvcnQgY29uc3QgU3VibWl0OiBSZWFjdC5GQzxTdWJtaXRQcm9wcz4gPSAoeyBsYWJlbCwgbG9hZGluZ0xhYmVsIH0pID0+IHtcbiAgY29uc3QgZm9ybSA9IHVzZUZvcm1Db250ZXh0KCk7XG5cbiAgcmV0dXJuIChcbiAgICA8Zm9ybS5TdWJzY3JpYmVcbiAgICAgIHNlbGVjdG9yPXsoc3RhdGUpID0+IFtzdGF0ZS5jYW5TdWJtaXQsIHN0YXRlLmlzU3VibWl0dGluZ119XG4gICAgICBjaGlsZHJlbj17KFtjYW5TdWJtaXQsIGlzU3VibWl0dGluZ10pID0+IChcbiAgICAgICAgPEZvcm1TdWJtaXRcbiAgICAgICAgICBidXR0b25TdHlsZT1cInByaW1hcnlcIlxuICAgICAgICAgIHR5cGU9XCJidXR0b25cIlxuICAgICAgICAgIG9uQ2xpY2s9eygpID0+IGZvcm0uaGFuZGxlU3VibWl0KCl9XG4gICAgICAgICAgc2l6ZT1cImxhcmdlXCJcbiAgICAgICAgICBkaXNhYmxlZD17IWNhblN1Ym1pdH1cbiAgICAgICAgPlxuICAgICAgICAgIHtpc1N1Ym1pdHRpbmcgPyBsb2FkaW5nTGFiZWwgOiBsYWJlbH1cbiAgICAgICAgPC9Gb3JtU3VibWl0PlxuICAgICAgKX1cbiAgICAvPlxuICApO1xufTtcbiJdLCJuYW1lcyI6WyJGb3JtU3VibWl0IiwiUmVhY3QiLCJ1c2VGb3JtQ29udGV4dCIsIlN1Ym1pdCIsImxhYmVsIiwibG9hZGluZ0xhYmVsIiwiZm9ybSIsIlN1YnNjcmliZSIsInNlbGVjdG9yIiwic3RhdGUiLCJjYW5TdWJtaXQiLCJpc1N1Ym1pdHRpbmciLCJjaGlsZHJlbiIsImJ1dHRvblN0eWxlIiwidHlwZSIsIm9uQ2xpY2siLCJoYW5kbGVTdWJtaXQiLCJzaXplIiwiZGlzYWJsZWQiXSwibWFwcGluZ3MiOiI7QUFBQSxTQUFTQSxVQUFVLFFBQVEsaUJBQWlCO0FBQzVDLE9BQU9DLFdBQVcsUUFBUTtBQUMxQixTQUFTQyxjQUFjLFFBQVEsS0FBSztBQU9wQyxPQUFPLE1BQU1DLFNBQWdDLENBQUMsRUFBRUMsS0FBSyxFQUFFQyxZQUFZLEVBQUU7SUFDbkUsTUFBTUMsT0FBT0o7SUFFYixxQkFDRSxLQUFDSSxLQUFLQyxTQUFTO1FBQ2JDLFVBQVUsQ0FBQ0MsUUFBVTtnQkFBQ0EsTUFBTUMsU0FBUztnQkFBRUQsTUFBTUUsWUFBWTthQUFDO1FBQzFEQyxVQUFVLENBQUMsQ0FBQ0YsV0FBV0MsYUFBYSxpQkFDbEMsS0FBQ1g7Z0JBQ0NhLGFBQVk7Z0JBQ1pDLE1BQUs7Z0JBQ0xDLFNBQVMsSUFBTVQsS0FBS1UsWUFBWTtnQkFDaENDLE1BQUs7Z0JBQ0xDLFVBQVUsQ0FBQ1I7MEJBRVZDLGVBQWVOLGVBQWVEOzs7QUFLekMsRUFBRSJ9

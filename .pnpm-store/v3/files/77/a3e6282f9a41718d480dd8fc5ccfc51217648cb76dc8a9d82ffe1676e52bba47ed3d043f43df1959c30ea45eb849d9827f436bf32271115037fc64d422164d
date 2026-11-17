@@ -1,0 +1,22 @@
+import { isAdminWithRoles } from "../lib/build-collections/utils/payload-access";
+export function getAdminAccess(pluginOptions) {
+    const adminRoles = pluginOptions.users?.adminRoles ?? [
+        "admin"
+    ];
+    return {
+        create: isAdminWithRoles({
+            adminRoles
+        }),
+        read: isAdminWithRoles({
+            adminRoles
+        }),
+        update: isAdminWithRoles({
+            adminRoles
+        }),
+        delete: isAdminWithRoles({
+            adminRoles
+        })
+    };
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vaGVscGVycy9nZXQtYWRtaW4tYWNjZXNzLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB0eXBlIHsgUGF5bG9hZEF1dGhPcHRpb25zIH0gZnJvbSBcIkAvYmV0dGVyLWF1dGgvcGx1Z2luL3R5cGVzXCI7XG5pbXBvcnQgeyBpc0FkbWluV2l0aFJvbGVzIH0gZnJvbSBcIi4uL2xpYi9idWlsZC1jb2xsZWN0aW9ucy91dGlscy9wYXlsb2FkLWFjY2Vzc1wiO1xuXG5leHBvcnQgZnVuY3Rpb24gZ2V0QWRtaW5BY2Nlc3MocGx1Z2luT3B0aW9uczogUGF5bG9hZEF1dGhPcHRpb25zKSB7XG4gIGNvbnN0IGFkbWluUm9sZXMgPSBwbHVnaW5PcHRpb25zLnVzZXJzPy5hZG1pblJvbGVzID8/IFtcImFkbWluXCJdO1xuICByZXR1cm4ge1xuICAgIGNyZWF0ZTogaXNBZG1pbldpdGhSb2xlcyh7XG4gICAgICBhZG1pblJvbGVzXG4gICAgfSksXG4gICAgcmVhZDogaXNBZG1pbldpdGhSb2xlcyh7XG4gICAgICBhZG1pblJvbGVzXG4gICAgfSksXG4gICAgdXBkYXRlOiBpc0FkbWluV2l0aFJvbGVzKHtcbiAgICAgIGFkbWluUm9sZXNcbiAgICB9KSxcbiAgICBkZWxldGU6IGlzQWRtaW5XaXRoUm9sZXMoe1xuICAgICAgYWRtaW5Sb2xlc1xuICAgIH0pXG4gIH07XG59XG4iXSwibmFtZXMiOlsiaXNBZG1pbldpdGhSb2xlcyIsImdldEFkbWluQWNjZXNzIiwicGx1Z2luT3B0aW9ucyIsImFkbWluUm9sZXMiLCJ1c2VycyIsImNyZWF0ZSIsInJlYWQiLCJ1cGRhdGUiLCJkZWxldGUiXSwibWFwcGluZ3MiOiJBQUNBLFNBQVNBLGdCQUFnQixRQUFRLGdEQUFnRDtBQUVqRixPQUFPLFNBQVNDLGVBQWVDLGFBQWlDO0lBQzlELE1BQU1DLGFBQWFELGNBQWNFLEtBQUssRUFBRUQsY0FBYztRQUFDO0tBQVE7SUFDL0QsT0FBTztRQUNMRSxRQUFRTCxpQkFBaUI7WUFDdkJHO1FBQ0Y7UUFDQUcsTUFBTU4saUJBQWlCO1lBQ3JCRztRQUNGO1FBQ0FJLFFBQVFQLGlCQUFpQjtZQUN2Qkc7UUFDRjtRQUNBSyxRQUFRUixpQkFBaUI7WUFDdkJHO1FBQ0Y7SUFDRjtBQUNGIn0=

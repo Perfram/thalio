@@ -1,0 +1,1 @@
+{"version":3,"file":"rsc-redirect.d.ts","sourceRoot":"","sources":["../../../../../src/better-auth/plugin/payload/components/rsc-redirect.tsx"],"names":[],"mappings":"AAGA,KAAK,gBAAgB,GAAG;IACtB,UAAU,EAAE,MAAM,CAAC;IACnB,YAAY,CAAC,EAAE,MAAM,CAAC,MAAM,EAAE,MAAM,GAAG,MAAM,EAAE,CAAC,CAAC;CAClD,CAAC;AAEF,iBAAS,WAAW,CAAC,EAAE,UAAU,EAAE,YAAY,EAAE,EAAE,gBAAgB,QAOlE;AAED,eAAe,WAAW,CAAC"}

@@ -1,0 +1,44 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { useStore } from "@tanstack/react-form";
+import { useFieldContext } from "../index";
+import { FieldErrors, FieldInputWrap, FormField, FormLabel } from "../ui";
+export function TextField({ className, label, required = false, type = "text", autoComplete = "off", onValueChange }) {
+    const field = useFieldContext();
+    const meta = useStore(field.store, (state)=>state.meta);
+    const hasError = meta.isTouched && meta.errors.length > 0;
+    return /*#__PURE__*/ _jsxs(FormField, {
+        id: field.name,
+        className: className,
+        hasError: hasError,
+        children: [
+            /*#__PURE__*/ _jsx(FormLabel, {
+                label: label,
+                htmlFor: field.name,
+                required: required
+            }),
+            /*#__PURE__*/ _jsxs(FieldInputWrap, {
+                children: [
+                    /*#__PURE__*/ _jsx("input", {
+                        autoComplete: autoComplete,
+                        type: type,
+                        id: field.name,
+                        name: field.name,
+                        value: field.state.value,
+                        onChange: (e)=>{
+                            field.handleChange(e.target.value);
+                            onValueChange?.(e.target.value);
+                        },
+                        onBlur: field.handleBlur,
+                        required: required,
+                        className: "text-field"
+                    }),
+                    /*#__PURE__*/ _jsx(FieldErrors, {
+                        meta: meta
+                    })
+                ]
+            })
+        ]
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9zaGFyZWQvZm9ybS9maWVsZHMvdGV4dC1maWVsZC50c3giXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgdXNlU3RvcmUgfSBmcm9tIFwiQHRhbnN0YWNrL3JlYWN0LWZvcm1cIjtcbmltcG9ydCB7IHVzZUZpZWxkQ29udGV4dCB9IGZyb20gXCIuLi9pbmRleFwiO1xuaW1wb3J0IHsgRmllbGRFcnJvcnMsIEZpZWxkSW5wdXRXcmFwLCBGb3JtRmllbGQsIEZvcm1MYWJlbCB9IGZyb20gXCIuLi91aVwiO1xuXG5leHBvcnQgZnVuY3Rpb24gVGV4dEZpZWxkKHtcbiAgY2xhc3NOYW1lLFxuICBsYWJlbCxcbiAgcmVxdWlyZWQgPSBmYWxzZSxcbiAgdHlwZSA9IFwidGV4dFwiLFxuICBhdXRvQ29tcGxldGUgPSBcIm9mZlwiLFxuICBvblZhbHVlQ2hhbmdlXG59OiB7XG4gIGNsYXNzTmFtZTogc3RyaW5nO1xuICBsYWJlbDogc3RyaW5nO1xuICByZXF1aXJlZD86IGJvb2xlYW47XG4gIHR5cGU/OiBzdHJpbmc7XG4gIGF1dG9Db21wbGV0ZT86IHN0cmluZztcbiAgb25WYWx1ZUNoYW5nZT86ICh2YWx1ZTogc3RyaW5nKSA9PiB2b2lkO1xufSkge1xuICBjb25zdCBmaWVsZCA9IHVzZUZpZWxkQ29udGV4dDxzdHJpbmc+KCk7XG4gIGNvbnN0IG1ldGEgPSB1c2VTdG9yZShmaWVsZC5zdG9yZSwgKHN0YXRlKSA9PiBzdGF0ZS5tZXRhKTtcblxuICBjb25zdCBoYXNFcnJvciA9IG1ldGEuaXNUb3VjaGVkICYmIG1ldGEuZXJyb3JzLmxlbmd0aCA+IDA7XG5cbiAgcmV0dXJuIChcbiAgICA8Rm9ybUZpZWxkIGlkPXtmaWVsZC5uYW1lfSBjbGFzc05hbWU9e2NsYXNzTmFtZX0gaGFzRXJyb3I9e2hhc0Vycm9yfT5cbiAgICAgIDxGb3JtTGFiZWwgbGFiZWw9e2xhYmVsfSBodG1sRm9yPXtmaWVsZC5uYW1lfSByZXF1aXJlZD17cmVxdWlyZWR9IC8+XG4gICAgICA8RmllbGRJbnB1dFdyYXA+XG4gICAgICAgIDxpbnB1dFxuICAgICAgICAgIGF1dG9Db21wbGV0ZT17YXV0b0NvbXBsZXRlfVxuICAgICAgICAgIHR5cGU9e3R5cGV9XG4gICAgICAgICAgaWQ9e2ZpZWxkLm5hbWV9XG4gICAgICAgICAgbmFtZT17ZmllbGQubmFtZX1cbiAgICAgICAgICB2YWx1ZT17ZmllbGQuc3RhdGUudmFsdWV9XG4gICAgICAgICAgb25DaGFuZ2U9eyhlKSA9PiB7XG4gICAgICAgICAgICBmaWVsZC5oYW5kbGVDaGFuZ2UoZS50YXJnZXQudmFsdWUpO1xuICAgICAgICAgICAgb25WYWx1ZUNoYW5nZT8uKGUudGFyZ2V0LnZhbHVlKTtcbiAgICAgICAgICB9fVxuICAgICAgICAgIG9uQmx1cj17ZmllbGQuaGFuZGxlQmx1cn1cbiAgICAgICAgICByZXF1aXJlZD17cmVxdWlyZWR9XG4gICAgICAgICAgY2xhc3NOYW1lPVwidGV4dC1maWVsZFwiXG4gICAgICAgIC8+XG4gICAgICAgIDxGaWVsZEVycm9ycyBtZXRhPXttZXRhfSAvPlxuICAgICAgPC9GaWVsZElucHV0V3JhcD5cbiAgICA8L0Zvcm1GaWVsZD5cbiAgKTtcbn1cbiJdLCJuYW1lcyI6WyJ1c2VTdG9yZSIsInVzZUZpZWxkQ29udGV4dCIsIkZpZWxkRXJyb3JzIiwiRmllbGRJbnB1dFdyYXAiLCJGb3JtRmllbGQiLCJGb3JtTGFiZWwiLCJUZXh0RmllbGQiLCJjbGFzc05hbWUiLCJsYWJlbCIsInJlcXVpcmVkIiwidHlwZSIsImF1dG9Db21wbGV0ZSIsIm9uVmFsdWVDaGFuZ2UiLCJmaWVsZCIsIm1ldGEiLCJzdG9yZSIsInN0YXRlIiwiaGFzRXJyb3IiLCJpc1RvdWNoZWQiLCJlcnJvcnMiLCJsZW5ndGgiLCJpZCIsIm5hbWUiLCJodG1sRm9yIiwiaW5wdXQiLCJ2YWx1ZSIsIm9uQ2hhbmdlIiwiZSIsImhhbmRsZUNoYW5nZSIsInRhcmdldCIsIm9uQmx1ciIsImhhbmRsZUJsdXIiXSwibWFwcGluZ3MiOiI7QUFBQSxTQUFTQSxRQUFRLFFBQVEsdUJBQXVCO0FBQ2hELFNBQVNDLGVBQWUsUUFBUSxXQUFXO0FBQzNDLFNBQVNDLFdBQVcsRUFBRUMsY0FBYyxFQUFFQyxTQUFTLEVBQUVDLFNBQVMsUUFBUSxRQUFRO0FBRTFFLE9BQU8sU0FBU0MsVUFBVSxFQUN4QkMsU0FBUyxFQUNUQyxLQUFLLEVBQ0xDLFdBQVcsS0FBSyxFQUNoQkMsT0FBTyxNQUFNLEVBQ2JDLGVBQWUsS0FBSyxFQUNwQkMsYUFBYSxFQVFkO0lBQ0MsTUFBTUMsUUFBUVo7SUFDZCxNQUFNYSxPQUFPZCxTQUFTYSxNQUFNRSxLQUFLLEVBQUUsQ0FBQ0MsUUFBVUEsTUFBTUYsSUFBSTtJQUV4RCxNQUFNRyxXQUFXSCxLQUFLSSxTQUFTLElBQUlKLEtBQUtLLE1BQU0sQ0FBQ0MsTUFBTSxHQUFHO0lBRXhELHFCQUNFLE1BQUNoQjtRQUFVaUIsSUFBSVIsTUFBTVMsSUFBSTtRQUFFZixXQUFXQTtRQUFXVSxVQUFVQTs7MEJBQ3pELEtBQUNaO2dCQUFVRyxPQUFPQTtnQkFBT2UsU0FBU1YsTUFBTVMsSUFBSTtnQkFBRWIsVUFBVUE7OzBCQUN4RCxNQUFDTjs7a0NBQ0MsS0FBQ3FCO3dCQUNDYixjQUFjQTt3QkFDZEQsTUFBTUE7d0JBQ05XLElBQUlSLE1BQU1TLElBQUk7d0JBQ2RBLE1BQU1ULE1BQU1TLElBQUk7d0JBQ2hCRyxPQUFPWixNQUFNRyxLQUFLLENBQUNTLEtBQUs7d0JBQ3hCQyxVQUFVLENBQUNDOzRCQUNUZCxNQUFNZSxZQUFZLENBQUNELEVBQUVFLE1BQU0sQ0FBQ0osS0FBSzs0QkFDakNiLGdCQUFnQmUsRUFBRUUsTUFBTSxDQUFDSixLQUFLO3dCQUNoQzt3QkFDQUssUUFBUWpCLE1BQU1rQixVQUFVO3dCQUN4QnRCLFVBQVVBO3dCQUNWRixXQUFVOztrQ0FFWixLQUFDTDt3QkFBWVksTUFBTUE7Ozs7OztBQUkzQiJ9

@@ -1,0 +1,16 @@
+import { betterAuth } from "better-auth";
+import { payloadAdapter } from "payload-auth/better-auth/adapter";
+export function initBetterAuth({ payload, idType, options: { enableDebugLogs = false, ...restOptions } }) {
+    return betterAuth({
+        ...restOptions,
+        database: payloadAdapter({
+            payloadClient: payload,
+            adapterConfig: {
+                enableDebugLogs,
+                idType
+            }
+        })
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vbGliL2luaXQtYmV0dGVyLWF1dGgudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHsgYmV0dGVyQXV0aCB9IGZyb20gXCJiZXR0ZXItYXV0aFwiO1xuaW1wb3J0IHR5cGUgeyBCYXNlUGF5bG9hZCB9IGZyb20gXCJwYXlsb2FkXCI7XG5pbXBvcnQgeyBwYXlsb2FkQWRhcHRlciB9IGZyb20gXCJwYXlsb2FkLWF1dGgvYmV0dGVyLWF1dGgvYWRhcHRlclwiO1xuaW1wb3J0IHR5cGUge1xuICBCZXR0ZXJBdXRoRnVuY3Rpb25PcHRpb25zLFxuICBCZXR0ZXJBdXRoUmV0dXJuLFxuICBQYXlsb2FkQXV0aE9wdGlvbnNcbn0gZnJvbSBcIi4uL3R5cGVzXCI7XG5cbmV4cG9ydCBmdW5jdGlvbiBpbml0QmV0dGVyQXV0aDxPIGV4dGVuZHMgUGF5bG9hZEF1dGhPcHRpb25zPih7XG4gIHBheWxvYWQsXG4gIGlkVHlwZSxcbiAgb3B0aW9uczogeyBlbmFibGVEZWJ1Z0xvZ3MgPSBmYWxzZSwgLi4ucmVzdE9wdGlvbnMgfVxufToge1xuICBwYXlsb2FkOiBCYXNlUGF5bG9hZDtcbiAgaWRUeXBlOiBcIm51bWJlclwiIHwgXCJ0ZXh0XCI7XG4gIG9wdGlvbnM6IEJldHRlckF1dGhGdW5jdGlvbk9wdGlvbnM8Tz47XG59KTogQmV0dGVyQXV0aFJldHVybjxPPiB7XG4gIHJldHVybiBiZXR0ZXJBdXRoKHtcbiAgICAuLi5yZXN0T3B0aW9ucyxcbiAgICBkYXRhYmFzZTogcGF5bG9hZEFkYXB0ZXIoe1xuICAgICAgcGF5bG9hZENsaWVudDogcGF5bG9hZCxcbiAgICAgIGFkYXB0ZXJDb25maWc6IHtcbiAgICAgICAgZW5hYmxlRGVidWdMb2dzLFxuICAgICAgICBpZFR5cGVcbiAgICAgIH1cbiAgICB9KVxuICB9KSBhcyB1bmtub3duIGFzIEJldHRlckF1dGhSZXR1cm48Tz47XG59XG4iXSwibmFtZXMiOlsiYmV0dGVyQXV0aCIsInBheWxvYWRBZGFwdGVyIiwiaW5pdEJldHRlckF1dGgiLCJwYXlsb2FkIiwiaWRUeXBlIiwib3B0aW9ucyIsImVuYWJsZURlYnVnTG9ncyIsInJlc3RPcHRpb25zIiwiZGF0YWJhc2UiLCJwYXlsb2FkQ2xpZW50IiwiYWRhcHRlckNvbmZpZyJdLCJtYXBwaW5ncyI6IkFBQUEsU0FBU0EsVUFBVSxRQUFRLGNBQWM7QUFFekMsU0FBU0MsY0FBYyxRQUFRLG1DQUFtQztBQU9sRSxPQUFPLFNBQVNDLGVBQTZDLEVBQzNEQyxPQUFPLEVBQ1BDLE1BQU0sRUFDTkMsU0FBUyxFQUFFQyxrQkFBa0IsS0FBSyxFQUFFLEdBQUdDLGFBQWEsRUFLckQ7SUFDQyxPQUFPUCxXQUFXO1FBQ2hCLEdBQUdPLFdBQVc7UUFDZEMsVUFBVVAsZUFBZTtZQUN2QlEsZUFBZU47WUFDZk8sZUFBZTtnQkFDYko7Z0JBQ0FGO1lBQ0Y7UUFDRjtJQUNGO0FBQ0YifQ==

@@ -1,0 +1,62 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { MinimalTemplate } from "@payloadcms/next/templates";
+import { Button, Translation } from "@payloadcms/ui";
+import Link from "next/link";
+import { formatAdminURL } from "payload/shared";
+import React, { Fragment } from "react";
+import { adminRoutes } from "../../../constants";
+import { FormHeader } from "../../../../../shared/form/ui/header";
+import { ForgotPasswordForm } from "./client";
+import { resolveBaseURL } from "../../utils/resolve-base-url";
+function ForgotPassword({ pluginOptions, initPageResult }) {
+    const { req: { headers, payload: { config: { admin: { routes: { account: accountRoute } }, routes: { admin: adminRoute } } }, user, i18n } } = initPageResult;
+    if (user) {
+        return /*#__PURE__*/ _jsxs(Fragment, {
+            children: [
+                /*#__PURE__*/ _jsx(FormHeader, {
+                    description: /*#__PURE__*/ _jsx(Translation, {
+                        elements: {
+                            "0": ({ children })=>/*#__PURE__*/ _jsx(Link, {
+                                    href: formatAdminURL({
+                                        adminRoute,
+                                        path: accountRoute
+                                    }),
+                                    prefetch: false,
+                                    children: children
+                                })
+                        },
+                        i18nKey: "authentication:loggedInChangePassword",
+                        t: i18n.t
+                    }),
+                    heading: i18n.t("authentication:alreadyLoggedIn")
+                }),
+                /*#__PURE__*/ _jsx(Button, {
+                    buttonStyle: "secondary",
+                    el: "link",
+                    size: "large",
+                    to: adminRoute,
+                    children: i18n.t("general:backToDashboard")
+                })
+            ]
+        });
+    }
+    return /*#__PURE__*/ _jsxs(MinimalTemplate, {
+        children: [
+            /*#__PURE__*/ _jsx(ForgotPasswordForm, {
+                baseURL: resolveBaseURL(pluginOptions.betterAuthOptions?.baseURL, headers),
+                basePath: pluginOptions.betterAuthOptions?.basePath
+            }),
+            /*#__PURE__*/ _jsx(Link, {
+                href: formatAdminURL({
+                    adminRoute,
+                    path: adminRoutes.adminLogin
+                }),
+                prefetch: false,
+                children: i18n.t("authentication:backToLogin")
+            })
+        ]
+    });
+}
+export default ForgotPassword;
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC92aWV3cy9mb3Jnb3QtcGFzc3dvcmQvaW5kZXgudHN4Il0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IE1pbmltYWxUZW1wbGF0ZSB9IGZyb20gXCJAcGF5bG9hZGNtcy9uZXh0L3RlbXBsYXRlc1wiO1xuaW1wb3J0IHsgQnV0dG9uLCBUcmFuc2xhdGlvbiB9IGZyb20gXCJAcGF5bG9hZGNtcy91aVwiO1xuaW1wb3J0IExpbmsgZnJvbSBcIm5leHQvbGlua1wiO1xuaW1wb3J0IHR5cGUgeyBBZG1pblZpZXdTZXJ2ZXJQcm9wcyB9IGZyb20gXCJwYXlsb2FkXCI7XG5pbXBvcnQgeyBmb3JtYXRBZG1pblVSTCB9IGZyb20gXCJwYXlsb2FkL3NoYXJlZFwiO1xuaW1wb3J0IFJlYWN0LCB7IEZyYWdtZW50IH0gZnJvbSBcInJlYWN0XCI7XG5pbXBvcnQgeyBhZG1pblJvdXRlcyB9IGZyb20gXCJAL2JldHRlci1hdXRoL3BsdWdpbi9jb25zdGFudHNcIjtcbmltcG9ydCB0eXBlIHsgUGF5bG9hZEF1dGhPcHRpb25zIH0gZnJvbSBcIkAvYmV0dGVyLWF1dGgvcGx1Z2luL3R5cGVzXCI7XG5pbXBvcnQgeyBGb3JtSGVhZGVyIH0gZnJvbSBcIkAvc2hhcmVkL2Zvcm0vdWkvaGVhZGVyXCI7XG5pbXBvcnQgeyBGb3Jnb3RQYXNzd29yZEZvcm0gfSBmcm9tIFwiLi9jbGllbnRcIjtcbmltcG9ydCB7IHJlc29sdmVCYXNlVVJMIH0gZnJvbSBcIi4uLy4uL3V0aWxzL3Jlc29sdmUtYmFzZS11cmxcIjtcblxuaW50ZXJmYWNlIEZvcmdvdFBhc3N3b3JkUHJvcHMgZXh0ZW5kcyBBZG1pblZpZXdTZXJ2ZXJQcm9wcyB7XG4gIHBsdWdpbk9wdGlvbnM6IFBheWxvYWRBdXRoT3B0aW9ucztcbn1cblxuZnVuY3Rpb24gRm9yZ290UGFzc3dvcmQoe1xuICBwbHVnaW5PcHRpb25zLFxuICBpbml0UGFnZVJlc3VsdFxufTogRm9yZ290UGFzc3dvcmRQcm9wcykge1xuICBjb25zdCB7XG4gICAgcmVxOiB7XG4gICAgICBoZWFkZXJzLFxuICAgICAgcGF5bG9hZDoge1xuICAgICAgICBjb25maWc6IHtcbiAgICAgICAgICBhZG1pbjoge1xuICAgICAgICAgICAgcm91dGVzOiB7IGFjY291bnQ6IGFjY291bnRSb3V0ZSB9XG4gICAgICAgICAgfSxcbiAgICAgICAgICByb3V0ZXM6IHsgYWRtaW46IGFkbWluUm91dGUgfVxuICAgICAgICB9XG4gICAgICB9LFxuICAgICAgdXNlcixcbiAgICAgIGkxOG5cbiAgICB9XG4gIH0gPSBpbml0UGFnZVJlc3VsdDtcblxuICBpZiAodXNlcikge1xuICAgIHJldHVybiAoXG4gICAgICA8RnJhZ21lbnQ+XG4gICAgICAgIDxGb3JtSGVhZGVyXG4gICAgICAgICAgZGVzY3JpcHRpb249e1xuICAgICAgICAgICAgPFRyYW5zbGF0aW9uXG4gICAgICAgICAgICAgIGVsZW1lbnRzPXt7XG4gICAgICAgICAgICAgICAgXCIwXCI6ICh7IGNoaWxkcmVuIH0pID0+IChcbiAgICAgICAgICAgICAgICAgIDxMaW5rXG4gICAgICAgICAgICAgICAgICAgIGhyZWY9e2Zvcm1hdEFkbWluVVJMKHtcbiAgICAgICAgICAgICAgICAgICAgICBhZG1pblJvdXRlLFxuICAgICAgICAgICAgICAgICAgICAgIHBhdGg6IGFjY291bnRSb3V0ZVxuICAgICAgICAgICAgICAgICAgICB9KX1cbiAgICAgICAgICAgICAgICAgICAgcHJlZmV0Y2g9e2ZhbHNlfVxuICAgICAgICAgICAgICAgICAgPlxuICAgICAgICAgICAgICAgICAgICB7Y2hpbGRyZW59XG4gICAgICAgICAgICAgICAgICA8L0xpbms+XG4gICAgICAgICAgICAgICAgKVxuICAgICAgICAgICAgICB9fVxuICAgICAgICAgICAgICBpMThuS2V5PVwiYXV0aGVudGljYXRpb246bG9nZ2VkSW5DaGFuZ2VQYXNzd29yZFwiXG4gICAgICAgICAgICAgIHQ9e2kxOG4udH1cbiAgICAgICAgICAgIC8+XG4gICAgICAgICAgfVxuICAgICAgICAgIGhlYWRpbmc9e2kxOG4udChcImF1dGhlbnRpY2F0aW9uOmFscmVhZHlMb2dnZWRJblwiKX1cbiAgICAgICAgLz5cbiAgICAgICAgPEJ1dHRvbiBidXR0b25TdHlsZT1cInNlY29uZGFyeVwiIGVsPVwibGlua1wiIHNpemU9XCJsYXJnZVwiIHRvPXthZG1pblJvdXRlfT5cbiAgICAgICAgICB7aTE4bi50KFwiZ2VuZXJhbDpiYWNrVG9EYXNoYm9hcmRcIil9XG4gICAgICAgIDwvQnV0dG9uPlxuICAgICAgPC9GcmFnbWVudD5cbiAgICApO1xuICB9XG5cbiAgcmV0dXJuIChcbiAgICA8TWluaW1hbFRlbXBsYXRlPlxuICAgICAgPEZvcmdvdFBhc3N3b3JkRm9ybVxuICAgICAgICBiYXNlVVJMPXtyZXNvbHZlQmFzZVVSTChcbiAgICAgICAgICBwbHVnaW5PcHRpb25zLmJldHRlckF1dGhPcHRpb25zPy5iYXNlVVJMLFxuICAgICAgICAgIGhlYWRlcnNcbiAgICAgICAgKX1cbiAgICAgICAgYmFzZVBhdGg9e3BsdWdpbk9wdGlvbnMuYmV0dGVyQXV0aE9wdGlvbnM/LmJhc2VQYXRofVxuICAgICAgLz5cbiAgICAgIDxMaW5rXG4gICAgICAgIGhyZWY9e2Zvcm1hdEFkbWluVVJMKHtcbiAgICAgICAgICBhZG1pblJvdXRlLFxuICAgICAgICAgIHBhdGg6IGFkbWluUm91dGVzLmFkbWluTG9naW4gYXMgYC8ke3N0cmluZ31gXG4gICAgICAgIH0pfVxuICAgICAgICBwcmVmZXRjaD17ZmFsc2V9XG4gICAgICA+XG4gICAgICAgIHtpMThuLnQoXCJhdXRoZW50aWNhdGlvbjpiYWNrVG9Mb2dpblwiKX1cbiAgICAgIDwvTGluaz5cbiAgICA8L01pbmltYWxUZW1wbGF0ZT5cbiAgKTtcbn1cblxuZXhwb3J0IGRlZmF1bHQgRm9yZ290UGFzc3dvcmQ7XG4iXSwibmFtZXMiOlsiTWluaW1hbFRlbXBsYXRlIiwiQnV0dG9uIiwiVHJhbnNsYXRpb24iLCJMaW5rIiwiZm9ybWF0QWRtaW5VUkwiLCJSZWFjdCIsIkZyYWdtZW50IiwiYWRtaW5Sb3V0ZXMiLCJGb3JtSGVhZGVyIiwiRm9yZ290UGFzc3dvcmRGb3JtIiwicmVzb2x2ZUJhc2VVUkwiLCJGb3Jnb3RQYXNzd29yZCIsInBsdWdpbk9wdGlvbnMiLCJpbml0UGFnZVJlc3VsdCIsInJlcSIsImhlYWRlcnMiLCJwYXlsb2FkIiwiY29uZmlnIiwiYWRtaW4iLCJyb3V0ZXMiLCJhY2NvdW50IiwiYWNjb3VudFJvdXRlIiwiYWRtaW5Sb3V0ZSIsInVzZXIiLCJpMThuIiwiZGVzY3JpcHRpb24iLCJlbGVtZW50cyIsImNoaWxkcmVuIiwiaHJlZiIsInBhdGgiLCJwcmVmZXRjaCIsImkxOG5LZXkiLCJ0IiwiaGVhZGluZyIsImJ1dHRvblN0eWxlIiwiZWwiLCJzaXplIiwidG8iLCJiYXNlVVJMIiwiYmV0dGVyQXV0aE9wdGlvbnMiLCJiYXNlUGF0aCIsImFkbWluTG9naW4iXSwibWFwcGluZ3MiOiI7QUFBQSxTQUFTQSxlQUFlLFFBQVEsNkJBQTZCO0FBQzdELFNBQVNDLE1BQU0sRUFBRUMsV0FBVyxRQUFRLGlCQUFpQjtBQUNyRCxPQUFPQyxVQUFVLFlBQVk7QUFFN0IsU0FBU0MsY0FBYyxRQUFRLGlCQUFpQjtBQUNoRCxPQUFPQyxTQUFTQyxRQUFRLFFBQVEsUUFBUTtBQUN4QyxTQUFTQyxXQUFXLFFBQVEscUJBQWlDO0FBRTdELFNBQVNDLFVBQVUsUUFBUSx1Q0FBMEI7QUFDckQsU0FBU0Msa0JBQWtCLFFBQVEsV0FBVztBQUM5QyxTQUFTQyxjQUFjLFFBQVEsK0JBQStCO0FBTTlELFNBQVNDLGVBQWUsRUFDdEJDLGFBQWEsRUFDYkMsY0FBYyxFQUNNO0lBQ3BCLE1BQU0sRUFDSkMsS0FBSyxFQUNIQyxPQUFPLEVBQ1BDLFNBQVMsRUFDUEMsUUFBUSxFQUNOQyxPQUFPLEVBQ0xDLFFBQVEsRUFBRUMsU0FBU0MsWUFBWSxFQUFFLEVBQ2xDLEVBQ0RGLFFBQVEsRUFBRUQsT0FBT0ksVUFBVSxFQUFFLEVBQzlCLEVBQ0YsRUFDREMsSUFBSSxFQUNKQyxJQUFJLEVBQ0wsRUFDRixHQUFHWDtJQUVKLElBQUlVLE1BQU07UUFDUixxQkFDRSxNQUFDakI7OzhCQUNDLEtBQUNFO29CQUNDaUIsMkJBQ0UsS0FBQ3ZCO3dCQUNDd0IsVUFBVTs0QkFDUixLQUFLLENBQUMsRUFBRUMsUUFBUSxFQUFFLGlCQUNoQixLQUFDeEI7b0NBQ0N5QixNQUFNeEIsZUFBZTt3Q0FDbkJrQjt3Q0FDQU8sTUFBTVI7b0NBQ1I7b0NBQ0FTLFVBQVU7OENBRVRIOzt3QkFHUDt3QkFDQUksU0FBUTt3QkFDUkMsR0FBR1IsS0FBS1EsQ0FBQzs7b0JBR2JDLFNBQVNULEtBQUtRLENBQUMsQ0FBQzs7OEJBRWxCLEtBQUMvQjtvQkFBT2lDLGFBQVk7b0JBQVlDLElBQUc7b0JBQU9DLE1BQUs7b0JBQVFDLElBQUlmOzhCQUN4REUsS0FBS1EsQ0FBQyxDQUFDOzs7O0lBSWhCO0lBRUEscUJBQ0UsTUFBQ2hDOzswQkFDQyxLQUFDUztnQkFDQzZCLFNBQVM1QixlQUNQRSxjQUFjMkIsaUJBQWlCLEVBQUVELFNBQ2pDdkI7Z0JBRUZ5QixVQUFVNUIsY0FBYzJCLGlCQUFpQixFQUFFQzs7MEJBRTdDLEtBQUNyQztnQkFDQ3lCLE1BQU14QixlQUFlO29CQUNuQmtCO29CQUNBTyxNQUFNdEIsWUFBWWtDLFVBQVU7Z0JBQzlCO2dCQUNBWCxVQUFVOzBCQUVUTixLQUFLUSxDQUFDLENBQUM7Ozs7QUFJaEI7QUFFQSxlQUFlckIsZUFBZSJ9

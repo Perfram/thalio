@@ -1,0 +1,3 @@
+import type { BetterAuthSchemas } from "../../../types";
+export declare function configurePasskeyPlugin(plugin: any, resolvedSchemas: BetterAuthSchemas): void;
+//# sourceMappingURL=passkey-plugin.d.ts.map

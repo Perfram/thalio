@@ -1,0 +1,22 @@
+export const getSafeRedirect = (redirectParam, fallback = "/")=>{
+    if (typeof redirectParam !== "string") {
+        return fallback;
+    }
+    // Normalize and decode the path
+    let redirectPath;
+    try {
+        redirectPath = decodeURIComponent(redirectParam.trim());
+    } catch  {
+        return fallback; // invalid encoding
+    }
+    const isSafeRedirect = // Must start with a single forward slash (e.g., "/admin")
+    redirectPath.startsWith("/") && // Prevent protocol-relative URLs (e.g., "//example.com")
+    !redirectPath.startsWith("//") && // Prevent encoded slashes that could resolve to protocol-relative
+    !redirectPath.startsWith("/%2F") && // Prevent backslash-based escape attempts (e.g., "/\\/example.com", "/\\\\example.com", "/\\example.com")
+    !redirectPath.startsWith("/\\/") && !redirectPath.startsWith("/\\\\") && !redirectPath.startsWith("/\\") && // Prevent javascript-based schemes (e.g., "/javascript:alert(1)")
+    !redirectPath.toLowerCase().startsWith("/javascript:") && // Prevent attempts to redirect to full URLs using "/http:" or "/https:"
+    !redirectPath.toLowerCase().startsWith("/http");
+    return isSafeRedirect ? redirectPath : fallback;
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC91dGlscy9nZXQtc2FmZS1yZWRpcmVjdC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJleHBvcnQgY29uc3QgZ2V0U2FmZVJlZGlyZWN0ID0gKFxuICByZWRpcmVjdFBhcmFtOiBzdHJpbmcgfCBzdHJpbmdbXSxcbiAgZmFsbGJhY2s6IHN0cmluZyA9IFwiL1wiXG4pOiBzdHJpbmcgPT4ge1xuICBpZiAodHlwZW9mIHJlZGlyZWN0UGFyYW0gIT09IFwic3RyaW5nXCIpIHtcbiAgICByZXR1cm4gZmFsbGJhY2s7XG4gIH1cblxuICAvLyBOb3JtYWxpemUgYW5kIGRlY29kZSB0aGUgcGF0aFxuICBsZXQgcmVkaXJlY3RQYXRoOiBzdHJpbmc7XG4gIHRyeSB7XG4gICAgcmVkaXJlY3RQYXRoID0gZGVjb2RlVVJJQ29tcG9uZW50KHJlZGlyZWN0UGFyYW0udHJpbSgpKTtcbiAgfSBjYXRjaCB7XG4gICAgcmV0dXJuIGZhbGxiYWNrOyAvLyBpbnZhbGlkIGVuY29kaW5nXG4gIH1cblxuICBjb25zdCBpc1NhZmVSZWRpcmVjdCA9XG4gICAgLy8gTXVzdCBzdGFydCB3aXRoIGEgc2luZ2xlIGZvcndhcmQgc2xhc2ggKGUuZy4sIFwiL2FkbWluXCIpXG4gICAgcmVkaXJlY3RQYXRoLnN0YXJ0c1dpdGgoXCIvXCIpICYmXG4gICAgLy8gUHJldmVudCBwcm90b2NvbC1yZWxhdGl2ZSBVUkxzIChlLmcuLCBcIi8vZXhhbXBsZS5jb21cIilcbiAgICAhcmVkaXJlY3RQYXRoLnN0YXJ0c1dpdGgoXCIvL1wiKSAmJlxuICAgIC8vIFByZXZlbnQgZW5jb2RlZCBzbGFzaGVzIHRoYXQgY291bGQgcmVzb2x2ZSB0byBwcm90b2NvbC1yZWxhdGl2ZVxuICAgICFyZWRpcmVjdFBhdGguc3RhcnRzV2l0aChcIi8lMkZcIikgJiZcbiAgICAvLyBQcmV2ZW50IGJhY2tzbGFzaC1iYXNlZCBlc2NhcGUgYXR0ZW1wdHMgKGUuZy4sIFwiL1xcXFwvZXhhbXBsZS5jb21cIiwgXCIvXFxcXFxcXFxleGFtcGxlLmNvbVwiLCBcIi9cXFxcZXhhbXBsZS5jb21cIilcbiAgICAhcmVkaXJlY3RQYXRoLnN0YXJ0c1dpdGgoXCIvXFxcXC9cIikgJiZcbiAgICAhcmVkaXJlY3RQYXRoLnN0YXJ0c1dpdGgoXCIvXFxcXFxcXFxcIikgJiZcbiAgICAhcmVkaXJlY3RQYXRoLnN0YXJ0c1dpdGgoXCIvXFxcXFwiKSAmJlxuICAgIC8vIFByZXZlbnQgamF2YXNjcmlwdC1iYXNlZCBzY2hlbWVzIChlLmcuLCBcIi9qYXZhc2NyaXB0OmFsZXJ0KDEpXCIpXG4gICAgIXJlZGlyZWN0UGF0aC50b0xvd2VyQ2FzZSgpLnN0YXJ0c1dpdGgoXCIvamF2YXNjcmlwdDpcIikgJiZcbiAgICAvLyBQcmV2ZW50IGF0dGVtcHRzIHRvIHJlZGlyZWN0IHRvIGZ1bGwgVVJMcyB1c2luZyBcIi9odHRwOlwiIG9yIFwiL2h0dHBzOlwiXG4gICAgIXJlZGlyZWN0UGF0aC50b0xvd2VyQ2FzZSgpLnN0YXJ0c1dpdGgoXCIvaHR0cFwiKTtcblxuICByZXR1cm4gaXNTYWZlUmVkaXJlY3QgPyByZWRpcmVjdFBhdGggOiBmYWxsYmFjaztcbn07XG4iXSwibmFtZXMiOlsiZ2V0U2FmZVJlZGlyZWN0IiwicmVkaXJlY3RQYXJhbSIsImZhbGxiYWNrIiwicmVkaXJlY3RQYXRoIiwiZGVjb2RlVVJJQ29tcG9uZW50IiwidHJpbSIsImlzU2FmZVJlZGlyZWN0Iiwic3RhcnRzV2l0aCIsInRvTG93ZXJDYXNlIl0sIm1hcHBpbmdzIjoiQUFBQSxPQUFPLE1BQU1BLGtCQUFrQixDQUM3QkMsZUFDQUMsV0FBbUIsR0FBRztJQUV0QixJQUFJLE9BQU9ELGtCQUFrQixVQUFVO1FBQ3JDLE9BQU9DO0lBQ1Q7SUFFQSxnQ0FBZ0M7SUFDaEMsSUFBSUM7SUFDSixJQUFJO1FBQ0ZBLGVBQWVDLG1CQUFtQkgsY0FBY0ksSUFBSTtJQUN0RCxFQUFFLE9BQU07UUFDTixPQUFPSCxVQUFVLG1CQUFtQjtJQUN0QztJQUVBLE1BQU1JLGlCQUNKLDBEQUEwRDtJQUMxREgsYUFBYUksVUFBVSxDQUFDLFFBQ3hCLHlEQUF5RDtJQUN6RCxDQUFDSixhQUFhSSxVQUFVLENBQUMsU0FDekIsa0VBQWtFO0lBQ2xFLENBQUNKLGFBQWFJLFVBQVUsQ0FBQyxXQUN6QiwwR0FBMEc7SUFDMUcsQ0FBQ0osYUFBYUksVUFBVSxDQUFDLFdBQ3pCLENBQUNKLGFBQWFJLFVBQVUsQ0FBQyxZQUN6QixDQUFDSixhQUFhSSxVQUFVLENBQUMsVUFDekIsa0VBQWtFO0lBQ2xFLENBQUNKLGFBQWFLLFdBQVcsR0FBR0QsVUFBVSxDQUFDLG1CQUN2Qyx3RUFBd0U7SUFDeEUsQ0FBQ0osYUFBYUssV0FBVyxHQUFHRCxVQUFVLENBQUM7SUFFekMsT0FBT0QsaUJBQWlCSCxlQUFlRDtBQUN6QyxFQUFFIn0=

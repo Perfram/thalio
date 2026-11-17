@@ -1,0 +1,6 @@
+import type { PayloadAuthOptions } from "../../plugin/types";
+export declare function getAllRoleOptions(pluginOptions: PayloadAuthOptions): {
+    label: string;
+    value: string;
+}[];
+//# sourceMappingURL=get-all-roles.d.ts.map

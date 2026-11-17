@@ -1,0 +1,91 @@
+/**
+ * Key names that, wherever they appear inside a Better Auth plugin's config
+ * (e.g. `plugin.options`), are treated as secret-bearing and nulled out
+ * before the surrounding object is passed to the admin client as
+ * `serverProps`. `clientId` intentionally does not match this pattern.
+ */ const SECRET_KEY_PATTERN = /secret|token|apikey|privatekey|password/i;
+/** Bound on recursion depth when scanning plugin configs, as a defensive
+ * guard against unexpectedly deep or self-referential structures. */ const MAX_SCAN_DEPTH = 6;
+function isPlainObject(value) {
+    if (typeof value !== "object" || value === null) return false;
+    const proto = Object.getPrototypeOf(value);
+    return proto === Object.prototype || proto === null;
+}
+/**
+ * Recursively walks plain objects/arrays and nulls the value of any own key
+ * whose name matches {@link SECRET_KEY_PATTERN}. Non-plain values (class
+ * instances, functions, Dates, etc.) are returned as-is without recursing
+ * into them, since Better Auth plugin objects carry functions (endpoints,
+ * hooks) alongside their plain-data `options`.
+ */ function stripSecretKeysDeep(value, depth = 0) {
+    if (depth >= MAX_SCAN_DEPTH) return value;
+    if (Array.isArray(value)) {
+        return value.map((item)=>stripSecretKeysDeep(item, depth + 1));
+    }
+    if (!isPlainObject(value)) return value;
+    const result = {};
+    for (const [key, val] of Object.entries(value)){
+        result[key] = SECRET_KEY_PATTERN.test(key) ? null : stripSecretKeysDeep(val, depth + 1);
+    }
+    return result;
+}
+/**
+ * Returns a shallow clone of `pluginOptions` with secret values removed:
+ *
+ *  - `betterAuthOptions.secret`
+ *  - `betterAuthOptions.socialProviders[*].clientSecret`
+ *  - any key matching {@link SECRET_KEY_PATTERN} nested anywhere inside a
+ *    `betterAuthOptions.plugins[*]` entry (e.g. a plugin's `options.apiKey`)
+ *
+ * This is intended for values that will be passed as `serverProps` to admin
+ * view components. Payload serializes view `serverProps` into the admin
+ * client config, which ends up in the RSC payload of the HTML response, so
+ * anything in `serverProps` is visible to anyone who can load the login page.
+ *
+ * `clientId` is preserved — it is public by design and needed to render the
+ * "Sign in with <provider>" button. Admin views only ever read
+ * `betterAuthOptions.plugins[*].id` (to check whether a plugin is enabled)
+ * and the two-factor plugin's `options.totpOptions.digits`, neither of which
+ * this strips.
+ */ export function stripSecretsFromPluginOptions(pluginOptions) {
+    const clone = {
+        ...pluginOptions
+    };
+    if (!clone.betterAuthOptions) return clone;
+    const ba = {
+        ...clone.betterAuthOptions
+    };
+    delete ba.secret;
+    if (ba.socialProviders) {
+        ba.socialProviders = Object.fromEntries(Object.entries(ba.socialProviders).map(([provider, cfg])=>{
+            if (!cfg || typeof cfg !== "object") return [
+                provider,
+                cfg
+            ];
+            const { clientSecret: _cs, ...rest } = cfg;
+            return [
+                provider,
+                rest
+            ];
+        }));
+    }
+    if (Array.isArray(ba.plugins)) {
+        ba.plugins = ba.plugins.map((plugin)=>{
+            if (!plugin || typeof plugin !== "object") return plugin;
+            const pluginClone = {
+                ...plugin
+            };
+            for (const [key, val] of Object.entries(pluginClone)){
+                // `id` is required for `checkPluginExists` and must survive as-is;
+                // everything else is scanned recursively for secret-shaped keys.
+                if (key === "id") continue;
+                pluginClone[key] = stripSecretKeysDeep(val);
+            }
+            return pluginClone;
+        });
+    }
+    clone.betterAuthOptions = ba;
+    return clone;
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vbGliL3N0cmlwLXNlY3JldHMudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IHR5cGUgeyBQYXlsb2FkQXV0aE9wdGlvbnMgfSBmcm9tIFwiLi4vdHlwZXNcIjtcblxuLyoqXG4gKiBLZXkgbmFtZXMgdGhhdCwgd2hlcmV2ZXIgdGhleSBhcHBlYXIgaW5zaWRlIGEgQmV0dGVyIEF1dGggcGx1Z2luJ3MgY29uZmlnXG4gKiAoZS5nLiBgcGx1Z2luLm9wdGlvbnNgKSwgYXJlIHRyZWF0ZWQgYXMgc2VjcmV0LWJlYXJpbmcgYW5kIG51bGxlZCBvdXRcbiAqIGJlZm9yZSB0aGUgc3Vycm91bmRpbmcgb2JqZWN0IGlzIHBhc3NlZCB0byB0aGUgYWRtaW4gY2xpZW50IGFzXG4gKiBgc2VydmVyUHJvcHNgLiBgY2xpZW50SWRgIGludGVudGlvbmFsbHkgZG9lcyBub3QgbWF0Y2ggdGhpcyBwYXR0ZXJuLlxuICovXG5jb25zdCBTRUNSRVRfS0VZX1BBVFRFUk4gPSAvc2VjcmV0fHRva2VufGFwaWtleXxwcml2YXRla2V5fHBhc3N3b3JkL2k7XG5cbi8qKiBCb3VuZCBvbiByZWN1cnNpb24gZGVwdGggd2hlbiBzY2FubmluZyBwbHVnaW4gY29uZmlncywgYXMgYSBkZWZlbnNpdmVcbiAqIGd1YXJkIGFnYWluc3QgdW5leHBlY3RlZGx5IGRlZXAgb3Igc2VsZi1yZWZlcmVudGlhbCBzdHJ1Y3R1cmVzLiAqL1xuY29uc3QgTUFYX1NDQU5fREVQVEggPSA2O1xuXG5mdW5jdGlvbiBpc1BsYWluT2JqZWN0KHZhbHVlOiB1bmtub3duKTogdmFsdWUgaXMgUmVjb3JkPHN0cmluZywgdW5rbm93bj4ge1xuICBpZiAodHlwZW9mIHZhbHVlICE9PSBcIm9iamVjdFwiIHx8IHZhbHVlID09PSBudWxsKSByZXR1cm4gZmFsc2U7XG4gIGNvbnN0IHByb3RvID0gT2JqZWN0LmdldFByb3RvdHlwZU9mKHZhbHVlKTtcbiAgcmV0dXJuIHByb3RvID09PSBPYmplY3QucHJvdG90eXBlIHx8IHByb3RvID09PSBudWxsO1xufVxuXG4vKipcbiAqIFJlY3Vyc2l2ZWx5IHdhbGtzIHBsYWluIG9iamVjdHMvYXJyYXlzIGFuZCBudWxscyB0aGUgdmFsdWUgb2YgYW55IG93biBrZXlcbiAqIHdob3NlIG5hbWUgbWF0Y2hlcyB7QGxpbmsgU0VDUkVUX0tFWV9QQVRURVJOfS4gTm9uLXBsYWluIHZhbHVlcyAoY2xhc3NcbiAqIGluc3RhbmNlcywgZnVuY3Rpb25zLCBEYXRlcywgZXRjLikgYXJlIHJldHVybmVkIGFzLWlzIHdpdGhvdXQgcmVjdXJzaW5nXG4gKiBpbnRvIHRoZW0sIHNpbmNlIEJldHRlciBBdXRoIHBsdWdpbiBvYmplY3RzIGNhcnJ5IGZ1bmN0aW9ucyAoZW5kcG9pbnRzLFxuICogaG9va3MpIGFsb25nc2lkZSB0aGVpciBwbGFpbi1kYXRhIGBvcHRpb25zYC5cbiAqL1xuZnVuY3Rpb24gc3RyaXBTZWNyZXRLZXlzRGVlcDxUPih2YWx1ZTogVCwgZGVwdGggPSAwKTogVCB7XG4gIGlmIChkZXB0aCA+PSBNQVhfU0NBTl9ERVBUSCkgcmV0dXJuIHZhbHVlO1xuXG4gIGlmIChBcnJheS5pc0FycmF5KHZhbHVlKSkge1xuICAgIHJldHVybiB2YWx1ZS5tYXAoKGl0ZW0pID0+IHN0cmlwU2VjcmV0S2V5c0RlZXAoaXRlbSwgZGVwdGggKyAxKSkgYXMgVDtcbiAgfVxuXG4gIGlmICghaXNQbGFpbk9iamVjdCh2YWx1ZSkpIHJldHVybiB2YWx1ZTtcblxuICBjb25zdCByZXN1bHQ6IFJlY29yZDxzdHJpbmcsIHVua25vd24+ID0ge307XG4gIGZvciAoY29uc3QgW2tleSwgdmFsXSBvZiBPYmplY3QuZW50cmllcyh2YWx1ZSkpIHtcbiAgICByZXN1bHRba2V5XSA9IFNFQ1JFVF9LRVlfUEFUVEVSTi50ZXN0KGtleSlcbiAgICAgID8gbnVsbFxuICAgICAgOiBzdHJpcFNlY3JldEtleXNEZWVwKHZhbCwgZGVwdGggKyAxKTtcbiAgfVxuICByZXR1cm4gcmVzdWx0IGFzIFQ7XG59XG5cbi8qKlxuICogUmV0dXJucyBhIHNoYWxsb3cgY2xvbmUgb2YgYHBsdWdpbk9wdGlvbnNgIHdpdGggc2VjcmV0IHZhbHVlcyByZW1vdmVkOlxuICpcbiAqICAtIGBiZXR0ZXJBdXRoT3B0aW9ucy5zZWNyZXRgXG4gKiAgLSBgYmV0dGVyQXV0aE9wdGlvbnMuc29jaWFsUHJvdmlkZXJzWypdLmNsaWVudFNlY3JldGBcbiAqICAtIGFueSBrZXkgbWF0Y2hpbmcge0BsaW5rIFNFQ1JFVF9LRVlfUEFUVEVSTn0gbmVzdGVkIGFueXdoZXJlIGluc2lkZSBhXG4gKiAgICBgYmV0dGVyQXV0aE9wdGlvbnMucGx1Z2luc1sqXWAgZW50cnkgKGUuZy4gYSBwbHVnaW4ncyBgb3B0aW9ucy5hcGlLZXlgKVxuICpcbiAqIFRoaXMgaXMgaW50ZW5kZWQgZm9yIHZhbHVlcyB0aGF0IHdpbGwgYmUgcGFzc2VkIGFzIGBzZXJ2ZXJQcm9wc2AgdG8gYWRtaW5cbiAqIHZpZXcgY29tcG9uZW50cy4gUGF5bG9hZCBzZXJpYWxpemVzIHZpZXcgYHNlcnZlclByb3BzYCBpbnRvIHRoZSBhZG1pblxuICogY2xpZW50IGNvbmZpZywgd2hpY2ggZW5kcyB1cCBpbiB0aGUgUlNDIHBheWxvYWQgb2YgdGhlIEhUTUwgcmVzcG9uc2UsIHNvXG4gKiBhbnl0aGluZyBpbiBgc2VydmVyUHJvcHNgIGlzIHZpc2libGUgdG8gYW55b25lIHdobyBjYW4gbG9hZCB0aGUgbG9naW4gcGFnZS5cbiAqXG4gKiBgY2xpZW50SWRgIGlzIHByZXNlcnZlZCDigJQgaXQgaXMgcHVibGljIGJ5IGRlc2lnbiBhbmQgbmVlZGVkIHRvIHJlbmRlciB0aGVcbiAqIFwiU2lnbiBpbiB3aXRoIDxwcm92aWRlcj5cIiBidXR0b24uIEFkbWluIHZpZXdzIG9ubHkgZXZlciByZWFkXG4gKiBgYmV0dGVyQXV0aE9wdGlvbnMucGx1Z2luc1sqXS5pZGAgKHRvIGNoZWNrIHdoZXRoZXIgYSBwbHVnaW4gaXMgZW5hYmxlZClcbiAqIGFuZCB0aGUgdHdvLWZhY3RvciBwbHVnaW4ncyBgb3B0aW9ucy50b3RwT3B0aW9ucy5kaWdpdHNgLCBuZWl0aGVyIG9mIHdoaWNoXG4gKiB0aGlzIHN0cmlwcy5cbiAqL1xuZXhwb3J0IGZ1bmN0aW9uIHN0cmlwU2VjcmV0c0Zyb21QbHVnaW5PcHRpb25zKFxuICBwbHVnaW5PcHRpb25zOiBQYXlsb2FkQXV0aE9wdGlvbnNcbik6IFBheWxvYWRBdXRoT3B0aW9ucyB7XG4gIGNvbnN0IGNsb25lOiBQYXlsb2FkQXV0aE9wdGlvbnMgPSB7IC4uLnBsdWdpbk9wdGlvbnMgfTtcbiAgaWYgKCFjbG9uZS5iZXR0ZXJBdXRoT3B0aW9ucykgcmV0dXJuIGNsb25lO1xuXG4gIGNvbnN0IGJhID0geyAuLi5jbG9uZS5iZXR0ZXJBdXRoT3B0aW9ucyB9O1xuICBkZWxldGUgKGJhIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+KS5zZWNyZXQ7XG5cbiAgaWYgKGJhLnNvY2lhbFByb3ZpZGVycykge1xuICAgIGJhLnNvY2lhbFByb3ZpZGVycyA9IE9iamVjdC5mcm9tRW50cmllcyhcbiAgICAgIE9iamVjdC5lbnRyaWVzKGJhLnNvY2lhbFByb3ZpZGVycykubWFwKChbcHJvdmlkZXIsIGNmZ10pID0+IHtcbiAgICAgICAgaWYgKCFjZmcgfHwgdHlwZW9mIGNmZyAhPT0gXCJvYmplY3RcIikgcmV0dXJuIFtwcm92aWRlciwgY2ZnXTtcbiAgICAgICAgY29uc3QgeyBjbGllbnRTZWNyZXQ6IF9jcywgLi4ucmVzdCB9ID0gY2ZnIGFzIFJlY29yZDxzdHJpbmcsIHVua25vd24+O1xuICAgICAgICByZXR1cm4gW3Byb3ZpZGVyLCByZXN0XTtcbiAgICAgIH0pXG4gICAgKSBhcyB0eXBlb2YgYmEuc29jaWFsUHJvdmlkZXJzO1xuICB9XG5cbiAgaWYgKEFycmF5LmlzQXJyYXkoYmEucGx1Z2lucykpIHtcbiAgICBiYS5wbHVnaW5zID0gYmEucGx1Z2lucy5tYXAoKHBsdWdpbikgPT4ge1xuICAgICAgaWYgKCFwbHVnaW4gfHwgdHlwZW9mIHBsdWdpbiAhPT0gXCJvYmplY3RcIikgcmV0dXJuIHBsdWdpbjtcbiAgICAgIGNvbnN0IHBsdWdpbkNsb25lOiBSZWNvcmQ8c3RyaW5nLCB1bmtub3duPiA9IHsgLi4ucGx1Z2luIH07XG4gICAgICBmb3IgKGNvbnN0IFtrZXksIHZhbF0gb2YgT2JqZWN0LmVudHJpZXMocGx1Z2luQ2xvbmUpKSB7XG4gICAgICAgIC8vIGBpZGAgaXMgcmVxdWlyZWQgZm9yIGBjaGVja1BsdWdpbkV4aXN0c2AgYW5kIG11c3Qgc3Vydml2ZSBhcy1pcztcbiAgICAgICAgLy8gZXZlcnl0aGluZyBlbHNlIGlzIHNjYW5uZWQgcmVjdXJzaXZlbHkgZm9yIHNlY3JldC1zaGFwZWQga2V5cy5cbiAgICAgICAgaWYgKGtleSA9PT0gXCJpZFwiKSBjb250aW51ZTtcbiAgICAgICAgcGx1Z2luQ2xvbmVba2V5XSA9IHN0cmlwU2VjcmV0S2V5c0RlZXAodmFsKTtcbiAgICAgIH1cbiAgICAgIHJldHVybiBwbHVnaW5DbG9uZTtcbiAgICB9KSBhcyB0eXBlb2YgYmEucGx1Z2lucztcbiAgfVxuXG4gIGNsb25lLmJldHRlckF1dGhPcHRpb25zID0gYmE7XG4gIHJldHVybiBjbG9uZTtcbn1cbiJdLCJuYW1lcyI6WyJTRUNSRVRfS0VZX1BBVFRFUk4iLCJNQVhfU0NBTl9ERVBUSCIsImlzUGxhaW5PYmplY3QiLCJ2YWx1ZSIsInByb3RvIiwiT2JqZWN0IiwiZ2V0UHJvdG90eXBlT2YiLCJwcm90b3R5cGUiLCJzdHJpcFNlY3JldEtleXNEZWVwIiwiZGVwdGgiLCJBcnJheSIsImlzQXJyYXkiLCJtYXAiLCJpdGVtIiwicmVzdWx0Iiwia2V5IiwidmFsIiwiZW50cmllcyIsInRlc3QiLCJzdHJpcFNlY3JldHNGcm9tUGx1Z2luT3B0aW9ucyIsInBsdWdpbk9wdGlvbnMiLCJjbG9uZSIsImJldHRlckF1dGhPcHRpb25zIiwiYmEiLCJzZWNyZXQiLCJzb2NpYWxQcm92aWRlcnMiLCJmcm9tRW50cmllcyIsInByb3ZpZGVyIiwiY2ZnIiwiY2xpZW50U2VjcmV0IiwiX2NzIiwicmVzdCIsInBsdWdpbnMiLCJwbHVnaW4iLCJwbHVnaW5DbG9uZSJdLCJtYXBwaW5ncyI6IkFBRUE7Ozs7O0NBS0MsR0FDRCxNQUFNQSxxQkFBcUI7QUFFM0I7bUVBQ21FLEdBQ25FLE1BQU1DLGlCQUFpQjtBQUV2QixTQUFTQyxjQUFjQyxLQUFjO0lBQ25DLElBQUksT0FBT0EsVUFBVSxZQUFZQSxVQUFVLE1BQU0sT0FBTztJQUN4RCxNQUFNQyxRQUFRQyxPQUFPQyxjQUFjLENBQUNIO0lBQ3BDLE9BQU9DLFVBQVVDLE9BQU9FLFNBQVMsSUFBSUgsVUFBVTtBQUNqRDtBQUVBOzs7Ozs7Q0FNQyxHQUNELFNBQVNJLG9CQUF1QkwsS0FBUSxFQUFFTSxRQUFRLENBQUM7SUFDakQsSUFBSUEsU0FBU1IsZ0JBQWdCLE9BQU9FO0lBRXBDLElBQUlPLE1BQU1DLE9BQU8sQ0FBQ1IsUUFBUTtRQUN4QixPQUFPQSxNQUFNUyxHQUFHLENBQUMsQ0FBQ0MsT0FBU0wsb0JBQW9CSyxNQUFNSixRQUFRO0lBQy9EO0lBRUEsSUFBSSxDQUFDUCxjQUFjQyxRQUFRLE9BQU9BO0lBRWxDLE1BQU1XLFNBQWtDLENBQUM7SUFDekMsS0FBSyxNQUFNLENBQUNDLEtBQUtDLElBQUksSUFBSVgsT0FBT1ksT0FBTyxDQUFDZCxPQUFRO1FBQzlDVyxNQUFNLENBQUNDLElBQUksR0FBR2YsbUJBQW1Ca0IsSUFBSSxDQUFDSCxPQUNsQyxPQUNBUCxvQkFBb0JRLEtBQUtQLFFBQVE7SUFDdkM7SUFDQSxPQUFPSztBQUNUO0FBRUE7Ozs7Ozs7Ozs7Ozs7Ozs7OztDQWtCQyxHQUNELE9BQU8sU0FBU0ssOEJBQ2RDLGFBQWlDO0lBRWpDLE1BQU1DLFFBQTRCO1FBQUUsR0FBR0QsYUFBYTtJQUFDO0lBQ3JELElBQUksQ0FBQ0MsTUFBTUMsaUJBQWlCLEVBQUUsT0FBT0Q7SUFFckMsTUFBTUUsS0FBSztRQUFFLEdBQUdGLE1BQU1DLGlCQUFpQjtJQUFDO0lBQ3hDLE9BQU8sQUFBQ0MsR0FBK0JDLE1BQU07SUFFN0MsSUFBSUQsR0FBR0UsZUFBZSxFQUFFO1FBQ3RCRixHQUFHRSxlQUFlLEdBQUdwQixPQUFPcUIsV0FBVyxDQUNyQ3JCLE9BQU9ZLE9BQU8sQ0FBQ00sR0FBR0UsZUFBZSxFQUFFYixHQUFHLENBQUMsQ0FBQyxDQUFDZSxVQUFVQyxJQUFJO1lBQ3JELElBQUksQ0FBQ0EsT0FBTyxPQUFPQSxRQUFRLFVBQVUsT0FBTztnQkFBQ0Q7Z0JBQVVDO2FBQUk7WUFDM0QsTUFBTSxFQUFFQyxjQUFjQyxHQUFHLEVBQUUsR0FBR0MsTUFBTSxHQUFHSDtZQUN2QyxPQUFPO2dCQUFDRDtnQkFBVUk7YUFBSztRQUN6QjtJQUVKO0lBRUEsSUFBSXJCLE1BQU1DLE9BQU8sQ0FBQ1ksR0FBR1MsT0FBTyxHQUFHO1FBQzdCVCxHQUFHUyxPQUFPLEdBQUdULEdBQUdTLE9BQU8sQ0FBQ3BCLEdBQUcsQ0FBQyxDQUFDcUI7WUFDM0IsSUFBSSxDQUFDQSxVQUFVLE9BQU9BLFdBQVcsVUFBVSxPQUFPQTtZQUNsRCxNQUFNQyxjQUF1QztnQkFBRSxHQUFHRCxNQUFNO1lBQUM7WUFDekQsS0FBSyxNQUFNLENBQUNsQixLQUFLQyxJQUFJLElBQUlYLE9BQU9ZLE9BQU8sQ0FBQ2lCLGFBQWM7Z0JBQ3BELG1FQUFtRTtnQkFDbkUsaUVBQWlFO2dCQUNqRSxJQUFJbkIsUUFBUSxNQUFNO2dCQUNsQm1CLFdBQVcsQ0FBQ25CLElBQUksR0FBR1Asb0JBQW9CUTtZQUN6QztZQUNBLE9BQU9rQjtRQUNUO0lBQ0Y7SUFFQWIsTUFBTUMsaUJBQWlCLEdBQUdDO0lBQzFCLE9BQU9GO0FBQ1QifQ==

@@ -1,0 +1,1 @@
+{"version":3,"file":"oauth-access-tokens.d.ts","sourceRoot":"","sources":["../../../../../src/better-auth/plugin/lib/build-collections/oauth-access-tokens.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,gBAAgB,EAAE,MAAM,SAAS,CAAC;AAEhD,OAAO,KAAK,EACV,oBAAoB,EAGrB,MAAM,4BAA4B,CAAC;AAUpC,wBAAgB,gCAAgC,CAAC,EAC/C,mBAAmB,EACnB,aAAa,EACb,eAAe,EAChB,EAAE,oBAAoB,GAAG,gBAAgB,CAyHzC"}

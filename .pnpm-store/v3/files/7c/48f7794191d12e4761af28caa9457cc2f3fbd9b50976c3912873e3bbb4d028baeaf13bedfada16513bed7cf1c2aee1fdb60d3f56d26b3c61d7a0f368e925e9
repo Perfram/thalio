@@ -1,0 +1,122 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs, Fragment as _Fragment } from "react/jsx-runtime";
+import { passkeyClient } from "@better-auth/passkey/client";
+import { Button, Modal, toast, useModal } from "@payloadcms/ui";
+import { createAuthClient } from "better-auth/react";
+import { XIcon } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { z } from "zod";
+import { useAppForm } from "../../../../../shared/form";
+import { Form, FormInputWrap } from "../../../../../shared/form/ui";
+const baseClass = "passkeys-modal";
+export function PassKeyAddButton({ onAdd, baseURL, basePath }) {
+    const { openModal, closeModal } = useModal();
+    const authClient = useMemo(()=>createAuthClient({
+            baseURL,
+            basePath,
+            plugins: [
+                passkeyClient()
+            ]
+        }), []);
+    const AddPasskeyForm = ()=>{
+        const [isLoading, setIsLoading] = useState(false);
+        const nameSchema = z.object({
+            name: z.string().min(1, "Name is required")
+        });
+        const form = useAppForm({
+            defaultValues: {
+                name: ""
+            },
+            onSubmit: async ({ value })=>{
+                setIsLoading(true);
+                const res = await authClient.passkey.addPasskey({
+                    name: value.name
+                });
+                setIsLoading(false);
+                if (res?.error) {
+                    toast.error(res.error.message);
+                    return;
+                }
+                toast.success("Passkey added successfully");
+                closeModal("passkeys-modal");
+                if (typeof onAdd === "function") onAdd();
+            },
+            validators: {
+                onSubmit: nameSchema
+            }
+        });
+        return /*#__PURE__*/ _jsxs(Form, {
+            onSubmit: (e)=>{
+                e.preventDefault();
+                void form.handleSubmit();
+            },
+            className: "passkeys-add-form",
+            children: [
+                /*#__PURE__*/ _jsx(FormInputWrap, {
+                    className: "passkeys-add-form__inputWrap",
+                    children: /*#__PURE__*/ _jsx(form.AppField, {
+                        name: "name",
+                        children: (field)=>/*#__PURE__*/ _jsx(field.TextField, {
+                                type: "text",
+                                className: "text name",
+                                label: "Passkey Name",
+                                required: true
+                            })
+                    })
+                }),
+                /*#__PURE__*/ _jsx(form.AppForm, {
+                    children: /*#__PURE__*/ _jsx(form.Submit, {
+                        label: "Create Passkey",
+                        loadingLabel: "Creating"
+                    })
+                })
+            ]
+        });
+    };
+    return /*#__PURE__*/ _jsxs(_Fragment, {
+        children: [
+            /*#__PURE__*/ _jsx(Button, {
+                onClick: ()=>openModal("passkeys-modal"),
+                size: "medium",
+                buttonStyle: "pill",
+                children: "Add Passkey"
+            }),
+            /*#__PURE__*/ _jsx(Modal, {
+                slug: "passkeys-modal",
+                className: baseClass,
+                closeOnBlur: true,
+                children: /*#__PURE__*/ _jsxs("div", {
+                    className: `${baseClass}__wrapper`,
+                    children: [
+                        /*#__PURE__*/ _jsx(Button, {
+                            onClick: ()=>closeModal("passkeys-modal"),
+                            buttonStyle: "icon-label",
+                            size: "small",
+                            className: `${baseClass}__close-button`,
+                            children: /*#__PURE__*/ _jsx(XIcon, {
+                                size: 24
+                            })
+                        }),
+                        /*#__PURE__*/ _jsxs("div", {
+                            className: `${baseClass}__content`,
+                            style: {
+                                maxWidth: "30rem"
+                            },
+                            children: [
+                                /*#__PURE__*/ _jsx("h2", {
+                                    children: "Create New Passkey"
+                                }),
+                                /*#__PURE__*/ _jsx("p", {
+                                    children: "Securely access your account without a password by creating a new passkey."
+                                }),
+                                /*#__PURE__*/ _jsx(AddPasskeyForm, {})
+                            ]
+                        })
+                    ]
+                })
+            })
+        ]
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC9jb21wb25lbnRzL3Bhc3NrZXlzL2FkZC1idXR0b24udHN4Il0sInNvdXJjZXNDb250ZW50IjpbIlwidXNlIGNsaWVudFwiO1xuXG5pbXBvcnQgeyBwYXNza2V5Q2xpZW50IH0gZnJvbSBcIkBiZXR0ZXItYXV0aC9wYXNza2V5L2NsaWVudFwiO1xuaW1wb3J0IHsgQnV0dG9uLCBNb2RhbCwgdG9hc3QsIHVzZU1vZGFsIH0gZnJvbSBcIkBwYXlsb2FkY21zL3VpXCI7XG5pbXBvcnQgeyBjcmVhdGVBdXRoQ2xpZW50IH0gZnJvbSBcImJldHRlci1hdXRoL3JlYWN0XCI7XG5pbXBvcnQgeyBYSWNvbiB9IGZyb20gXCJsdWNpZGUtcmVhY3RcIjtcbmltcG9ydCBSZWFjdCwgeyB1c2VNZW1vLCB1c2VTdGF0ZSB9IGZyb20gXCJyZWFjdFwiO1xuaW1wb3J0IHsgeiB9IGZyb20gXCJ6b2RcIjtcbmltcG9ydCB7IHVzZUFwcEZvcm0gfSBmcm9tIFwiQC9zaGFyZWQvZm9ybVwiO1xuaW1wb3J0IHsgRm9ybSwgRm9ybUlucHV0V3JhcCB9IGZyb20gXCJAL3NoYXJlZC9mb3JtL3VpXCI7XG5cbmNvbnN0IGJhc2VDbGFzcyA9IFwicGFzc2tleXMtbW9kYWxcIjtcblxuaW50ZXJmYWNlIFBhc3NLZXlBZGRCdXR0b25Qcm9wcyB7XG4gIG9uQWRkPzogKCkgPT4gdm9pZDtcbiAgYmFzZVVSTD86IHN0cmluZztcbiAgYmFzZVBhdGg/OiBzdHJpbmc7XG59XG5cbmV4cG9ydCBmdW5jdGlvbiBQYXNzS2V5QWRkQnV0dG9uKHtcbiAgb25BZGQsXG4gIGJhc2VVUkwsXG4gIGJhc2VQYXRoXG59OiBQYXNzS2V5QWRkQnV0dG9uUHJvcHMpIHtcbiAgY29uc3QgeyBvcGVuTW9kYWwsIGNsb3NlTW9kYWwgfSA9IHVzZU1vZGFsKCk7XG4gIGNvbnN0IGF1dGhDbGllbnQgPSB1c2VNZW1vKFxuICAgICgpID0+IGNyZWF0ZUF1dGhDbGllbnQoeyBiYXNlVVJMLCBiYXNlUGF0aCwgcGx1Z2luczogW3Bhc3NrZXlDbGllbnQoKV0gfSksXG4gICAgW11cbiAgKTtcblxuICBjb25zdCBBZGRQYXNza2V5Rm9ybTogUmVhY3QuRkMgPSAoKSA9PiB7XG4gICAgY29uc3QgW2lzTG9hZGluZywgc2V0SXNMb2FkaW5nXSA9IHVzZVN0YXRlKGZhbHNlKTtcbiAgICBjb25zdCBuYW1lU2NoZW1hID0gei5vYmplY3Qoe1xuICAgICAgbmFtZTogei5zdHJpbmcoKS5taW4oMSwgXCJOYW1lIGlzIHJlcXVpcmVkXCIpXG4gICAgfSk7XG5cbiAgICBjb25zdCBmb3JtID0gdXNlQXBwRm9ybSh7XG4gICAgICBkZWZhdWx0VmFsdWVzOiB7IG5hbWU6IFwiXCIgfSxcbiAgICAgIG9uU3VibWl0OiBhc3luYyAoeyB2YWx1ZSB9KSA9PiB7XG4gICAgICAgIHNldElzTG9hZGluZyh0cnVlKTtcbiAgICAgICAgY29uc3QgcmVzID0gYXdhaXQgYXV0aENsaWVudC5wYXNza2V5LmFkZFBhc3NrZXkoeyBuYW1lOiB2YWx1ZS5uYW1lIH0pO1xuICAgICAgICBzZXRJc0xvYWRpbmcoZmFsc2UpO1xuICAgICAgICBpZiAocmVzPy5lcnJvcikge1xuICAgICAgICAgIHRvYXN0LmVycm9yKHJlcy5lcnJvci5tZXNzYWdlKTtcbiAgICAgICAgICByZXR1cm47XG4gICAgICAgIH1cbiAgICAgICAgdG9hc3Quc3VjY2VzcyhcIlBhc3NrZXkgYWRkZWQgc3VjY2Vzc2Z1bGx5XCIpO1xuICAgICAgICBjbG9zZU1vZGFsKFwicGFzc2tleXMtbW9kYWxcIik7XG4gICAgICAgIGlmICh0eXBlb2Ygb25BZGQgPT09IFwiZnVuY3Rpb25cIikgb25BZGQoKTtcbiAgICAgIH0sXG4gICAgICB2YWxpZGF0b3JzOiB7XG4gICAgICAgIG9uU3VibWl0OiBuYW1lU2NoZW1hXG4gICAgICB9XG4gICAgfSk7XG5cbiAgICByZXR1cm4gKFxuICAgICAgPEZvcm1cbiAgICAgICAgb25TdWJtaXQ9eyhlKSA9PiB7XG4gICAgICAgICAgZS5wcmV2ZW50RGVmYXVsdCgpO1xuICAgICAgICAgIHZvaWQgZm9ybS5oYW5kbGVTdWJtaXQoKTtcbiAgICAgICAgfX1cbiAgICAgICAgY2xhc3NOYW1lPVwicGFzc2tleXMtYWRkLWZvcm1cIlxuICAgICAgPlxuICAgICAgICA8Rm9ybUlucHV0V3JhcCBjbGFzc05hbWU9XCJwYXNza2V5cy1hZGQtZm9ybV9faW5wdXRXcmFwXCI+XG4gICAgICAgICAgPGZvcm0uQXBwRmllbGQgbmFtZT1cIm5hbWVcIj5cbiAgICAgICAgICAgIHsoZmllbGQ6IGFueSkgPT4gKFxuICAgICAgICAgICAgICA8ZmllbGQuVGV4dEZpZWxkXG4gICAgICAgICAgICAgICAgdHlwZT1cInRleHRcIlxuICAgICAgICAgICAgICAgIGNsYXNzTmFtZT1cInRleHQgbmFtZVwiXG4gICAgICAgICAgICAgICAgbGFiZWw9XCJQYXNza2V5IE5hbWVcIlxuICAgICAgICAgICAgICAgIHJlcXVpcmVkXG4gICAgICAgICAgICAgIC8+XG4gICAgICAgICAgICApfVxuICAgICAgICAgIDwvZm9ybS5BcHBGaWVsZD5cbiAgICAgICAgPC9Gb3JtSW5wdXRXcmFwPlxuICAgICAgICA8Zm9ybS5BcHBGb3JtPlxuICAgICAgICAgIDxmb3JtLlN1Ym1pdCBsYWJlbD1cIkNyZWF0ZSBQYXNza2V5XCIgbG9hZGluZ0xhYmVsPVwiQ3JlYXRpbmdcIiAvPlxuICAgICAgICA8L2Zvcm0uQXBwRm9ybT5cbiAgICAgIDwvRm9ybT5cbiAgICApO1xuICB9O1xuXG4gIHJldHVybiAoXG4gICAgPD5cbiAgICAgIDxCdXR0b25cbiAgICAgICAgb25DbGljaz17KCkgPT4gb3Blbk1vZGFsKFwicGFzc2tleXMtbW9kYWxcIil9XG4gICAgICAgIHNpemU9XCJtZWRpdW1cIlxuICAgICAgICBidXR0b25TdHlsZT1cInBpbGxcIlxuICAgICAgPlxuICAgICAgICBBZGQgUGFzc2tleVxuICAgICAgPC9CdXR0b24+XG4gICAgICA8TW9kYWwgc2x1Zz1cInBhc3NrZXlzLW1vZGFsXCIgY2xhc3NOYW1lPXtiYXNlQ2xhc3N9IGNsb3NlT25CbHVyPlxuICAgICAgICA8ZGl2IGNsYXNzTmFtZT17YCR7YmFzZUNsYXNzfV9fd3JhcHBlcmB9PlxuICAgICAgICAgIDxCdXR0b25cbiAgICAgICAgICAgIG9uQ2xpY2s9eygpID0+IGNsb3NlTW9kYWwoXCJwYXNza2V5cy1tb2RhbFwiKX1cbiAgICAgICAgICAgIGJ1dHRvblN0eWxlPVwiaWNvbi1sYWJlbFwiXG4gICAgICAgICAgICBzaXplPVwic21hbGxcIlxuICAgICAgICAgICAgY2xhc3NOYW1lPXtgJHtiYXNlQ2xhc3N9X19jbG9zZS1idXR0b25gfVxuICAgICAgICAgID5cbiAgICAgICAgICAgIDxYSWNvbiBzaXplPXsyNH0gLz5cbiAgICAgICAgICA8L0J1dHRvbj5cbiAgICAgICAgICA8ZGl2XG4gICAgICAgICAgICBjbGFzc05hbWU9e2Ake2Jhc2VDbGFzc31fX2NvbnRlbnRgfVxuICAgICAgICAgICAgc3R5bGU9e3sgbWF4V2lkdGg6IFwiMzByZW1cIiB9fVxuICAgICAgICAgID5cbiAgICAgICAgICAgIDxoMj5DcmVhdGUgTmV3IFBhc3NrZXk8L2gyPlxuICAgICAgICAgICAgPHA+XG4gICAgICAgICAgICAgIFNlY3VyZWx5IGFjY2VzcyB5b3VyIGFjY291bnQgd2l0aG91dCBhIHBhc3N3b3JkIGJ5IGNyZWF0aW5nIGEgbmV3XG4gICAgICAgICAgICAgIHBhc3NrZXkuXG4gICAgICAgICAgICA8L3A+XG4gICAgICAgICAgICA8QWRkUGFzc2tleUZvcm0gLz5cbiAgICAgICAgICA8L2Rpdj5cbiAgICAgICAgPC9kaXY+XG4gICAgICA8L01vZGFsPlxuICAgIDwvPlxuICApO1xufVxuIl0sIm5hbWVzIjpbInBhc3NrZXlDbGllbnQiLCJCdXR0b24iLCJNb2RhbCIsInRvYXN0IiwidXNlTW9kYWwiLCJjcmVhdGVBdXRoQ2xpZW50IiwiWEljb24iLCJSZWFjdCIsInVzZU1lbW8iLCJ1c2VTdGF0ZSIsInoiLCJ1c2VBcHBGb3JtIiwiRm9ybSIsIkZvcm1JbnB1dFdyYXAiLCJiYXNlQ2xhc3MiLCJQYXNzS2V5QWRkQnV0dG9uIiwib25BZGQiLCJiYXNlVVJMIiwiYmFzZVBhdGgiLCJvcGVuTW9kYWwiLCJjbG9zZU1vZGFsIiwiYXV0aENsaWVudCIsInBsdWdpbnMiLCJBZGRQYXNza2V5Rm9ybSIsImlzTG9hZGluZyIsInNldElzTG9hZGluZyIsIm5hbWVTY2hlbWEiLCJvYmplY3QiLCJuYW1lIiwic3RyaW5nIiwibWluIiwiZm9ybSIsImRlZmF1bHRWYWx1ZXMiLCJvblN1Ym1pdCIsInZhbHVlIiwicmVzIiwicGFzc2tleSIsImFkZFBhc3NrZXkiLCJlcnJvciIsIm1lc3NhZ2UiLCJzdWNjZXNzIiwidmFsaWRhdG9ycyIsImUiLCJwcmV2ZW50RGVmYXVsdCIsImhhbmRsZVN1Ym1pdCIsImNsYXNzTmFtZSIsIkFwcEZpZWxkIiwiZmllbGQiLCJUZXh0RmllbGQiLCJ0eXBlIiwibGFiZWwiLCJyZXF1aXJlZCIsIkFwcEZvcm0iLCJTdWJtaXQiLCJsb2FkaW5nTGFiZWwiLCJvbkNsaWNrIiwic2l6ZSIsImJ1dHRvblN0eWxlIiwic2x1ZyIsImNsb3NlT25CbHVyIiwiZGl2Iiwic3R5bGUiLCJtYXhXaWR0aCIsImgyIiwicCJdLCJtYXBwaW5ncyI6IkFBQUE7O0FBRUEsU0FBU0EsYUFBYSxRQUFRLDhCQUE4QjtBQUM1RCxTQUFTQyxNQUFNLEVBQUVDLEtBQUssRUFBRUMsS0FBSyxFQUFFQyxRQUFRLFFBQVEsaUJBQWlCO0FBQ2hFLFNBQVNDLGdCQUFnQixRQUFRLG9CQUFvQjtBQUNyRCxTQUFTQyxLQUFLLFFBQVEsZUFBZTtBQUNyQyxPQUFPQyxTQUFTQyxPQUFPLEVBQUVDLFFBQVEsUUFBUSxRQUFRO0FBQ2pELFNBQVNDLENBQUMsUUFBUSxNQUFNO0FBQ3hCLFNBQVNDLFVBQVUsUUFBUSw2QkFBZ0I7QUFDM0MsU0FBU0MsSUFBSSxFQUFFQyxhQUFhLFFBQVEsZ0NBQW1CO0FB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

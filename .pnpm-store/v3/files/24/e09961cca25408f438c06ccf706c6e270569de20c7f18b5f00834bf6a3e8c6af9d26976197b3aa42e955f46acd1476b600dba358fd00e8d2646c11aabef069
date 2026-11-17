@@ -1,0 +1,5 @@
+import { PayloadAuthOptions } from "../types";
+export declare function setLoginMethods({ pluginOptions }: {
+    pluginOptions: PayloadAuthOptions;
+}): PayloadAuthOptions;
+//# sourceMappingURL=set-login-methods.d.ts.map

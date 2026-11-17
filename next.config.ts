@@ -14,7 +14,27 @@ const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
 
+/** Hosts Next/Image may optimize. Set when media is served from a public R2 or S3 URL. */
+function storageRemotePatterns(): NonNullable<NextConfig['images']>['remotePatterns'] {
+  const urls = [process.env.R2_PUBLIC_URL, process.env.S3_PUBLIC_URL]
+  const patterns: NonNullable<NextConfig['images']>['remotePatterns'] = []
+
+  for (const value of urls) {
+    if (!value) continue
+    const url = new URL(value)
+    patterns.push({
+      hostname: url.hostname,
+      protocol: url.protocol.replace(':', '') as 'http' | 'https',
+    })
+  }
+
+  return patterns
+}
+
 const nextConfig: NextConfig = {
+  experimental: {
+    agentUpgrade: 'security',
+  },
   // Temporarily required on Windows until Next.js fixes Turbopack Sass resolution.
   // See: https://github.com/vercel/next.js/issues/86431
   sassOptions: {
@@ -39,6 +59,7 @@ const nextConfig: NextConfig = {
           protocol: url.protocol.replace(':', '') as 'http' | 'https',
         }
       }),
+      ...(storageRemotePatterns() ?? []),
     ],
   },
   webpack: (webpackConfig) => {

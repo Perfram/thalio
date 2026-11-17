@@ -1,0 +1,9 @@
+interface TwoFactorVerifyFormProps {
+    redirect: string;
+    twoFactorDigits?: number;
+    baseURL?: string;
+    basePath?: string;
+}
+export declare function TwoFactorVerifyForm({ redirect, twoFactorDigits, baseURL, basePath }: TwoFactorVerifyFormProps): import("react").JSX.Element;
+export {};
+//# sourceMappingURL=client.d.ts.map

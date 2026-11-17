@@ -1,0 +1,4 @@
+import type { BuildCollectionProps } from "../../../plugin/types";
+import type { CollectionConfig } from "payload";
+export declare function buildOrganizationRolesCollection({ incomingCollections, pluginOptions, resolvedSchemas }: BuildCollectionProps): CollectionConfig;
+//# sourceMappingURL=organization-roles.d.ts.map

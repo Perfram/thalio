@@ -1,0 +1,17 @@
+// Main wrapper function
+export async function tryCatch(promise) {
+    try {
+        const data = await promise;
+        return {
+            data,
+            error: null
+        };
+    } catch (error) {
+        return {
+            data: null,
+            error: error
+        };
+    }
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uL3NyYy9zaGFyZWQvdXRpbHMvdHJ5LWNhdGNoLnRzIl0sInNvdXJjZXNDb250ZW50IjpbInR5cGUgU3VjY2VzczxUPiA9IHtcbiAgZGF0YTogVDtcbiAgZXJyb3I6IG51bGw7XG59O1xuXG50eXBlIEZhaWx1cmU8RT4gPSB7XG4gIGRhdGE6IG51bGw7XG4gIGVycm9yOiBFO1xufTtcblxudHlwZSBSZXN1bHQ8VCwgRSA9IEVycm9yPiA9IFN1Y2Nlc3M8VD4gfCBGYWlsdXJlPEU+O1xuXG4vLyBNYWluIHdyYXBwZXIgZnVuY3Rpb25cbmV4cG9ydCBhc3luYyBmdW5jdGlvbiB0cnlDYXRjaDxULCBFID0gRXJyb3I+KFxuICBwcm9taXNlOiBQcm9taXNlPFQ+XG4pOiBQcm9taXNlPFJlc3VsdDxULCBFPj4ge1xuICB0cnkge1xuICAgIGNvbnN0IGRhdGEgPSBhd2FpdCBwcm9taXNlO1xuICAgIHJldHVybiB7IGRhdGEsIGVycm9yOiBudWxsIH07XG4gIH0gY2F0Y2ggKGVycm9yKSB7XG4gICAgcmV0dXJuIHsgZGF0YTogbnVsbCwgZXJyb3I6IGVycm9yIGFzIEUgfTtcbiAgfVxufVxuIl0sIm5hbWVzIjpbInRyeUNhdGNoIiwicHJvbWlzZSIsImRhdGEiLCJlcnJvciJdLCJtYXBwaW5ncyI6IkFBWUEsd0JBQXdCO0FBQ3hCLE9BQU8sZUFBZUEsU0FDcEJDLE9BQW1CO0lBRW5CLElBQUk7UUFDRixNQUFNQyxPQUFPLE1BQU1EO1FBQ25CLE9BQU87WUFBRUM7WUFBTUMsT0FBTztRQUFLO0lBQzdCLEVBQUUsT0FBT0EsT0FBTztRQUNkLE9BQU87WUFBRUQsTUFBTTtZQUFNQyxPQUFPQTtRQUFXO0lBQ3pDO0FBQ0YifQ==

@@ -50,7 +50,8 @@ export const Media: CollectionConfig = {
     },
   ],
   upload: {
-    // Upload to the public/media directory in Next.js making them publicly accessible even outside of Payload
+    // Local disk when R2_BUCKET and S3_BUCKET are unset. payload.config.ts switches this
+    // collection to S3 or R2 once a bucket is configured.
     staticDir: path.resolve(dirname, '../../public/media'),
     adminThumbnail: 'thumbnail',
     focalPoint: true,

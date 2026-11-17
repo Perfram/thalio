@@ -1,0 +1,4 @@
+// Package exports for payload-auth
+export * from "./better-auth";
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uL3NyYy9pbmRleC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyIvLyBQYWNrYWdlIGV4cG9ydHMgZm9yIHBheWxvYWQtYXV0aFxuZXhwb3J0ICogZnJvbSBcIi4vYmV0dGVyLWF1dGhcIjtcbiJdLCJuYW1lcyI6W10sIm1hcHBpbmdzIjoiQUFBQSxtQ0FBbUM7QUFDbkMsY0FBYyxnQkFBZ0IifQ==

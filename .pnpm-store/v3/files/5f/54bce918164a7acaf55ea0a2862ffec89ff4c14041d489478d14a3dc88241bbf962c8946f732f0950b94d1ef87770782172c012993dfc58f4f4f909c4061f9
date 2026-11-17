@@ -1,0 +1,29 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { Button, TextInput, useField, useFormFields } from "@payloadcms/ui";
+function AdminInviteTokenField({ ...props }) {
+    const { path } = props;
+    const { setValue } = useField({
+        path
+    });
+    const token = useFormFields(([fields])=>fields.token);
+    const value = token.value ?? "";
+    return /*#__PURE__*/ _jsxs("div", {
+        children: [
+            /*#__PURE__*/ _jsx(Button, {
+                onClick: ()=>setValue(crypto.randomUUID()),
+                children: "Generate Token"
+            }),
+            /*#__PURE__*/ _jsx(TextInput, {
+                path: path,
+                readOnly: true,
+                label: "Token",
+                placeholder: "Click 'Generate Token' to create a token",
+                value: value
+            })
+        ]
+    });
+}
+export default AdminInviteTokenField;
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC9jb21wb25lbnRzL3Rva2VuLWZpZWxkLnRzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJcInVzZSBjbGllbnRcIjtcblxuaW1wb3J0IHsgQnV0dG9uLCBUZXh0SW5wdXQsIHVzZUZpZWxkLCB1c2VGb3JtRmllbGRzIH0gZnJvbSBcIkBwYXlsb2FkY21zL3VpXCI7XG5pbXBvcnQgeyBUZXh0RmllbGRDbGllbnRQcm9wcyB9IGZyb20gXCJwYXlsb2FkXCI7XG5cbmZ1bmN0aW9uIEFkbWluSW52aXRlVG9rZW5GaWVsZCh7IC4uLnByb3BzIH06IFRleHRGaWVsZENsaWVudFByb3BzKSB7XG4gIGNvbnN0IHsgcGF0aCB9ID0gcHJvcHM7XG4gIGNvbnN0IHsgc2V0VmFsdWUgfSA9IHVzZUZpZWxkKHsgcGF0aCB9KTtcbiAgY29uc3QgdG9rZW4gPSB1c2VGb3JtRmllbGRzKChbZmllbGRzXSkgPT4gZmllbGRzLnRva2VuKTtcbiAgY29uc3QgdmFsdWUgPSAodG9rZW4udmFsdWUgYXMgc3RyaW5nKSA/PyBcIlwiO1xuXG4gIHJldHVybiAoXG4gICAgPGRpdj5cbiAgICAgIDxCdXR0b24gb25DbGljaz17KCkgPT4gc2V0VmFsdWUoY3J5cHRvLnJhbmRvbVVVSUQoKSl9PlxuICAgICAgICBHZW5lcmF0ZSBUb2tlblxuICAgICAgPC9CdXR0b24+XG4gICAgICA8VGV4dElucHV0XG4gICAgICAgIHBhdGg9e3BhdGh9XG4gICAgICAgIHJlYWRPbmx5XG4gICAgICAgIGxhYmVsPVwiVG9rZW5cIlxuICAgICAgICBwbGFjZWhvbGRlcj1cIkNsaWNrICdHZW5lcmF0ZSBUb2tlbicgdG8gY3JlYXRlIGEgdG9rZW5cIlxuICAgICAgICB2YWx1ZT17dmFsdWV9XG4gICAgICAvPlxuICAgIDwvZGl2PlxuICApO1xufVxuXG5leHBvcnQgZGVmYXVsdCBBZG1pbkludml0ZVRva2VuRmllbGQ7XG4iXSwibmFtZXMiOlsiQnV0dG9uIiwiVGV4dElucHV0IiwidXNlRmllbGQiLCJ1c2VGb3JtRmllbGRzIiwiQWRtaW5JbnZpdGVUb2tlbkZpZWxkIiwicHJvcHMiLCJwYXRoIiwic2V0VmFsdWUiLCJ0b2tlbiIsImZpZWxkcyIsInZhbHVlIiwiZGl2Iiwib25DbGljayIsImNyeXB0byIsInJhbmRvbVVVSUQiLCJyZWFkT25seSIsImxhYmVsIiwicGxhY2Vob2xkZXIiXSwibWFwcGluZ3MiOiJBQUFBOztBQUVBLFNBQVNBLE1BQU0sRUFBRUMsU0FBUyxFQUFFQyxRQUFRLEVBQUVDLGFBQWEsUUFBUSxpQkFBaUI7QUFHNUUsU0FBU0Msc0JBQXNCLEVBQUUsR0FBR0MsT0FBNkI7SUFDL0QsTUFBTSxFQUFFQyxJQUFJLEVBQUUsR0FBR0Q7SUFDakIsTUFBTSxFQUFFRSxRQUFRLEVBQUUsR0FBR0wsU0FBUztRQUFFSTtJQUFLO0lBQ3JDLE1BQU1FLFFBQVFMLGNBQWMsQ0FBQyxDQUFDTSxPQUFPLEdBQUtBLE9BQU9ELEtBQUs7SUFDdEQsTUFBTUUsUUFBUSxBQUFDRixNQUFNRSxLQUFLLElBQWU7SUFFekMscUJBQ0UsTUFBQ0M7OzBCQUNDLEtBQUNYO2dCQUFPWSxTQUFTLElBQU1MLFNBQVNNLE9BQU9DLFVBQVU7MEJBQUs7OzBCQUd0RCxLQUFDYjtnQkFDQ0ssTUFBTUE7Z0JBQ05TLFFBQVE7Z0JBQ1JDLE9BQU07Z0JBQ05DLGFBQVk7Z0JBQ1pQLE9BQU9BOzs7O0FBSWY7QUFFQSxlQUFlTixzQkFBc0IifQ==

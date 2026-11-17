@@ -1,0 +1,9 @@
+import type { AdminViewServerProps } from "payload";
+import React from "react";
+import type { PayloadAuthOptions } from "../../../../plugin/types";
+interface ResetPasswordProps extends AdminViewServerProps {
+    pluginOptions: PayloadAuthOptions;
+}
+declare function ResetPassword({ pluginOptions, initPageResult, searchParams }: ResetPasswordProps): React.JSX.Element;
+export default ResetPassword;
+//# sourceMappingURL=index.d.ts.map

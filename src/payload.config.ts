@@ -1,4 +1,6 @@
 import { postgresAdapter } from '@payloadcms/db-postgres'
+import { s3Storage } from '@payloadcms/storage-s3'
+import { betterAuthPlugin } from 'payload-auth/better-auth'
 import sharp from 'sharp'
 import path from 'path'
 import { buildConfig, PayloadRequest } from 'payload'
@@ -19,9 +21,42 @@ import { plugins } from './plugins'
 import { defaultLexical } from '@/fields/defaultLexical'
 import { getServerSideURL } from './utilities/getURL'
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES } from './i18n/locales'
+import { payloadAuthOptions } from './lib/auth/options'
+import { silenceKnownPayloadAuthWarnings } from './lib/auth/payload-auth-workarounds'
+import { env } from './lib/env'
+import { resolveMediaStorage } from './lib/media-storage'
+
+// payload-auth 3.0.0 logs a harmless adapter error on every session lookup.
+silenceKnownPayloadAuthWarnings()
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+// Without a bucket, uploads stay on local disk (public/media). R2 and S3 are exclusive.
+const mediaStorage = resolveMediaStorage(env)
+
+const storagePlugins = mediaStorage
+  ? [
+      s3Storage({
+        collections: {
+          media: mediaFileOptions(mediaStorage.publicUrl),
+        },
+        bucket: mediaStorage.bucket,
+        config: mediaStorage.config,
+      }),
+    ]
+  : []
+
+function mediaFileOptions(publicUrl: string | undefined) {
+  if (!publicUrl) return true
+
+  return {
+    // Serve files from the bucket's public URL instead of through Payload.
+    disablePayloadAccessControl: true as const,
+    generateFileURL: ({ filename: fileName, prefix }: { filename: string; prefix?: string }) =>
+      `${publicUrl}/${prefix ? `${prefix}/${fileName}` : fileName}`,
+  }
+}
 
 export default buildConfig({
   admin: {
@@ -61,7 +96,7 @@ export default buildConfig({
   editor: defaultLexical,
   db: postgresAdapter({
     pool: {
-      connectionString: process.env.DATABASE_URL || '',
+      connectionString: env.DATABASE_URL,
     },
   }),
   collections: [Pages, Posts, CaseStudies, Legal, Media, Categories, Authors, Users],
@@ -72,8 +107,10 @@ export default buildConfig({
     defaultLocale: DEFAULT_LOCALE,
     fallback: false,
   },
-  plugins,
-  secret: process.env.PAYLOAD_SECRET,
+  // betterAuthPlugin first: it owns users, sessions, accounts, and the admin login.
+  plugins: [betterAuthPlugin(payloadAuthOptions), ...plugins, ...storagePlugins],
+  secret: env.PAYLOAD_SECRET,
+  serverURL: getServerSideURL(),
   sharp,
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
@@ -84,7 +121,7 @@ export default buildConfig({
         // Allow logged in users to execute this endpoint (default)
         if (req.user) return true
 
-        const secret = process.env.CRON_SECRET
+        const secret = env.CRON_SECRET
         if (!secret) return false
 
         // If there is no logged in user, then check

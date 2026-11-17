@@ -1,0 +1,4 @@
+import React from "react";
+import "./index.scss";
+export declare function CredentialsForm(): React.JSX.Element | null;
+//# sourceMappingURL=credentials-form.d.ts.map

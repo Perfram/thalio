@@ -16,5 +16,7 @@ export const redirectsConfig = defineRedirectsConfig({
   }),
   api: '/api',
   endpointsPath: '/payload-redirects',
+  // Read here, not from `@/lib/env`. This module is imported by middleware (`src/proxy.ts`),
+  // which cannot load the server-only env module. `env.REDIRECTS_SECRET` is the same value.
   secret: process.env.REDIRECTS_SECRET,
 })

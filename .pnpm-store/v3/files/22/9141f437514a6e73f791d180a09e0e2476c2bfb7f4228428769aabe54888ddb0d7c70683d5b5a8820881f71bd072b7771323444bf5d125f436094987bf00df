@@ -1,0 +1,11 @@
+import React from "react";
+import "./index.scss";
+interface AdminInviteButtonProps {
+    roles: {
+        label: string;
+        value: string;
+    }[];
+}
+export declare function AdminInviteButton({ roles }: AdminInviteButtonProps): React.JSX.Element | null;
+export {};
+//# sourceMappingURL=index.d.ts.map

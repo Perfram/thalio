@@ -1,0 +1,7 @@
+type RSCRedirectProps = {
+    redirectTo: string;
+    searchParams?: Record<string, string | string[]>;
+};
+declare function RSCRedirect({ redirectTo, searchParams }: RSCRedirectProps): void;
+export default RSCRedirect;
+//# sourceMappingURL=rsc-redirect.d.ts.map

@@ -1,0 +1,20 @@
+export function getAllRoleOptions(pluginOptions) {
+    const adminRoles = pluginOptions.users?.adminRoles ?? [
+        "admin"
+    ];
+    const roles = pluginOptions.users?.roles ?? [
+        "user"
+    ];
+    const allRoleOptions = [
+        ...new Set([
+            ...adminRoles,
+            ...roles
+        ])
+    ].map((role)=>({
+            label: role.split(/[-_\s]/).map((word)=>word.charAt(0).toUpperCase() + word.slice(1)).join(" "),
+            value: role
+        }));
+    return allRoleOptions;
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vaGVscGVycy9nZXQtYWxsLXJvbGVzLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB0eXBlIHsgUGF5bG9hZEF1dGhPcHRpb25zIH0gZnJvbSBcIkAvYmV0dGVyLWF1dGgvcGx1Z2luL3R5cGVzXCI7XG5cbmV4cG9ydCBmdW5jdGlvbiBnZXRBbGxSb2xlT3B0aW9ucyhwbHVnaW5PcHRpb25zOiBQYXlsb2FkQXV0aE9wdGlvbnMpIHtcbiAgY29uc3QgYWRtaW5Sb2xlcyA9IHBsdWdpbk9wdGlvbnMudXNlcnM/LmFkbWluUm9sZXMgPz8gW1wiYWRtaW5cIl07XG4gIGNvbnN0IHJvbGVzID0gcGx1Z2luT3B0aW9ucy51c2Vycz8ucm9sZXMgPz8gW1widXNlclwiXTtcbiAgY29uc3QgYWxsUm9sZU9wdGlvbnMgPSBbLi4ubmV3IFNldChbLi4uYWRtaW5Sb2xlcywgLi4ucm9sZXNdKV0ubWFwKFxuICAgIChyb2xlKSA9PiAoe1xuICAgICAgbGFiZWw6IHJvbGVcbiAgICAgICAgLnNwbGl0KC9bLV9cXHNdLylcbiAgICAgICAgLm1hcCgod29yZCkgPT4gd29yZC5jaGFyQXQoMCkudG9VcHBlckNhc2UoKSArIHdvcmQuc2xpY2UoMSkpXG4gICAgICAgIC5qb2luKFwiIFwiKSxcbiAgICAgIHZhbHVlOiByb2xlXG4gICAgfSlcbiAgKTtcbiAgcmV0dXJuIGFsbFJvbGVPcHRpb25zO1xufVxuIl0sIm5hbWVzIjpbImdldEFsbFJvbGVPcHRpb25zIiwicGx1Z2luT3B0aW9ucyIsImFkbWluUm9sZXMiLCJ1c2VycyIsInJvbGVzIiwiYWxsUm9sZU9wdGlvbnMiLCJTZXQiLCJtYXAiLCJyb2xlIiwibGFiZWwiLCJzcGxpdCIsIndvcmQiLCJjaGFyQXQiLCJ0b1VwcGVyQ2FzZSIsInNsaWNlIiwiam9pbiIsInZhbHVlIl0sIm1hcHBpbmdzIjoiQUFFQSxPQUFPLFNBQVNBLGtCQUFrQkMsYUFBaUM7SUFDakUsTUFBTUMsYUFBYUQsY0FBY0UsS0FBSyxFQUFFRCxjQUFjO1FBQUM7S0FBUTtJQUMvRCxNQUFNRSxRQUFRSCxjQUFjRSxLQUFLLEVBQUVDLFNBQVM7UUFBQztLQUFPO0lBQ3BELE1BQU1DLGlCQUFpQjtXQUFJLElBQUlDLElBQUk7ZUFBSUo7ZUFBZUU7U0FBTTtLQUFFLENBQUNHLEdBQUcsQ0FDaEUsQ0FBQ0MsT0FBVSxDQUFBO1lBQ1RDLE9BQU9ELEtBQ0pFLEtBQUssQ0FBQyxVQUNOSCxHQUFHLENBQUMsQ0FBQ0ksT0FBU0EsS0FBS0MsTUFBTSxDQUFDLEdBQUdDLFdBQVcsS0FBS0YsS0FBS0csS0FBSyxDQUFDLElBQ3hEQyxJQUFJLENBQUM7WUFDUkMsT0FBT1I7UUFDVCxDQUFBO0lBRUYsT0FBT0g7QUFDVCJ9

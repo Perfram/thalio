@@ -1,0 +1,5 @@
+import React from "react";
+import "./index.scss";
+import type { PasskeysServerComponentProps } from "./types";
+export declare function Passkeys({ ...props }: PasskeysServerComponentProps): Promise<React.JSX.Element | null>;
+//# sourceMappingURL=index.d.ts.map

@@ -2,6 +2,7 @@ import { PreviewSearchParams } from '@/app/(frontend)/next/preview/route'
 import { PayloadRequest } from 'payload'
 import { buildLocalizedPath, getDocumentPath, type RoutableCollection } from '@/config/site'
 import { isSupportedLocale } from '@/i18n/locales'
+import { env } from '@/lib/env'
 
 type Props = {
   collection: RoutableCollection
@@ -22,7 +23,7 @@ export const generatePreviewPath = ({ collection, slug, req }: Props) => {
 
   const encodedParams = new URLSearchParams({
     path: localizedPath,
-    previewSecret: process.env.PREVIEW_SECRET || '',
+    previewSecret: env.PREVIEW_SECRET || '',
   } satisfies PreviewSearchParams)
 
   const url = `/next/preview?${encodedParams.toString()}`

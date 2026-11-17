@@ -1,0 +1,10 @@
+import type { AdminViewServerProps } from "payload";
+import React from "react";
+import type { PayloadAuthOptions } from "../../../types";
+interface AdminSignupProps extends AdminViewServerProps {
+    adminInvitationsSlug: string;
+    pluginOptions: PayloadAuthOptions;
+}
+declare function AdminSignup({ initPageResult, params, searchParams, pluginOptions, adminInvitationsSlug }: AdminSignupProps): Promise<React.JSX.Element>;
+export default AdminSignup;
+//# sourceMappingURL=index.d.ts.map

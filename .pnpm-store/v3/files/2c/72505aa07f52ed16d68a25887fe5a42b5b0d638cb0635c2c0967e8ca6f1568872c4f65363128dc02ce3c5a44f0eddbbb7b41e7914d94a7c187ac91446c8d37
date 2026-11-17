@@ -1,0 +1,3 @@
+import type { BetterAuthSchemas, PayloadAuthOptions } from "../../../types";
+export declare function configureAdminPlugin(plugin: any, options: PayloadAuthOptions, resolvedSchemas: BetterAuthSchemas): void;
+//# sourceMappingURL=admin-plugin.d.ts.map

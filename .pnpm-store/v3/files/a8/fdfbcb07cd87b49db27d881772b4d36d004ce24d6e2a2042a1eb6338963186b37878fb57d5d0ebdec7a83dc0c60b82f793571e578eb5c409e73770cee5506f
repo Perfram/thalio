@@ -1,0 +1,3 @@
+import type { ServerProps } from "payload";
+export declare function Logo(props: ServerProps): import("react").ReactNode;
+//# sourceMappingURL=logo.d.ts.map

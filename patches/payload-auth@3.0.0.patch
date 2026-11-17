@@ -1,0 +1,46 @@
+diff --git a/dist/better-auth/plugin/lib/build-collections/users/better-auth-strategy.js b/dist/better-auth/plugin/lib/build-collections/users/better-auth-strategy.js
+index 88bb0a64e180edb2ff8f8dfb745592347bf21aa2..eb9a3a3086f0efa6c501e465c7a426e7f50397ce 100644
+--- a/dist/better-auth/plugin/lib/build-collections/users/better-auth-strategy.js
++++ b/dist/better-auth/plugin/lib/build-collections/users/better-auth-strategy.js
+@@ -25,7 +25,7 @@ import { getPayloadAuth } from "../../get-payload-auth";
+                         user: null
+                     };
+                 }
+-                const userId = res.session.userId ?? res.user.id;
++                const userId = res.session?.userId ?? res.user?.id;
+                 if (!userId) {
+                     return {
+                         user: null
+diff --git a/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/admin-before-role-middleware.js b/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/admin-before-role-middleware.js
+index e49a660c909115c872e9ac1489b2766bf79c13a5..a361da96ef91ea8f73d0438c3204d4b6b0f3dcf0 100644
+--- a/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/admin-before-role-middleware.js
++++ b/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/admin-before-role-middleware.js
+@@ -12,7 +12,10 @@ import { createAuthMiddleware, getSessionFromCtx } from "better-auth/api";
+             }
+         }
+         if (typeof originalBefore === "function") {
+-            return originalBefore(ctx);
++            // Do not return the inner hook. better-auth 1.7 sends hook
++            // calls with returnHeaders, so the inner result is
++            // { headers, response } and returning it becomes the HTTP body.
++            await originalBefore(ctx);
+         }
+     });
+ }
+diff --git a/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/require-admin-invite-for-sign-up-middleware.js b/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/require-admin-invite-for-sign-up-middleware.js
+index c1f0e8ab70dac46fcd45c41aae99def15d49191e..38b01caa3050e806d0be873dcf7ac24b908ec2ff 100644
+--- a/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/require-admin-invite-for-sign-up-middleware.js
++++ b/dist/better-auth/plugin/lib/sanitize-better-auth-options/utils/require-admin-invite-for-sign-up-middleware.js
+@@ -38,8 +38,10 @@ const throwUnauthorizedError = ()=>{
+             ]
+         });
+         if (isValidAdminInvitation) {
+-            if (originalBefore) return originalBefore(ctx);
+-            return ctx;
++            // better-auth 1.7 treats a returned context object as the HTTP body.
++            // Returning nothing lets sign-up continue.
++            if (originalBefore) await originalBefore(ctx);
++            return;
+         }
+         throwUnauthorizedError();
+     });

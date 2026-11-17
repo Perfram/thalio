@@ -1,0 +1,994 @@
+import { BetterAuthError } from "better-auth";
+import { getAuthTables } from "better-auth/db";
+import { flattenAllFields } from "payload";
+import { getCollectionByModelKey, getCollectionFieldNameByFieldKeyUntyped, getFieldKeyByCollectionFieldName } from "../../plugin/helpers/get-collection";
+export const createTransform = (options, enableDebugLogs)=>{
+    const schema = getAuthTables(options);
+    // BA's core `getAuthTables` (@better-auth/core/db/get-tables.mjs) hardcodes
+    // the base session.userId and account.userId fields' `references.model` to
+    // the literal BA model key "user" — it does NOT resolve this through
+    // `options.user.modelName` the way this codebase's plugin field renames do
+    // (unlike plugin-declared relationship fields such as member.userId or
+    // session.impersonatedBy, which sanitizeBetterAuthOptions/configureXPlugin
+    // already rewrite to the resolved Payload collection slug before
+    // betterAuth() processes them).
+    //
+    // getForwardRelationFieldNames() below disambiguates forward-join targets
+    // by matching `field.references.model` against the Payload collection slug
+    // (e.g. "users"), not the BA model key ("user"). Left unpatched, session's
+    // literal-"user" userId field never matches "users", so a `join: { user:
+    // true }` request (used throughout BA — internal-adapter's findSession,
+    // organization's listOrganizations, admin's impersonation checks, etc.)
+    // either finds no forward-relationship field at all, or — worse, when the
+    // admin plugin is enabled — incorrectly matches session.impersonatedBy
+    // instead (whose references.model IS correctly rewritten by
+    // configureAdminPlugin), silently populating the wrong field and leaving
+    // session.user as a raw unpopulated foreign-key id.
+    //
+    // Patch it here, once, using the already-resolved user collection slug
+    // (schema.user.modelName is set via sanitizeBetterAuthOptions before this
+    // runs) so both directions resolve to the correct field.
+    const resolvedUserCollectionSlug = schema?.user?.modelName;
+    if (resolvedUserCollectionSlug) {
+        if (schema.session?.fields?.userId?.references) {
+            schema.session.fields.userId.references.model = resolvedUserCollectionSlug;
+        }
+        if (schema.account?.fields?.userId?.references) {
+            schema.account.fields.userId.references.model = resolvedUserCollectionSlug;
+        }
+    }
+    function debugLog(message) {
+        if (enableDebugLogs) {
+            console.log(`[payload-db-adapter]`, ...message);
+        }
+    }
+    /**
+   * Maps a BetterAuth schema model name to its corresponding Payload CMS collection slug.
+   *
+   * This function resolves the appropriate collection slug by:
+   * 1. Looking up the model in the BetterAuth schema to find its configured modelName
+   * 2. Falling back to the original model name if no mapping exists
+   *
+   * Collection slug resolution follows these rules:
+   * - For base collections: The sanitizeBetterAuthOptions function ensures the collection slug
+   *   from plugin options is set as the model name in the schema
+   * - For plugins: The betterAuthPluginSlugs constant is used as the modelName
+   *
+   * @param model - The BetterAuth model name to resolve
+   * @returns The corresponding Payload CMS collection slug
+   *
+   * @example
+   * // If schema['user'].modelName is 'users'
+   * getCollectionSlug('user') // Returns 'users'
+   *
+   * @example
+   * // If model doesn't exist in schema
+   * getCollectionSlug('custom') // Returns 'custom'
+   *
+   * @warning If a collection is overridden using the collectionOverride option
+   * without updating the schema mapping, this function may return incorrect slugs
+   */ function getCollectionSlug(model) {
+        // First try to get the modelName from schema, otherwise fall back to the original model name
+        const collection = schema?.[model]?.modelName || model;
+        debugLog([
+            "getCollectionSlug:",
+            {
+                model,
+                resolvedSlug: collection
+            }
+        ]);
+        return collection;
+    }
+    /**
+   * Resolves a model identifier to its BA schema model key.
+   *
+   * Accepts either a BA model key ("user") or a Payload collection slug ("users"/"members")
+   * and returns the canonical BA model key used to index the schema.
+   *
+   * This enables adapter functions (transformInput, transformOutput, convertWhereClause)
+   * to work correctly regardless of whether callers pass a BA model key or a Payload slug.
+   */ const modelKeyCache = new Map();
+    function resolveModelKey(model) {
+        const cached = modelKeyCache.get(model);
+        if (cached) return cached;
+        // Direct match — already a BA model key
+        if (schema?.[model]) {
+            modelKeyCache.set(model, model);
+            return model;
+        }
+        // Reverse lookup — find the BA model key whose modelName matches this Payload slug
+        for (const [key, value] of Object.entries(schema)){
+            if (value.modelName === model) {
+                modelKeyCache.set(model, key);
+                return key;
+            }
+        }
+        // No match found — return as-is (custom collections not in the BA schema)
+        return model;
+    }
+    /**
+   * Checks if a field in the Payload collection is a relationship or upload field.
+   *
+   * @param payload - The Payload client instance
+   * @param collectionSlug - The slug of the collection
+   * @param fieldName - The name of the field to check
+   * @returns True if the field is a relationship or upload field, false otherwise
+   */ const flattenedFieldsCache = new Map();
+    function isPayloadRelationship(payload, collectionSlug, fieldName) {
+        const collection = payload.collections[collectionSlug];
+        if (!collection) return false;
+        let fields = flattenedFieldsCache.get(collectionSlug);
+        if (!fields) {
+            fields = flattenAllFields({
+                fields: collection.config.fields
+            });
+            flattenedFieldsCache.set(collectionSlug, fields);
+        }
+        const field = fields.find((f)=>f.name === fieldName);
+        return field?.type === "relationship" || field?.type === "upload";
+    }
+    /**
+   * Checks if a field in the Payload collection is a hasMany select field
+   * (e.g. users.role, built from pluginOptions.users.roles/adminRoles).
+   *
+   * This is used to scope BetterAuth's comma-string <-> array role
+   * conversion to only the fields that are actually stored as arrays.
+   * member/invitation store role as plain text (BA's comma-string) and
+   * must not be force-converted into an array.
+   *
+   * @param payload - The Payload client instance
+   * @param collectionSlug - The slug of the collection
+   * @param fieldName - The name of the field to check
+   * @returns True if the field is a hasMany select field, false otherwise
+   */ function isHasManySelectField(payload, collectionSlug, fieldName) {
+        const collection = payload.collections[collectionSlug];
+        if (!collection) return false;
+        let fields = flattenedFieldsCache.get(collectionSlug);
+        if (!fields) {
+            fields = flattenAllFields({
+                fields: collection.config.fields
+            });
+            flattenedFieldsCache.set(collectionSlug, fields);
+        }
+        const field = fields.find((f)=>f.name === fieldName);
+        return field?.type === "select" && field.hasMany === true;
+    }
+    /**
+   * Maps a BetterAuth schema field to its corresponding Payload CMS field name.
+   *
+   * This function resolves the appropriate field name by:
+   * 1. Preserving 'id' or '_id' fields as-is (special case handling)
+   * 2. Looking up the field in the BetterAuth schema to find its configured fieldName
+   * 3. Falling back to the original field name if no mapping exists
+   *
+   * @param model - The BetterAuth model name containing the field
+   * @param field - The original field name to resolve
+   * @returns The corresponding Payload CMS field name
+   *
+   * @example
+   * // If schema['user'].fields['email'].fieldName is 'emailAddress'
+   * getFieldName('user', 'email') // Returns 'emailAddress'
+   *
+   * @example
+   * // Special case for ID fields
+   * getFieldName('user', 'id') // Always returns 'id'
+   *
+   * @example
+   * // If field doesn't exist in schema or has no fieldName mapping
+   * getFieldName('user', 'custom') // Returns 'custom'
+   *
+   * @warning If a fieldName is overridden in the payload collection config using the collectionOverride option
+   * without updating the schema mapping, this function may return incorrect field names
+   */ function getFieldName(model, field) {
+        // Special case: 'id' or '_id' is always preserved as-is
+        if ([
+            "id",
+            "_id"
+        ].includes(field)) {
+            return field;
+        }
+        // Look up the field in the schema
+        const fieldDefinition = schema[model]?.fields[field];
+        // Use the configured fieldName if available, otherwise fall back to original
+        const fieldName = fieldDefinition?.fieldName || field;
+        // Log the field resolution for debugging
+        debugLog([
+            "getField: ",
+            {
+                model,
+                originalField: field,
+                fieldName
+            }
+        ]);
+        return fieldName;
+    }
+    /**
+   * Resolves the Payload field name(s) on `model` that hold a forward
+   * (many-to-one) relationship to `joinCollectionSlug`, based on the
+   * BetterAuth schema's `references.model` metadata.
+   *
+   * This disambiguates fields that Payload's `relationTo` alone cannot:
+   * e.g. session has both `user` and `impersonatedBy` relating to the same
+   * "users" collection, so picking the first Payload relationship field
+   * whose `relationTo` matches is unreliable (luck of field order). The BA
+   * schema's `references.model` tells us exactly which field BetterAuth
+   * intends for a given forward join.
+   *
+   * Note: `field.references.model` here is a Payload collection slug (not
+   * a BA model key) — this codebase's plugin sanitization step
+   * (configureOrganizationPlugin / configureAdminPlugin) always rewrites
+   * `references.model` to the resolved collection slug before betterAuth()
+   * processes it, and BetterAuth's own base fields resolve it the same way
+   * via `options.<model>.modelName`.
+   *
+   * Returns all matches (usually one) so the caller can detect and log
+   * ambiguity rather than silently picking one.
+   */ function getForwardRelationFieldNames(model, joinCollectionSlug) {
+        const modelFields = schema[model]?.fields;
+        if (!modelFields) return [];
+        return Object.entries(modelFields).filter(([, field])=>field.references?.model === joinCollectionSlug).map(([fieldKey])=>getFieldName(model, fieldKey));
+    }
+    /**
+   * Determines if a field is a relationship field by checking for a references property.
+   *
+   * Relationship fields in the schema have a 'references' property that points to another model.
+   * This function checks if this property exists to identify relationship fields.
+   *
+   * @param fieldKey - The key of the field to check in the schema
+   * @param schemaFields - Object containing all fields from the schema for a specific model
+   * @returns True if the field is a relationship field (has references), false otherwise
+   *
+   * @example
+   * // If schema.user.fields.posts has { references: {} }
+   * isRelationshipField('posts', schema.user.fields) // Returns true
+   *
+   * @example
+   * // If schema.user.fields.email has no references property
+   * isRelationshipField('email', schema.user.fields) // Returns false
+   */ function isRelationshipField(fieldKey, schemaFields) {
+        // A field is a relationship field if it has a 'references' property defined
+        return schemaFields[fieldKey]?.references !== undefined;
+    }
+    /**
+   * Extracts a single ID value from a Payload where clause if it represents a simple ID query.
+   *
+   * This function analyzes a Payload where clause to determine if it's a simple query for a
+   * single document by ID. It supports both 'id' and '_id' fields with 'equals' or 'contains'
+   * operators. This is useful for optimizing queries when we only need to fetch a single document.
+   *
+   * @param where - The Payload where clause to analyze
+   * @returns The ID value (string or number) if the where clause is a simple ID query, null otherwise
+   *
+   * @example
+   * // Returns '123' for a simple equals query
+   * singleIdQuery({ id: { equals: '123' } }) // '123'
+   *
+   * @example
+   * // Returns 456 for a simple equals query with number ID
+   * singleIdQuery({ _id: { equals: 456 } }) // 456
+   *
+   * @example
+   * // Returns '789' for a contains query with a single value
+   * singleIdQuery({ id: { contains: ['789'] } }) // '789'
+   *
+   * @example
+   * // Returns null for complex queries
+   * singleIdQuery({ and: [{ id: { equals: '123' } }] }) // null
+   */ function singleIdQuery(where) {
+        // Return null for empty where clauses or complex queries with 'and'/'or' operators
+        if (!where || "and" in where || "or" in where) return null;
+        // Check if the where clause contains either 'id' or '_id' field
+        if ([
+            "id",
+            "_id"
+        ].some((field)=>field in where)) {
+            // Determine which ID field is being used (support both 'id' and '_id')
+            const idField = "id" in where ? "id" : "_id";
+            const condition = where[idField];
+            // Process the equals operator case
+            if (condition && typeof condition === "object" && !Array.isArray(condition) && "equals" in condition) {
+                const value = condition.equals;
+                // Only return string or number ID values
+                if (typeof value === "string" || typeof value === "number") {
+                    return value;
+                }
+            }
+            // Process the contains operator case with a single value
+            if (condition && typeof condition === "object" && !Array.isArray(condition) && "contains" in condition && Array.isArray(condition.contains) && condition.contains.length === 1) {
+                const value = condition.contains[0];
+                // Only return string or number ID values
+                if (typeof value === "string" || typeof value === "number") {
+                    return value;
+                }
+            }
+        }
+        // Return null if no valid ID query was found
+        return null;
+    }
+    /**
+   * Normalizes data values based on field type and required ID type
+   *
+   * This function handles type conversion for relationship fields to ensure
+   * IDs are in the correct format (string or number) based on the configuration.
+   *
+   * @param key - The field key/name
+   * @param value - The value to normalize
+   * @param isRelatedField - Whether this field is a relationship field
+   * @param idType - The expected ID type ('number' or 'text')
+   * @param isHasManySelect - Whether the target Payload field is a hasMany select
+   *   (e.g. users.role). Only fields of this type get BA's comma-string <-> array
+   *   role conversion — member/invitation store role as plain text and must
+   *   pass through untouched.
+   * @returns The normalized value
+   */ function normalizeData({ key, value, isRelatedField, idType, isHasManySelect }) {
+        // Skip processing for null/undefined values
+        if (value === null || value === undefined) {
+            return value;
+        }
+        if ([
+            "id",
+            "_id"
+        ].includes(key)) {
+            if (typeof value === "string" && idType === "number") {
+                const parsed = Number(value);
+                if (!isNaN(parsed)) {
+                    debugLog([
+                        `ID conversion: ${key} converting string ID to number`,
+                        {
+                            original: value,
+                            converted: parsed
+                        }
+                    ]);
+                    return parsed;
+                }
+            }
+            if (typeof value === "number" && idType === "text") {
+                const stringId = String(value);
+                debugLog([
+                    `ID conversion: ${key} converting number ID to string`,
+                    {
+                        original: value,
+                        converted: stringId
+                    }
+                ]);
+                return stringId;
+            }
+        }
+        // Only process relationship fields that need type conversion
+        if (isRelatedField) {
+            // Handle single ID value conversion
+            if (typeof value === "string" && idType === "number") {
+                const parsed = Number(value);
+                if (!isNaN(parsed)) {
+                    debugLog([
+                        `ID conversion: ${key} converting string ID to number`,
+                        {
+                            original: value,
+                            converted: parsed
+                        }
+                    ]);
+                    return parsed;
+                }
+            } else if (typeof value === "number" && idType === "text") {
+                const stringId = String(value);
+                debugLog([
+                    `ID conversion: ${key} converting number ID to string`,
+                    {
+                        original: value,
+                        converted: stringId
+                    }
+                ]);
+                return stringId;
+            }
+            // Handle array of IDs - map each value to the correct type
+            if (Array.isArray(value)) {
+                return value.map((id)=>{
+                    // Skip null/undefined values in arrays
+                    if (id === null || id === undefined) return id;
+                    if (idType === "number" && typeof id === "string") {
+                        const parsed = Number(id);
+                        return !isNaN(parsed) ? parsed : id;
+                    } else if (idType === "text" && typeof id === "number") {
+                        return String(id);
+                    }
+                    return id;
+                });
+            }
+        }
+        // Handle role fields (coming from better-auth, will be a single string
+        // separated by commas if there are multiple roles). This conversion only
+        // applies when the target Payload field is a hasMany select (e.g.
+        // users.role) — member/invitation store role as plain text holding BA's
+        // comma-string and must not be force-converted into an array (#112).
+        // Casing is preserved (no .toLowerCase()) so configured roles like
+        // "orgOwner" survive select validation / adminRoles checks (ADAPTER-10).
+        if ((key === "role" || key === "roles") && isHasManySelect) {
+            if (Array.isArray(value)) {
+                return value.map((role)=>typeof role === "string" ? role.trim() : role);
+            }
+            if (typeof value === "string") {
+                return value.split(",").map((role)=>role.trim());
+            }
+            return value;
+        }
+        // Return original value if no conversion was needed or applicable
+        return value;
+    }
+    /**
+   * Transforms input data from better-auth to Payload CMS format
+   *
+   * This function handles:
+   * 1. Field name mapping according to schema definitions
+   * 2. ID type conversion for relationship fields
+   * 3. Proper data normalization based on field types
+   *
+   * @param data - The input data from better-auth
+   * @param model - The model name in the schema
+   * @param idType - The expected ID type ('number' or 'text')
+   * @returns Transformed data compatible with Payload CMS
+   */ function transformInput({ data, model: rawModel, idType, payload }) {
+        const model = resolveModelKey(rawModel);
+        const transformedData = {};
+        const schemaFields = schema?.[model]?.fields ?? {};
+        // Process each field in the input data
+        Object.entries(data).forEach(([key, value])=>{
+            // Skip undefined values (but allow null through to clear fields)
+            if (value === undefined) {
+                return;
+            }
+            // Get the mapped field name from schema (if any)
+            const schemaFieldName = schemaFields[key]?.fieldName;
+            const targetFieldName = schemaFieldName || key;
+            // Check Payload schema for relationship fields
+            const collectionSlug = getCollectionSlug(model);
+            const isPayloadRel = isPayloadRelationship(payload, collectionSlug, targetFieldName);
+            // Determine if this is a relationship field
+            const isRelatedField = isRelationshipField(key, schemaFields) || isPayloadRel;
+            // Determine if the target Payload field is a hasMany select (e.g.
+            // users.role) — only these get BA's comma-string <-> array role
+            // conversion (#112).
+            const isHasManySelect = isHasManySelectField(payload, collectionSlug, targetFieldName);
+            // Normalize the data value based on field type and ID type
+            const normalizedData = normalizeData({
+                idType,
+                key,
+                value,
+                isRelatedField,
+                isHasManySelect
+            });
+            const targetFieldKey = getCollectionFieldNameByFieldKeyUntyped(getCollectionByModelKey(payload.collections, model), targetFieldName);
+            transformedData[targetFieldKey] = normalizedData;
+        });
+        return transformedData;
+    }
+    /**
+   * Checks if a value is a Payload join result (has docs array structure)
+   */ function isJoinResult(value) {
+        return value !== null && typeof value === "object" && "docs" in value && Array.isArray(value.docs);
+    }
+    /**
+   * Flattens a Payload join result to just the array of documents.
+   * Handles both direct documents and polymorphic { relationTo, value } format.
+   */ function flattenJoinResult(joinResult) {
+        return joinResult.docs.map((item)=>{
+            // Handle polymorphic join format: { relationTo: string, value: doc }
+            if (item && typeof item === "object" && "value" in item && "relationTo" in item) {
+                return item.value;
+            }
+            return item;
+        });
+    }
+    /**
+   * Transforms Payload CMS document output to match BetterAuth schema expectations.
+   *
+   * This function handles several critical transformations:
+   *
+   * 1. ID Conversion: Ensures all ID fields are strings as required by BetterAuth
+   *    (see: https://github.com/better-auth/better-auth/blob/main/packages/better-auth/src/db/schema.ts#L125)
+   *
+   * 2. Relationship Field Mapping: Aligns relationship fields with BetterAuth schema naming conventions
+   *    and ensures proper ID type handling
+   *
+   * 3. Date Conversion: Transforms date strings from Payload into Date objects for BetterAuth
+   *
+   * 4. Join Result Flattening: Converts Payload's { docs: [...] } join format to plain arrays
+   *
+   * Note: While setting depth: 1 in Payload operations simplifies this process by avoiding
+   * deeply nested objects, we maintain comprehensive checks for robustness.
+   *
+   * @param doc - The document returned from Payload CMS
+   * @param model - The model name in the BetterAuth schema
+   * @returns The transformed document compatible with BetterAuth
+   */ function transformOutput({ doc, model: rawModel, payload }) {
+        if (!doc || typeof doc !== "object") return doc;
+        const model = resolveModelKey(rawModel);
+        const result = {
+            ...doc
+        };
+        const schemaFields = schema?.[model]?.fields ?? {};
+        // Identify relationship fields with custom field name mappings
+        const relationshipFields = Object.fromEntries(Object.entries(schemaFields).filter(([key])=>{
+            if (isRelationshipField(key, schemaFields)) return true;
+            // Also check payload schema
+            const fieldName = schemaFields[key]?.fieldName || key;
+            const collectionSlug = getCollectionSlug(model);
+            return isPayloadRelationship(payload, collectionSlug, fieldName);
+        }));
+        const dateFields = Object.fromEntries(Object.entries(schemaFields).filter(([_, value])=>value.type === "date"));
+        // First make sure all the fields keys are correct
+        Object.keys(result).forEach((key)=>{
+            const targetFieldKey = getFieldKeyByCollectionFieldName(getCollectionByModelKey(payload.collections, model), key);
+            if (targetFieldKey !== key) {
+                result[targetFieldKey] = result[key];
+                delete result[key];
+            }
+        });
+        Object.entries(doc).forEach(([key, value])=>{
+            if (value === null || value === undefined) return;
+            const targetFieldKey = getFieldKeyByCollectionFieldName(getCollectionByModelKey(payload.collections, model), key);
+            // Convert ID fields to strings for BetterAuth compatibility
+            if ([
+                "id",
+                "_id"
+            ].includes(key)) {
+                result[targetFieldKey] = String(value);
+                return;
+            }
+            // Convert role array to comma separated string
+            if ((targetFieldKey === "role" || targetFieldKey === "roles") && Array.isArray(value)) {
+                result[targetFieldKey] = value.join(",");
+            }
+            // Flatten join results from { docs: [...] } to plain arrays,
+            // then transform each nested document so relationship fields
+            // (e.g. member.userId) are normalized to string IDs for BetterAuth.
+            if (isJoinResult(value)) {
+                debugLog([
+                    "transformOutput: flattening join result",
+                    {
+                        key,
+                        targetFieldKey,
+                        isArray: Array.isArray(value.docs)
+                    }
+                ]);
+                const flatDocs = flattenJoinResult(value);
+                // Determine the BA model key for the joined collection.
+                // The join field on the parent collection points to a target collection;
+                // resolve that slug back to a BA model key so we can transform nested docs.
+                const parentCollectionSlug = getCollectionSlug(model);
+                const parentCollection = payload.collections[parentCollectionSlug];
+                if (parentCollection) {
+                    const joinField = flattenAllFields({
+                        fields: parentCollection.config.fields
+                    }).find((f)=>f.type === "join" && f.name === key);
+                    if (joinField && "collection" in joinField) {
+                        const joinedModelKey = resolveModelKey(joinField.collection);
+                        result[targetFieldKey] = flatDocs.map((d)=>transformOutput({
+                                doc: d,
+                                model: joinedModelKey,
+                                payload
+                            }));
+                        return;
+                    }
+                }
+                result[targetFieldKey] = flatDocs;
+                return;
+            }
+            // Handle relationship fields (both renamed and non-renamed)
+            const originalRelatedFieldKey = Object.keys(relationshipFields).find((k)=>{
+                const mappedName = relationshipFields[k].fieldName || k;
+                return mappedName === key;
+            });
+            if (originalRelatedFieldKey) {
+                normalizeDocumentIds(result, originalRelatedFieldKey, key, value);
+                return;
+            }
+            // Handle date fields (both renamed and non-renamed)
+            const originalDateFieldKey = Object.keys(dateFields).find((k)=>{
+                const mappedName = dateFields[k].fieldName || k;
+                return mappedName === key;
+            });
+            if (originalDateFieldKey) {
+                // Convert ISO date strings to Date objects for BetterAuth
+                result[targetFieldKey] = new Date(value);
+                return;
+            }
+        });
+        // Strip Payload-internal fields that aren't part of the schema.
+        // Payload injects fields like `collection` and internal metadata
+        // that callers don't expect. We allow both BA schema fields AND
+        // Payload collection fields — this ensures plugin-added fields
+        // (e.g. role/token/url on admin-invitations) survive even when
+        // the BA schema doesn't declare them.
+        if (Object.keys(schemaFields).length > 0) {
+            const collectionSlug = getCollectionSlug(model);
+            let payloadFieldNames = flattenedFieldsCache.get(collectionSlug);
+            if (!payloadFieldNames) {
+                const collection = payload.collections[collectionSlug];
+                if (collection) {
+                    payloadFieldNames = flattenAllFields({
+                        fields: collection.config.fields
+                    });
+                    flattenedFieldsCache.set(collectionSlug, payloadFieldNames);
+                }
+            }
+            const payloadNames = new Set(payloadFieldNames?.map((f)=>f.name) ?? []);
+            const allowedKeys = new Set([
+                "id",
+                "_id",
+                ...Object.keys(schemaFields),
+                ...payloadNames
+            ]);
+            for (const key of Object.keys(result)){
+                if (!allowedKeys.has(key)) {
+                    delete result[key];
+                }
+            }
+        }
+        return result;
+    }
+    /**
+   * Normalizes ID fields for both primary and relationship documents.
+   *
+   * This function ensures consistent ID handling between BetterAuth and Payload CMS by:
+   * 1. Converting all IDs to strings for BetterAuth (stored in originalKey)
+   * 2. Preserving original ID types for Payload CMS (stored in fieldName)
+   *
+   * The function handles various ID formats:
+   * - Primitive values (string/number IDs)
+   * - Object references with ID properties
+   * - Arrays of either primitive IDs or object references
+   *
+   * @param result - The result object being transformed
+   * @param originalKey - The original field key from BetterAuth schema
+   * @param fieldName - The renamed field as used in Payload CMS
+   * @param value - The ID value to normalize (primitive, object, or array)
+   */ function normalizeDocumentIds(result, originalKey, fieldName, value) {
+        // Case 1: Primitive ID value (string or number)
+        if (typeof value === "string" || typeof value === "number") {
+            // For Payload: Keep original type — but only under a distinct key.
+            // When fieldName === originalKey (no rename configured for this
+            // field), writing here would be immediately clobbered by the
+            // BetterAuth string ID below, which is exactly what we want: BA
+            // must always receive a string ID under its own field key.
+            if (fieldName !== originalKey) {
+                result[fieldName] = value;
+            }
+            // For BetterAuth: Always use string IDs. Written last so it always
+            // wins on the BA field key, even when fieldName === originalKey.
+            result[originalKey] = String(value);
+            return;
+        }
+        // Case 2: Object with ID property
+        if (typeof value === "object" && value !== null && !Array.isArray(value) && "id" in value) {
+            // Preserve the populated relationship object so joins return full
+            // documents — but only under a distinct key. See Case 1 for why.
+            if (fieldName !== originalKey) {
+                result[fieldName] = {
+                    ...value,
+                    id: String(value.id)
+                };
+            }
+            // For BetterAuth: Extract and stringify the ID. Written last so it
+            // always wins on the BA field key.
+            result[originalKey] = String(value.id);
+            return;
+        }
+        // Case 3: Array of IDs or references
+        if (Array.isArray(value) && value.length > 0) {
+            // Check if array contains objects with ID properties
+            if (value.every((item)=>typeof item === "object" && item !== null && "id" in item)) {
+                // Array of objects with IDs — keep joined documents intact while
+                // normalizing ID type, but only under a distinct key.
+                if (fieldName !== originalKey) {
+                    result[fieldName] = value.map((item)=>({
+                            ...item,
+                            id: String(item.id)
+                        }));
+                }
+                // For BetterAuth: array of string IDs, written last so it wins.
+                result[originalKey] = value.map((item)=>String(item.id));
+            } else {
+                // Array of primitive IDs
+                if (fieldName !== originalKey) {
+                    result[fieldName] = value.map((item)=>item);
+                }
+                result[originalKey] = value.map((item)=>String(item));
+            }
+            return;
+        }
+    // Note: If value doesn't match any expected format, no changes are made
+    }
+    /**
+   * Converts a BetterAuth operator to the equivalent Payload CMS query operator
+   *
+   * This function maps standard query operators from BetterAuth's format to
+   * the specific format expected by Payload CMS's query engine.
+   *
+   * @param operator - The BetterAuth operator string (e.g., 'eq', 'gt', 'contains')
+   * @param value - The value to be used with the operator
+   * @returns An object with the Payload-compatible operator and value
+   *
+   * @example
+   * // Returns { equals: 'test@example.com' }
+   * operatorToPayload('eq', 'test@example.com')
+   *
+   * @example
+   * // Returns { greater_than: 100 }
+   * operatorToPayload('gt', 100)
+   */ function operatorToPayload(operator, value) {
+        switch(operator){
+            case "eq":
+                return {
+                    equals: value
+                };
+            case "ne":
+                return {
+                    not_equals: value
+                };
+            case "gt":
+                return {
+                    greater_than: value
+                };
+            case "gte":
+                return {
+                    greater_than_equal: value
+                };
+            case "lt":
+                return {
+                    less_than: value
+                };
+            case "lte":
+                return {
+                    less_than_equal: value
+                };
+            case "contains":
+                return {
+                    contains: value
+                };
+            case "in":
+                return {
+                    in: value
+                };
+            case "starts_with":
+                return {
+                    like: `${value}%`
+                };
+            case "ends_with":
+                return {
+                    like: `%${value}`
+                };
+            default:
+                // Fall back to equals for unrecognized operators
+                return {
+                    equals: value
+                };
+        }
+    }
+    /**
+   * Converts a where clause value to the appropriate type based on field name and ID type configuration
+   *
+   * This function handles three main scenarios:
+   * 1. ID field conversion - ensures IDs match the database's expected type (number or string)
+   * 2. Relationship field conversion - ensures foreign key values match the expected ID type
+   * 3. Object with embedded ID - extracts and converts the ID property from objects
+   *
+   * @param value - The value to convert (can be primitive, object with ID, or array)
+   * @param fieldName - The name of the field being queried
+   * @param model - The model/collection name for schema lookups
+   * @param idType - The expected ID type in the database
+   * @returns The converted value appropriate for the database query
+   */ function convertWhereValue({ value, fieldName, originalFieldKey, model, idType }) {
+        const schemaFields = schema?.[model]?.fields ?? {};
+        const lookupKey = originalFieldKey ?? fieldName;
+        const needsIdConversion = [
+            "id",
+            "_id"
+        ].includes(fieldName) || isRelationshipField(lookupKey, schemaFields);
+        if (!needsIdConversion) {
+            return value;
+        }
+        // Case 0: Value is an array (e.g. for the `in` operator) — convert each element
+        if (Array.isArray(value)) {
+            return value.map((v)=>convertWhereValue({
+                    value: v,
+                    fieldName,
+                    originalFieldKey,
+                    model,
+                    idType
+                }));
+        }
+        // Case 1: Value is an object containing an ID property
+        if (typeof value === "object" && value !== null && "id" in value) {
+            const id = value.id;
+            if (idType === "number" && typeof id === "string") {
+                const numId = Number(id);
+                if (isNaN(numId)) {
+                    throw new BetterAuthError(`[payload-db-adapter] Cannot convert id "${id}" on relationship/ID field "${lookupKey}" (model: "${model}") to a numeric ID (idType: "number"). The referenced document's id must be a numeric string or number.`);
+                }
+                return numId;
+            }
+            if (idType === "text" && typeof id === "number") {
+                return String(id);
+            }
+            return id;
+        }
+        // Case 2: Value is a standalone ID that needs type conversion.
+        // A value that genuinely cannot be coerced to the configured idType
+        // (including a missing/undefined value where a real ID was expected)
+        // must fail loudly here rather than silently passing through — letting
+        // it reach the database driver produces an opaque `params: NaN`
+        // Postgres error with no indication of which field or document caused it.
+        if (idType === "number") {
+            if (typeof value === "string") {
+                const numValue = Number(value);
+                if (isNaN(numValue)) {
+                    throw new BetterAuthError(`[payload-db-adapter] Cannot convert where-clause value "${value}" for relationship/ID field "${lookupKey}" (model: "${model}") to a numeric ID (idType: "number").`);
+                }
+                return numValue;
+            }
+            if (value === undefined) {
+                throw new BetterAuthError(`[payload-db-adapter] Missing value for relationship/ID field "${lookupKey}" (model: "${model}") in where clause — expected a numeric ID but received undefined. This usually means an upstream document reference (e.g. a forward-joined relationship such as session.user) was not populated correctly.`);
+            }
+        }
+        if (idType === "text" && typeof value === "number") {
+            return String(value);
+        }
+        return value;
+    }
+    /**
+   * Converts Better Auth where clauses to Payload CMS compatible where conditions
+   *
+   * This function transforms the Better Auth query format into Payload's query format,
+   * handling field name mapping, value type conversion, and logical operators (AND/OR).
+   *
+   * The function handles three main cases:
+   * 1. Empty or undefined where clause - returns empty object
+   * 2. Single condition - converts to a simple field-value pair
+   * 3. Multiple conditions - groups by AND/OR connectors and builds a complex query
+   *
+   * @param idType - The database ID type ('number' or 'text')
+   * @param model - The model/collection name to query
+   * @param where - Array of Better Auth where conditions
+   * @returns A Payload-compatible where clause object
+   */ function convertWhereClause({ idType, model: rawModel, where, payload }) {
+        const model = resolveModelKey(rawModel);
+        // Handle empty where clause
+        if (!where) return {};
+        function getPayloadFieldName(fieldKey) {
+            return getCollectionFieldNameByFieldKeyUntyped(getCollectionByModelKey(payload.collections, model), fieldKey);
+        }
+        // Handle single condition case for optimization
+        if (where.length === 1) {
+            const w = where[0];
+            if (!w) {
+                return {};
+            }
+            // Map field name according to schema and convert value to appropriate type
+            const fieldName = getFieldName(model, w.field);
+            const value = convertWhereValue({
+                value: w.value,
+                fieldName,
+                originalFieldKey: w.field,
+                model,
+                idType
+            });
+            // Create the Payload where condition with proper operator
+            const res = {
+                [getPayloadFieldName(fieldName)]: operatorToPayload(w.operator ?? "", value)
+            };
+            return res;
+        }
+        // Handle multiple conditions by separating AND/OR clauses
+        // Default to AND if no connector is specified
+        const and = where.filter((w)=>w.connector === "AND" || !w.connector);
+        const or = where.filter((w)=>w.connector === "OR");
+        // Process AND conditions
+        const andClause = and.map((w)=>{
+            const fieldName = getFieldName(model, w.field);
+            const value = convertWhereValue({
+                value: w.value,
+                fieldName,
+                originalFieldKey: w.field,
+                model,
+                idType
+            });
+            return {
+                [getPayloadFieldName(fieldName)]: operatorToPayload(w.operator ?? "", value)
+            };
+        });
+        // Process OR conditions
+        const orClause = or.map((w)=>{
+            const fieldName = getFieldName(model, w.field);
+            const value = convertWhereValue({
+                value: w.value,
+                fieldName,
+                originalFieldKey: w.field,
+                model,
+                idType
+            });
+            return {
+                [getPayloadFieldName(fieldName)]: operatorToPayload(w.operator ?? "", value)
+            };
+        });
+        // Combine AND and OR clauses into final Payload where object
+        // Only include non-empty clause arrays
+        return {
+            ...andClause.length ? {
+                AND: andClause
+            } : {},
+            ...orClause.length ? {
+                OR: orClause
+            } : {}
+        };
+    }
+    /**
+   * Converts a better-auth select array to a Payload select object
+   *
+   * This function transforms the better-auth select array (which contains field names)
+   * into the format expected by Payload CMS's query API (an object with field names as keys
+   * and boolean true as values).
+   *
+   * It also handles field name mapping between better-auth schema and Payload collections
+   * by using the getFieldName helper to resolve the correct field names.
+   *
+   * @param model - The model/collection name to get field mappings from
+   * @param select - Optional array of field names to select
+   * @returns A Payload-compatible select object or undefined if no fields to select
+   * @example
+   * // Input: ['email', 'name']
+   * // Output: { email: true, name: true }
+   */ function convertSelect(rawModel, select, payload) {
+        const model = resolveModelKey(rawModel);
+        // Return undefined if select is empty or not provided
+        if (!select || select.length === 0) return undefined;
+        // Transform the array of field names into a Payload select object
+        // applying both schema-level and collection-level field name mapping
+        return select.reduce((acc, field)=>{
+            const schemaFieldName = getFieldName(model, field);
+            const fieldName = payload ? getCollectionFieldNameByFieldKeyUntyped(getCollectionByModelKey(payload.collections, model), schemaFieldName) : schemaFieldName;
+            return {
+                ...acc,
+                [fieldName]: true
+            };
+        }, {});
+    }
+    /**
+   * Converts a better-auth sort object to a Payload sort string
+   *
+   * This function transforms the better-auth sort object (which contains field name and direction)
+   * into the format expected by Payload CMS's query API (a string with optional '-' prefix for descending order).
+   *
+   * It also handles field name mapping between better-auth schema and Payload collections
+   * by using the getFieldName helper to resolve the correct field names.
+   *
+   * @param model - The model/collection name to get field mappings from
+   * @param sortBy - Optional object containing field name and sort direction
+   * @returns A Payload-compatible sort string or undefined if no sort specified
+   * @example
+   * // Input: { field: 'email', direction: 'desc' }
+   * // Output: '-email'
+   * // Input: { field: 'createdAt', direction: 'asc' }
+   * // Output: 'createdAt'
+   */ function convertSort(rawModel, sortBy, payload) {
+        const model = resolveModelKey(rawModel);
+        if (!sortBy) return undefined;
+        const schemaFieldName = getFieldName(model, sortBy.field);
+        // Apply collection-level field name mapping if payload is available
+        const fieldName = payload ? getCollectionFieldNameByFieldKeyUntyped(getCollectionByModelKey(payload.collections, model), schemaFieldName) : schemaFieldName;
+        const prefix = sortBy.direction === "desc" ? "-" : "";
+        return `${prefix}${fieldName}`;
+    }
+    return {
+        getFieldName,
+        getCollectionSlug,
+        getForwardRelationFieldNames,
+        singleIdQuery,
+        transformInput,
+        transformOutput,
+        convertWhereClause,
+        convertSelect,
+        convertSort
+    };
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9hZGFwdGVyL3RyYW5zZm9ybS9pbmRleC50cyJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBCZXR0ZXJBdXRoRXJyb3IsIHR5cGUgQmV0dGVyQXV0aE9wdGlvbnMsIHR5cGUgV2hlcmUgfSBmcm9tIFwiYmV0dGVyLWF1dGhcIjtcbmltcG9ydCB0eXBlIHsgREJGaWVsZEF0dHJpYnV0ZSB9IGZyb20gXCJiZXR0ZXItYXV0aC9kYlwiO1xuaW1wb3J0IHsgZ2V0QXV0aFRhYmxlcyB9IGZyb20gXCJiZXR0ZXItYXV0aC9kYlwiO1xuaW1wb3J0IHtcbiAgdHlwZSBCYXNlUGF5bG9hZCxcbiAgdHlwZSBDb2xsZWN0aW9uU2x1ZyxcbiAgZmxhdHRlbkFsbEZpZWxkcyxcbiAgdHlwZSBXaGVyZSBhcyBQYXlsb2FkV2hlcmVcbn0gZnJvbSBcInBheWxvYWRcIjtcbmltcG9ydCB0eXBlIHsgTW9kZWxLZXkgfSBmcm9tIFwiQC9iZXR0ZXItYXV0aC9nZW5lcmF0ZWQtdHlwZXNcIjtcbmltcG9ydCB7XG4gIGdldENvbGxlY3Rpb25CeU1vZGVsS2V5LFxuICBnZXRDb2xsZWN0aW9uRmllbGROYW1lQnlGaWVsZEtleVVudHlwZWQsXG4gIGdldEZpZWxkS2V5QnlDb2xsZWN0aW9uRmllbGROYW1lXG59IGZyb20gXCJAL2JldHRlci1hdXRoL3BsdWdpbi9oZWxwZXJzL2dldC1jb2xsZWN0aW9uXCI7XG5cbmV4cG9ydCBjb25zdCBjcmVhdGVUcmFuc2Zvcm0gPSAoXG4gIG9wdGlvbnM6IEJldHRlckF1dGhPcHRpb25zLFxuICBlbmFibGVEZWJ1Z0xvZ3M6IGJvb2xlYW5cbikgPT4ge1xuICBjb25zdCBzY2hlbWEgPSBnZXRBdXRoVGFibGVzKG9wdGlvbnMpO1xuXG4gIC8vIEJBJ3MgY29yZSBgZ2V0QXV0aFRhYmxlc2AgKEBiZXR0ZXItYXV0aC9jb3JlL2RiL2dldC10YWJsZXMubWpzKSBoYXJkY29kZXNcbiAgLy8gdGhlIGJhc2Ugc2Vzc2lvbi51c2VySWQgYW5kIGFjY291bnQudXNlcklkIGZpZWxkcycgYHJlZmVyZW5jZXMubW9kZWxgIHRvXG4gIC8vIHRoZSBsaXRlcmFsIEJBIG1vZGVsIGtleSBcInVzZXJcIiDigJQgaXQgZG9lcyBOT1QgcmVzb2x2ZSB0aGlzIHRocm91Z2hcbiAgLy8gYG9wdGlvbnMudXNlci5tb2RlbE5hbWVgIHRoZSB3YXkgdGhpcyBjb2RlYmFzZSdzIHBsdWdpbiBmaWVsZCByZW5hbWVzIGRvXG4gIC8vICh1bmxpa2UgcGx1Z2luLWRlY2xhcmVkIHJlbGF0aW9uc2hpcCBmaWVsZHMgc3VjaCBhcyBtZW1iZXIudXNlcklkIG9yXG4gIC8vIHNlc3Npb24uaW1wZXJzb25hdGVkQnksIHdoaWNoIHNhbml0aXplQmV0dGVyQXV0aE9wdGlvbnMvY29uZmlndXJlWFBsdWdpblxuICAvLyBhbHJlYWR5IHJld3JpdGUgdG8gdGhlIHJlc29sdmVkIFBheWxvYWQgY29sbGVjdGlvbiBzbHVnIGJlZm9yZVxuICAvLyBiZXR0ZXJBdXRoKCkgcHJvY2Vzc2VzIHRoZW0pLlxuICAvL1xuICAvLyBnZXRGb3J3YXJkUmVsYXRpb25GaWVsZE5hbWVzKCkgYmVsb3cgZGlzYW1iaWd1YXRlcyBmb3J3YXJkLWpvaW4gdGFyZ2V0c1xuICAvLyBieSBtYXRjaGluZyBgZmllbGQucmVmZXJlbmNlcy5tb2RlbGAgYWdhaW5zdCB0aGUgUGF5bG9hZCBjb2xsZWN0aW9uIHNsdWdcbiAgLy8gKGUuZy4gXCJ1c2Vyc1wiKSwgbm90IHRoZSBCQSBtb2RlbCBrZXkgKFwidXNlclwiKS4gTGVmdCB1bnBhdGNoZWQsIHNlc3Npb24nc1xuICAvLyBsaXRlcmFsLVwidXNlclwiIHVzZXJJZCBmaWVsZCBuZXZlciBtYXRjaGVzIFwidXNlcnNcIiwgc28gYSBgam9pbjogeyB1c2VyOlxuICAvLyB0cnVlIH1gIHJlcXVlc3QgKHVzZWQgdGhyb3VnaG91dCBCQSDigJQgaW50ZXJuYWwtYWRhcHRlcidzIGZpbmRTZXNzaW9uLFxuICAvLyBvcmdhbml6YXRpb24ncyBsaXN0T3JnYW5pemF0aW9ucywgYWRtaW4ncyBpbXBlcnNvbmF0aW9uIGNoZWNrcywgZXRjLilcbiAgLy8gZWl0aGVyIGZpbmRzIG5vIGZvcndhcmQtcmVsYXRpb25zaGlwIGZpZWxkIGF0IGFsbCwgb3Ig4oCUIHdvcnNlLCB3aGVuIHRoZVxuICAvLyBhZG1pbiBwbHVnaW4gaXMgZW5hYmxlZCDigJQgaW5jb3JyZWN0bHkgbWF0Y2hlcyBzZXNzaW9uLmltcGVyc29uYXRlZEJ5XG4gIC8vIGluc3RlYWQgKHdob3NlIHJlZmVyZW5jZXMubW9kZWwgSVMgY29ycmVjdGx5IHJld3JpdHRlbiBieVxuICAvLyBjb25maWd1cmVBZG1pblBsdWdpbiksIHNpbGVudGx5IHBvcHVsYXRpbmcgdGhlIHdyb25nIGZpZWxkIGFuZCBsZWF2aW5nXG4gIC8vIHNlc3Npb24udXNlciBhcyBhIHJhdyB1bnBvcHVsYXRlZCBmb3JlaWduLWtleSBpZC5cbiAgLy9cbiAgLy8gUGF0Y2ggaXQgaGVyZSwgb25jZSwgdXNpbmcgdGhlIGFscmVhZHktcmVzb2x2ZWQgdXNlciBjb2xsZWN0aW9uIHNsdWdcbiAgLy8gKHNjaGVtYS51c2VyLm1vZGVsTmFtZSBpcyBzZXQgdmlhIHNhbml0aXplQmV0dGVyQXV0aE9wdGlvbnMgYmVmb3JlIHRoaXNcbiAgLy8gcnVucykgc28gYm90aCBkaXJlY3Rpb25zIHJlc29sdmUgdG8gdGhlIGNvcnJlY3QgZmllbGQuXG4gIGNvbnN0IHJlc29sdmVkVXNlckNvbGxlY3Rpb25TbHVnID0gc2NoZW1hPy51c2VyPy5tb2RlbE5hbWU7XG4gIGlmIChyZXNvbHZlZFVzZXJDb2xsZWN0aW9uU2x1Zykge1xuICAgIGlmIChzY2hlbWEuc2Vzc2lvbj8uZmllbGRzPy51c2VySWQ/LnJlZmVyZW5jZXMpIHtcbiAgICAgIHNjaGVtYS5zZXNzaW9uLmZpZWxkcy51c2VySWQucmVmZXJlbmNlcy5tb2RlbCA9IHJlc29sdmVkVXNlckNvbGxlY3Rpb25TbHVnO1xuICAgIH1cbiAgICBpZiAoc2NoZW1hLmFjY291bnQ/LmZpZWxkcz8udXNlcklkPy5yZWZlcmVuY2VzKSB7XG4gICAgICBzY2hlbWEuYWNjb3VudC5maWVsZHMudXNlcklkLnJlZmVyZW5jZXMubW9kZWwgPSByZXNvbHZlZFVzZXJDb2xsZWN0aW9uU2x1ZztcbiAgICB9XG4gIH1cblxuICBmdW5jdGlvbiBkZWJ1Z0xvZyhtZXNzYWdlOiBhbnlbXSkge1xuICAgIGlmIChlbmFibGVEZWJ1Z0xvZ3MpIHtcbiAgICAgIGNvbnNvbGUubG9nKGBbcGF5bG9hZC1kYi1hZGFwdGVyXWAsIC4uLm1lc3NhZ2UpO1xuICAgIH1cbiAgfVxuXG4gIC8qKlxuICAgKiBNYXBzIGEgQmV0dGVyQXV0aCBzY2hlbWEgbW9kZWwgbmFtZSB0byBpdHMgY29ycmVzcG9uZGluZyBQYXlsb2FkIENNUyBjb2xsZWN0aW9uIHNsdWcuXG4gICAqXG4gICAqIFRoaXMgZnVuY3Rpb24gcmVzb2x2ZXMgdGhlIGFwcHJvcHJpYXRlIGNvbGxlY3Rpb24gc2x1ZyBieTpcbiAgICogMS4gTG9va2luZyB1cCB0aGUgbW9kZWwgaW4gdGhlIEJldHRlckF1dGggc2NoZW1hIHRvIGZpbmQgaXRzIGNvbmZpZ3VyZWQgbW9kZWxOYW1lXG4gICAqIDIuIEZhbGxpbmcgYmFjayB0byB0aGUgb3JpZ2luYWwgbW9kZWwgbmFtZSBpZiBubyBtYXBwaW5nIGV4aXN0c1xuICAgKlxuICAgKiBDb2xsZWN0aW9uIHNsdWcgcmVzb2x1dGlvbiBmb2xsb3dzIHRoZXNlIHJ1bGVzOlxuICAgKiAtIEZvciBiYXNlIGNvbGxlY3Rpb25zOiBUaGUgc2FuaXRpemVCZXR0ZXJBdXRoT3B0aW9ucyBmdW5jdGlvbiBlbnN1cmVzIHRoZSBjb2xsZWN0aW9uIHNsdWdcbiAgICogICBmcm9tIHBsdWdpbiBvcHRpb25zIGlzIHNldCBhcyB0aGUgbW9kZWwgbmFtZSBpbiB0aGUgc2NoZW1hXG4gICAqIC0gRm9yIHBsdWdpbnM6IFRoZSBiZXR0ZXJBdXRoUGx1Z2luU2x1Z3MgY29uc3RhbnQgaXMgdXNlZCBhcyB0aGUgbW9kZWxOYW1lXG4gICAqXG4gICAqIEBwYXJhbSBtb2RlbCAtIFRoZSBCZXR0ZXJBdXRoIG1vZGVsIG5hbWUgdG8gcmVzb2x2ZVxuICAgKiBAcmV0dXJucyBUaGUgY29ycmVzcG9uZGluZyBQYXlsb2FkIENNUyBjb2xsZWN0aW9uIHNsdWdcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gSWYgc2NoZW1hWyd1c2VyJ10ubW9kZWxOYW1lIGlzICd1c2VycydcbiAgICogZ2V0Q29sbGVjdGlvblNsdWcoJ3VzZXInKSAvLyBSZXR1cm5zICd1c2VycydcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gSWYgbW9kZWwgZG9lc24ndCBleGlzdCBpbiBzY2hlbWFcbiAgICogZ2V0Q29sbGVjdGlvblNsdWcoJ2N1c3RvbScpIC8vIFJldHVybnMgJ2N1c3RvbSdcbiAgICpcbiAgICogQHdhcm5pbmcgSWYgYSBjb2xsZWN0aW9uIGlzIG92ZXJyaWRkZW4gdXNpbmcgdGhlIGNvbGxlY3Rpb25PdmVycmlkZSBvcHRpb25cbiAgICogd2l0aG91dCB1cGRhdGluZyB0aGUgc2NoZW1hIG1hcHBpbmcsIHRoaXMgZnVuY3Rpb24gbWF5IHJldHVybiBpbmNvcnJlY3Qgc2x1Z3NcbiAgICovXG4gIGZ1bmN0aW9uIGdldENvbGxlY3Rpb25TbHVnKG1vZGVsOiBNb2RlbEtleSk6IENvbGxlY3Rpb25TbHVnIHtcbiAgICAvLyBGaXJzdCB0cnkgdG8gZ2V0IHRoZSBtb2RlbE5hbWUgZnJvbSBzY2hlbWEsIG90aGVyd2lzZSBmYWxsIGJhY2sgdG8gdGhlIG9yaWdpbmFsIG1vZGVsIG5hbWVcbiAgICBjb25zdCBjb2xsZWN0aW9uID0gc2NoZW1hPy5bbW9kZWxdPy5tb2RlbE5hbWUgfHwgbW9kZWw7XG4gICAgZGVidWdMb2coW1wiZ2V0Q29sbGVjdGlvblNsdWc6XCIsIHsgbW9kZWwsIHJlc29sdmVkU2x1ZzogY29sbGVjdGlvbiB9XSk7XG4gICAgcmV0dXJuIGNvbGxlY3Rpb24gYXMgQ29sbGVjdGlvblNsdWc7XG4gIH1cblxuICAvKipcbiAgICogUmVzb2x2ZXMgYSBtb2RlbCBpZGVudGlmaWVyIHRvIGl0cyBCQSBzY2hlbWEgbW9kZWwga2V5LlxuICAgKlxuICAgKiBBY2NlcHRzIGVpdGhlciBhIEJBIG1vZGVsIGtleSAoXCJ1c2VyXCIpIG9yIGEgUGF5bG9hZCBjb2xsZWN0aW9uIHNsdWcgKFwidXNlcnNcIi9cIm1lbWJlcnNcIilcbiAgICogYW5kIHJldHVybnMgdGhlIGNhbm9uaWNhbCBCQSBtb2RlbCBrZXkgdXNlZCB0byBpbmRleCB0aGUgc2NoZW1hLlxuICAgKlxuICAgKiBUaGlzIGVuYWJsZXMgYWRhcHRlciBmdW5jdGlvbnMgKHRyYW5zZm9ybUlucHV0LCB0cmFuc2Zvcm1PdXRwdXQsIGNvbnZlcnRXaGVyZUNsYXVzZSlcbiAgICogdG8gd29yayBjb3JyZWN0bHkgcmVnYXJkbGVzcyBvZiB3aGV0aGVyIGNhbGxlcnMgcGFzcyBhIEJBIG1vZGVsIGtleSBvciBhIFBheWxvYWQgc2x1Zy5cbiAgICovXG4gIGNvbnN0IG1vZGVsS2V5Q2FjaGUgPSBuZXcgTWFwPHN0cmluZywgTW9kZWxLZXk+KCk7XG5cbiAgZnVuY3Rpb24gcmVzb2x2ZU1vZGVsS2V5KG1vZGVsOiBzdHJpbmcpOiBNb2RlbEtleSB7XG4gICAgY29uc3QgY2FjaGVkID0gbW9kZWxLZXlDYWNoZS5nZXQobW9kZWwpO1xuICAgIGlmIChjYWNoZWQpIHJldHVybiBjYWNoZWQ7XG5cbiAgICAvLyBEaXJlY3QgbWF0Y2gg4oCUIGFscmVhZHkgYSBCQSBtb2RlbCBrZXlcbiAgICBpZiAoc2NoZW1hPy5bbW9kZWxdKSB7XG4gICAgICBtb2RlbEtleUNhY2hlLnNldChtb2RlbCwgbW9kZWwgYXMgTW9kZWxLZXkpO1xuICAgICAgcmV0dXJuIG1vZGVsIGFzIE1vZGVsS2V5O1xuICAgIH1cblxuICAgIC8vIFJldmVyc2UgbG9va3VwIOKAlCBmaW5kIHRoZSBCQSBtb2RlbCBrZXkgd2hvc2UgbW9kZWxOYW1lIG1hdGNoZXMgdGhpcyBQYXlsb2FkIHNsdWdcbiAgICBmb3IgKGNvbnN0IFtrZXksIHZhbHVlXSBvZiBPYmplY3QuZW50cmllcyhzY2hlbWEpKSB7XG4gICAgICBpZiAodmFsdWUubW9kZWxOYW1lID09PSBtb2RlbCkge1xuICAgICAgICBtb2RlbEtleUNhY2hlLnNldChtb2RlbCwga2V5IGFzIE1vZGVsS2V5KTtcbiAgICAgICAgcmV0dXJuIGtleSBhcyBNb2RlbEtleTtcbiAgICAgIH1cbiAgICB9XG5cbiAgICAvLyBObyBtYXRjaCBmb3VuZCDigJQgcmV0dXJuIGFzLWlzIChjdXN0b20gY29sbGVjdGlvbnMgbm90IGluIHRoZSBCQSBzY2hlbWEpXG4gICAgcmV0dXJuIG1vZGVsIGFzIE1vZGVsS2V5O1xuICB9XG5cbiAgLyoqXG4gICAqIENoZWNrcyBpZiBhIGZpZWxkIGluIHRoZSBQYXlsb2FkIGNvbGxlY3Rpb24gaXMgYSByZWxhdGlvbnNoaXAgb3IgdXBsb2FkIGZpZWxkLlxuICAgKlxuICAgKiBAcGFyYW0gcGF5bG9hZCAtIFRoZSBQYXlsb2FkIGNsaWVudCBpbnN0YW5jZVxuICAgKiBAcGFyYW0gY29sbGVjdGlvblNsdWcgLSBUaGUgc2x1ZyBvZiB0aGUgY29sbGVjdGlvblxuICAgKiBAcGFyYW0gZmllbGROYW1lIC0gVGhlIG5hbWUgb2YgdGhlIGZpZWxkIHRvIGNoZWNrXG4gICAqIEByZXR1cm5zIFRydWUgaWYgdGhlIGZpZWxkIGlzIGEgcmVsYXRpb25zaGlwIG9yIHVwbG9hZCBmaWVsZCwgZmFsc2Ugb3RoZXJ3aXNlXG4gICAqL1xuICBjb25zdCBmbGF0dGVuZWRGaWVsZHNDYWNoZSA9IG5ldyBNYXA8c3RyaW5nLCBSZXR1cm5UeXBlPHR5cGVvZiBmbGF0dGVuQWxsRmllbGRzPj4oKTtcblxuICBmdW5jdGlvbiBpc1BheWxvYWRSZWxhdGlvbnNoaXAoXG4gICAgcGF5bG9hZDogQmFzZVBheWxvYWQsXG4gICAgY29sbGVjdGlvblNsdWc6IHN0cmluZyxcbiAgICBmaWVsZE5hbWU6IHN0cmluZ1xuICApOiBib29sZWFuIHtcbiAgICBjb25zdCBjb2xsZWN0aW9uID0gcGF5bG9hZC5jb2xsZWN0aW9uc1tjb2xsZWN0aW9uU2x1Z107XG4gICAgaWYgKCFjb2xsZWN0aW9uKSByZXR1cm4gZmFsc2U7XG5cbiAgICBsZXQgZmllbGRzID0gZmxhdHRlbmVkRmllbGRzQ2FjaGUuZ2V0KGNvbGxlY3Rpb25TbHVnKTtcbiAgICBpZiAoIWZpZWxkcykge1xuICAgICAgZmllbGRzID0gZmxhdHRlbkFsbEZpZWxkcyh7IGZpZWxkczogY29sbGVjdGlvbi5jb25maWcuZmllbGRzIH0pO1xuICAgICAgZmxhdHRlbmVkRmllbGRzQ2FjaGUuc2V0KGNvbGxlY3Rpb25TbHVnLCBmaWVsZHMpO1xuICAgIH1cbiAgICBjb25zdCBmaWVsZCA9IGZpZWxkcy5maW5kKChmKSA9PiBmLm5hbWUgPT09IGZpZWxkTmFtZSk7XG5cbiAgICByZXR1cm4gZmllbGQ/LnR5cGUgPT09IFwicmVsYXRpb25zaGlwXCIgfHwgZmllbGQ/LnR5cGUgPT09IFwidXBsb2FkXCI7XG4gIH1cblxuICAvKipcbiAgICogQ2hlY2tzIGlmIGEgZmllbGQgaW4gdGhlIFBheWxvYWQgY29sbGVjdGlvbiBpcyBhIGhhc01hbnkgc2VsZWN0IGZpZWxkXG4gICAqIChlLmcuIHVzZXJzLnJvbGUsIGJ1aWx0IGZyb20gcGx1Z2luT3B0aW9ucy51c2Vycy5yb2xlcy9hZG1pblJvbGVzKS5cbiAgICpcbiAgICogVGhpcyBpcyB1c2VkIHRvIHNjb3BlIEJldHRlckF1dGgncyBjb21tYS1zdHJpbmcgPC0+IGFycmF5IHJvbGVcbiAgICogY29udmVyc2lvbiB0byBvbmx5IHRoZSBmaWVsZHMgdGhhdCBhcmUgYWN0dWFsbHkgc3RvcmVkIGFzIGFycmF5cy5cbiAgICogbWVtYmVyL2ludml0YXRpb24gc3RvcmUgcm9sZSBhcyBwbGFpbiB0ZXh0IChCQSdzIGNvbW1hLXN0cmluZykgYW5kXG4gICAqIG11c3Qgbm90IGJlIGZvcmNlLWNvbnZlcnRlZCBpbnRvIGFuIGFycmF5LlxuICAgKlxuICAgKiBAcGFyYW0gcGF5bG9hZCAtIFRoZSBQYXlsb2FkIGNsaWVudCBpbnN0YW5jZVxuICAgKiBAcGFyYW0gY29sbGVjdGlvblNsdWcgLSBUaGUgc2x1ZyBvZiB0aGUgY29sbGVjdGlvblxuICAgKiBAcGFyYW0gZmllbGROYW1lIC0gVGhlIG5hbWUgb2YgdGhlIGZpZWxkIHRvIGNoZWNrXG4gICAqIEByZXR1cm5zIFRydWUgaWYgdGhlIGZpZWxkIGlzIGEgaGFzTWFueSBzZWxlY3QgZmllbGQsIGZhbHNlIG90aGVyd2lzZVxuICAgKi9cbiAgZnVuY3Rpb24gaXNIYXNNYW55U2VsZWN0RmllbGQoXG4gICAgcGF5bG9hZDogQmFzZVBheWxvYWQsXG4gICAgY29sbGVjdGlvblNsdWc6IHN0cmluZyxcbiAgICBmaWVsZE5hbWU6IHN0cmluZ1xuICApOiBib29sZWFuIHtcbiAgICBjb25zdCBjb2xsZWN0aW9uID0gcGF5bG9hZC5jb2xsZWN0aW9uc1tjb2xsZWN0aW9uU2x1Z107XG4gICAgaWYgKCFjb2xsZWN0aW9uKSByZXR1cm4gZmFsc2U7XG5cbiAgICBsZXQgZmllbGRzID0gZmxhdHRlbmVkRmllbGRzQ2FjaGUuZ2V0KGNvbGxlY3Rpb25TbHVnKTtcbiAgICBpZiAoIWZpZWxkcykge1xuICAgICAgZmllbGRzID0gZmxhdHRlbkFsbEZpZWxkcyh7IGZpZWxkczogY29sbGVjdGlvbi5jb25maWcuZmllbGRzIH0pO1xuICAgICAgZmxhdHRlbmVkRmllbGRzQ2FjaGUuc2V0KGNvbGxlY3Rpb25TbHVnLCBmaWVsZHMpO1xuICAgIH1cbiAgICBjb25zdCBmaWVsZCA9IGZpZWxkcy5maW5kKChmKSA9PiBmLm5hbWUgPT09IGZpZWxkTmFtZSk7XG5cbiAgICByZXR1cm4gZmllbGQ/LnR5cGUgPT09IFwic2VsZWN0XCIgJiYgKGZpZWxkIGFzIGFueSkuaGFzTWFueSA9PT0gdHJ1ZTtcbiAgfVxuXG4gIC8qKlxuICAgKiBNYXBzIGEgQmV0dGVyQXV0aCBzY2hlbWEgZmllbGQgdG8gaXRzIGNvcnJlc3BvbmRpbmcgUGF5bG9hZCBDTVMgZmllbGQgbmFtZS5cbiAgICpcbiAgICogVGhpcyBmdW5jdGlvbiByZXNvbHZlcyB0aGUgYXBwcm9wcmlhdGUgZmllbGQgbmFtZSBieTpcbiAgICogMS4gUHJlc2VydmluZyAnaWQnIG9yICdfaWQnIGZpZWxkcyBhcy1pcyAoc3BlY2lhbCBjYXNlIGhhbmRsaW5nKVxuICAgKiAyLiBMb29raW5nIHVwIHRoZSBmaWVsZCBpbiB0aGUgQmV0dGVyQXV0aCBzY2hlbWEgdG8gZmluZCBpdHMgY29uZmlndXJlZCBmaWVsZE5hbWVcbiAgICogMy4gRmFsbGluZyBiYWNrIHRvIHRoZSBvcmlnaW5hbCBmaWVsZCBuYW1lIGlmIG5vIG1hcHBpbmcgZXhpc3RzXG4gICAqXG4gICAqIEBwYXJhbSBtb2RlbCAtIFRoZSBCZXR0ZXJBdXRoIG1vZGVsIG5hbWUgY29udGFpbmluZyB0aGUgZmllbGRcbiAgICogQHBhcmFtIGZpZWxkIC0gVGhlIG9yaWdpbmFsIGZpZWxkIG5hbWUgdG8gcmVzb2x2ZVxuICAgKiBAcmV0dXJucyBUaGUgY29ycmVzcG9uZGluZyBQYXlsb2FkIENNUyBmaWVsZCBuYW1lXG4gICAqXG4gICAqIEBleGFtcGxlXG4gICAqIC8vIElmIHNjaGVtYVsndXNlciddLmZpZWxkc1snZW1haWwnXS5maWVsZE5hbWUgaXMgJ2VtYWlsQWRkcmVzcydcbiAgICogZ2V0RmllbGROYW1lKCd1c2VyJywgJ2VtYWlsJykgLy8gUmV0dXJucyAnZW1haWxBZGRyZXNzJ1xuICAgKlxuICAgKiBAZXhhbXBsZVxuICAgKiAvLyBTcGVjaWFsIGNhc2UgZm9yIElEIGZpZWxkc1xuICAgKiBnZXRGaWVsZE5hbWUoJ3VzZXInLCAnaWQnKSAvLyBBbHdheXMgcmV0dXJucyAnaWQnXG4gICAqXG4gICAqIEBleGFtcGxlXG4gICAqIC8vIElmIGZpZWxkIGRvZXNuJ3QgZXhpc3QgaW4gc2NoZW1hIG9yIGhhcyBubyBmaWVsZE5hbWUgbWFwcGluZ1xuICAgKiBnZXRGaWVsZE5hbWUoJ3VzZXInLCAnY3VzdG9tJykgLy8gUmV0dXJucyAnY3VzdG9tJ1xuICAgKlxuICAgKiBAd2FybmluZyBJZiBhIGZpZWxkTmFtZSBpcyBvdmVycmlkZGVuIGluIHRoZSBwYXlsb2FkIGNvbGxlY3Rpb24gY29uZmlnIHVzaW5nIHRoZSBjb2xsZWN0aW9uT3ZlcnJpZGUgb3B0aW9uXG4gICAqIHdpdGhvdXQgdXBkYXRpbmcgdGhlIHNjaGVtYSBtYXBwaW5nLCB0aGlzIGZ1bmN0aW9uIG1heSByZXR1cm4gaW5jb3JyZWN0IGZpZWxkIG5hbWVzXG4gICAqL1xuICBmdW5jdGlvbiBnZXRGaWVsZE5hbWUobW9kZWw6IE1vZGVsS2V5LCBmaWVsZDogc3RyaW5nKTogc3RyaW5nIHtcbiAgICAvLyBTcGVjaWFsIGNhc2U6ICdpZCcgb3IgJ19pZCcgaXMgYWx3YXlzIHByZXNlcnZlZCBhcy1pc1xuICAgIGlmIChbXCJpZFwiLCBcIl9pZFwiXS5pbmNsdWRlcyhmaWVsZCkpIHtcbiAgICAgIHJldHVybiBmaWVsZDtcbiAgICB9XG5cbiAgICAvLyBMb29rIHVwIHRoZSBmaWVsZCBpbiB0aGUgc2NoZW1hXG4gICAgY29uc3QgZmllbGREZWZpbml0aW9uID0gc2NoZW1hW21vZGVsXT8uZmllbGRzW2ZpZWxkXTtcblxuICAgIC8vIFVzZSB0aGUgY29uZmlndXJlZCBmaWVsZE5hbWUgaWYgYXZhaWxhYmxlLCBvdGhlcndpc2UgZmFsbCBiYWNrIHRvIG9yaWdpbmFsXG4gICAgY29uc3QgZmllbGROYW1lID0gZmllbGREZWZpbml0aW9uPy5maWVsZE5hbWUgfHwgZmllbGQ7XG5cbiAgICAvLyBMb2cgdGhlIGZpZWxkIHJlc29sdXRpb24gZm9yIGRlYnVnZ2luZ1xuICAgIGRlYnVnTG9nKFtcImdldEZpZWxkOiBcIiwgeyBtb2RlbCwgb3JpZ2luYWxGaWVsZDogZmllbGQsIGZpZWxkTmFtZSB9XSk7XG5cbiAgICByZXR1cm4gZmllbGROYW1lO1xuICB9XG5cbiAgLyoqXG4gICAqIFJlc29sdmVzIHRoZSBQYXlsb2FkIGZpZWxkIG5hbWUocykgb24gYG1vZGVsYCB0aGF0IGhvbGQgYSBmb3J3YXJkXG4gICAqIChtYW55LXRvLW9uZSkgcmVsYXRpb25zaGlwIHRvIGBqb2luQ29sbGVjdGlvblNsdWdgLCBiYXNlZCBvbiB0aGVcbiAgICogQmV0dGVyQXV0aCBzY2hlbWEncyBgcmVmZXJlbmNlcy5tb2RlbGAgbWV0YWRhdGEuXG4gICAqXG4gICAqIFRoaXMgZGlzYW1iaWd1YXRlcyBmaWVsZHMgdGhhdCBQYXlsb2FkJ3MgYHJlbGF0aW9uVG9gIGFsb25lIGNhbm5vdDpcbiAgICogZS5nLiBzZXNzaW9uIGhhcyBib3RoIGB1c2VyYCBhbmQgYGltcGVyc29uYXRlZEJ5YCByZWxhdGluZyB0byB0aGUgc2FtZVxuICAgKiBcInVzZXJzXCIgY29sbGVjdGlvbiwgc28gcGlja2luZyB0aGUgZmlyc3QgUGF5bG9hZCByZWxhdGlvbnNoaXAgZmllbGRcbiAgICogd2hvc2UgYHJlbGF0aW9uVG9gIG1hdGNoZXMgaXMgdW5yZWxpYWJsZSAobHVjayBvZiBmaWVsZCBvcmRlcikuIFRoZSBCQVxuICAgKiBzY2hlbWEncyBgcmVmZXJlbmNlcy5tb2RlbGAgdGVsbHMgdXMgZXhhY3RseSB3aGljaCBmaWVsZCBCZXR0ZXJBdXRoXG4gICAqIGludGVuZHMgZm9yIGEgZ2l2ZW4gZm9yd2FyZCBqb2luLlxuICAgKlxuICAgKiBOb3RlOiBgZmllbGQucmVmZXJlbmNlcy5tb2RlbGAgaGVyZSBpcyBhIFBheWxvYWQgY29sbGVjdGlvbiBzbHVnIChub3RcbiAgICogYSBCQSBtb2RlbCBrZXkpIOKAlCB0aGlzIGNvZGViYXNlJ3MgcGx1Z2luIHNhbml0aXphdGlvbiBzdGVwXG4gICAqIChjb25maWd1cmVPcmdhbml6YXRpb25QbHVnaW4gLyBjb25maWd1cmVBZG1pblBsdWdpbikgYWx3YXlzIHJld3JpdGVzXG4gICAqIGByZWZlcmVuY2VzLm1vZGVsYCB0byB0aGUgcmVzb2x2ZWQgY29sbGVjdGlvbiBzbHVnIGJlZm9yZSBiZXR0ZXJBdXRoKClcbiAgICogcHJvY2Vzc2VzIGl0LCBhbmQgQmV0dGVyQXV0aCdzIG93biBiYXNlIGZpZWxkcyByZXNvbHZlIGl0IHRoZSBzYW1lIHdheVxuICAgKiB2aWEgYG9wdGlvbnMuPG1vZGVsPi5tb2RlbE5hbWVgLlxuICAgKlxuICAgKiBSZXR1cm5zIGFsbCBtYXRjaGVzICh1c3VhbGx5IG9uZSkgc28gdGhlIGNhbGxlciBjYW4gZGV0ZWN0IGFuZCBsb2dcbiAgICogYW1iaWd1aXR5IHJhdGhlciB0aGFuIHNpbGVudGx5IHBpY2tpbmcgb25lLlxuICAgKi9cbiAgZnVuY3Rpb24gZ2V0Rm9yd2FyZFJlbGF0aW9uRmllbGROYW1lcyhcbiAgICBtb2RlbDogTW9kZWxLZXksXG4gICAgam9pbkNvbGxlY3Rpb25TbHVnOiBzdHJpbmdcbiAgKTogc3RyaW5nW10ge1xuICAgIGNvbnN0IG1vZGVsRmllbGRzID0gc2NoZW1hW21vZGVsXT8uZmllbGRzO1xuICAgIGlmICghbW9kZWxGaWVsZHMpIHJldHVybiBbXTtcblxuICAgIHJldHVybiBPYmplY3QuZW50cmllcyhtb2RlbEZpZWxkcylcbiAgICAgIC5maWx0ZXIoKFssIGZpZWxkXSkgPT4gZmllbGQucmVmZXJlbmNlcz8ubW9kZWwgPT09IGpvaW5Db2xsZWN0aW9uU2x1ZylcbiAgICAgIC5tYXAoKFtmaWVsZEtleV0pID0+IGdldEZpZWxkTmFtZShtb2RlbCwgZmllbGRLZXkpKTtcbiAgfVxuXG4gIC8qKlxuICAgKiBEZXRlcm1pbmVzIGlmIGEgZmllbGQgaXMgYSByZWxhdGlvbnNoaXAgZmllbGQgYnkgY2hlY2tpbmcgZm9yIGEgcmVmZXJlbmNlcyBwcm9wZXJ0eS5cbiAgICpcbiAgICogUmVsYXRpb25zaGlwIGZpZWxkcyBpbiB0aGUgc2NoZW1hIGhhdmUgYSAncmVmZXJlbmNlcycgcHJvcGVydHkgdGhhdCBwb2ludHMgdG8gYW5vdGhlciBtb2RlbC5cbiAgICogVGhpcyBmdW5jdGlvbiBjaGVja3MgaWYgdGhpcyBwcm9wZXJ0eSBleGlzdHMgdG8gaWRlbnRpZnkgcmVsYXRpb25zaGlwIGZpZWxkcy5cbiAgICpcbiAgICogQHBhcmFtIGZpZWxkS2V5IC0gVGhlIGtleSBvZiB0aGUgZmllbGQgdG8gY2hlY2sgaW4gdGhlIHNjaGVtYVxuICAgKiBAcGFyYW0gc2NoZW1hRmllbGRzIC0gT2JqZWN0IGNvbnRhaW5pbmcgYWxsIGZpZWxkcyBmcm9tIHRoZSBzY2hlbWEgZm9yIGEgc3BlY2lmaWMgbW9kZWxcbiAgICogQHJldHVybnMgVHJ1ZSBpZiB0aGUgZmllbGQgaXMgYSByZWxhdGlvbnNoaXAgZmllbGQgKGhhcyByZWZlcmVuY2VzKSwgZmFsc2Ugb3RoZXJ3aXNlXG4gICAqXG4gICAqIEBleGFtcGxlXG4gICAqIC8vIElmIHNjaGVtYS51c2VyLmZpZWxkcy5wb3N0cyBoYXMgeyByZWZlcmVuY2VzOiB7fSB9XG4gICAqIGlzUmVsYXRpb25zaGlwRmllbGQoJ3Bvc3RzJywgc2NoZW1hLnVzZXIuZmllbGRzKSAvLyBSZXR1cm5zIHRydWVcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gSWYgc2NoZW1hLnVzZXIuZmllbGRzLmVtYWlsIGhhcyBubyByZWZlcmVuY2VzIHByb3BlcnR5XG4gICAqIGlzUmVsYXRpb25zaGlwRmllbGQoJ2VtYWlsJywgc2NoZW1hLnVzZXIuZmllbGRzKSAvLyBSZXR1cm5zIGZhbHNlXG4gICAqL1xuICBmdW5jdGlvbiBpc1JlbGF0aW9uc2hpcEZpZWxkKFxuICAgIGZpZWxkS2V5OiBzdHJpbmcsXG4gICAgc2NoZW1hRmllbGRzOiBSZWNvcmQ8c3RyaW5nLCBEQkZpZWxkQXR0cmlidXRlPlxuICApOiBib29sZWFuIHtcbiAgICAvLyBBIGZpZWxkIGlzIGEgcmVsYXRpb25zaGlwIGZpZWxkIGlmIGl0IGhhcyBhICdyZWZlcmVuY2VzJyBwcm9wZXJ0eSBkZWZpbmVkXG4gICAgcmV0dXJuIHNjaGVtYUZpZWxkc1tmaWVsZEtleV0/LnJlZmVyZW5jZXMgIT09IHVuZGVmaW5lZDtcbiAgfVxuICAvKipcbiAgICogRXh0cmFjdHMgYSBzaW5nbGUgSUQgdmFsdWUgZnJvbSBhIFBheWxvYWQgd2hlcmUgY2xhdXNlIGlmIGl0IHJlcHJlc2VudHMgYSBzaW1wbGUgSUQgcXVlcnkuXG4gICAqXG4gICAqIFRoaXMgZnVuY3Rpb24gYW5hbHl6ZXMgYSBQYXlsb2FkIHdoZXJlIGNsYXVzZSB0byBkZXRlcm1pbmUgaWYgaXQncyBhIHNpbXBsZSBxdWVyeSBmb3IgYVxuICAgKiBzaW5nbGUgZG9jdW1lbnQgYnkgSUQuIEl0IHN1cHBvcnRzIGJvdGggJ2lkJyBhbmQgJ19pZCcgZmllbGRzIHdpdGggJ2VxdWFscycgb3IgJ2NvbnRhaW5zJ1xuICAgKiBvcGVyYXRvcnMuIFRoaXMgaXMgdXNlZnVsIGZvciBvcHRpbWl6aW5nIHF1ZXJpZXMgd2hlbiB3ZSBvbmx5IG5lZWQgdG8gZmV0Y2ggYSBzaW5nbGUgZG9jdW1lbnQuXG4gICAqXG4gICAqIEBwYXJhbSB3aGVyZSAtIFRoZSBQYXlsb2FkIHdoZXJlIGNsYXVzZSB0byBhbmFseXplXG4gICAqIEByZXR1cm5zIFRoZSBJRCB2YWx1ZSAoc3RyaW5nIG9yIG51bWJlcikgaWYgdGhlIHdoZXJlIGNsYXVzZSBpcyBhIHNpbXBsZSBJRCBxdWVyeSwgbnVsbCBvdGhlcndpc2VcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gUmV0dXJucyAnMTIzJyBmb3IgYSBzaW1wbGUgZXF1YWxzIHF1ZXJ5XG4gICAqIHNpbmdsZUlkUXVlcnkoeyBpZDogeyBlcXVhbHM6ICcxMjMnIH0gfSkgLy8gJzEyMydcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gUmV0dXJucyA0NTYgZm9yIGEgc2ltcGxlIGVxdWFscyBxdWVyeSB3aXRoIG51bWJlciBJRFxuICAgKiBzaW5nbGVJZFF1ZXJ5KHsgX2lkOiB7IGVxdWFsczogNDU2IH0gfSkgLy8gNDU2XG4gICAqXG4gICAqIEBleGFtcGxlXG4gICAqIC8vIFJldHVybnMgJzc4OScgZm9yIGEgY29udGFpbnMgcXVlcnkgd2l0aCBhIHNpbmdsZSB2YWx1ZVxuICAgKiBzaW5nbGVJZFF1ZXJ5KHsgaWQ6IHsgY29udGFpbnM6IFsnNzg5J10gfSB9KSAvLyAnNzg5J1xuICAgKlxuICAgKiBAZXhhbXBsZVxuICAgKiAvLyBSZXR1cm5zIG51bGwgZm9yIGNvbXBsZXggcXVlcmllc1xuICAgKiBzaW5nbGVJZFF1ZXJ5KHsgYW5kOiBbeyBpZDogeyBlcXVhbHM6ICcxMjMnIH0gfV0gfSkgLy8gbnVsbFxuICAgKi9cbiAgZnVuY3Rpb24gc2luZ2xlSWRRdWVyeSh3aGVyZTogUGF5bG9hZFdoZXJlKSB7XG4gICAgLy8gUmV0dXJuIG51bGwgZm9yIGVtcHR5IHdoZXJlIGNsYXVzZXMgb3IgY29tcGxleCBxdWVyaWVzIHdpdGggJ2FuZCcvJ29yJyBvcGVyYXRvcnNcbiAgICBpZiAoIXdoZXJlIHx8IFwiYW5kXCIgaW4gd2hlcmUgfHwgXCJvclwiIGluIHdoZXJlKSByZXR1cm4gbnVsbDtcblxuICAgIC8vIENoZWNrIGlmIHRoZSB3aGVyZSBjbGF1c2UgY29udGFpbnMgZWl0aGVyICdpZCcgb3IgJ19pZCcgZmllbGRcbiAgICBpZiAoW1wiaWRcIiwgXCJfaWRcIl0uc29tZSgoZmllbGQpID0+IGZpZWxkIGluIHdoZXJlKSkge1xuICAgICAgLy8gRGV0ZXJtaW5lIHdoaWNoIElEIGZpZWxkIGlzIGJlaW5nIHVzZWQgKHN1cHBvcnQgYm90aCAnaWQnIGFuZCAnX2lkJylcbiAgICAgIGNvbnN0IGlkRmllbGQgPSBcImlkXCIgaW4gd2hlcmUgPyBcImlkXCIgOiBcIl9pZFwiO1xuICAgICAgY29uc3QgY29uZGl0aW9uID0gd2hlcmVbaWRGaWVsZF07XG5cbiAgICAgIC8vIFByb2Nlc3MgdGhlIGVxdWFscyBvcGVyYXRvciBjYXNlXG4gICAgICBpZiAoXG4gICAgICAgIGNvbmRpdGlvbiAmJlxuICAgICAgICB0eXBlb2YgY29uZGl0aW9uID09PSBcIm9iamVjdFwiICYmXG4gICAgICAgICFBcnJheS5pc0FycmF5KGNvbmRpdGlvbikgJiZcbiAgICAgICAgXCJlcXVhbHNcIiBpbiBjb25kaXRpb25cbiAgICAgICkge1xuICAgICAgICBjb25zdCB2YWx1ZSA9IGNvbmRpdGlvbi5lcXVhbHM7XG4gICAgICAgIC8vIE9ubHkgcmV0dXJuIHN0cmluZyBvciBudW1iZXIgSUQgdmFsdWVzXG4gICAgICAgIGlmICh0eXBlb2YgdmFsdWUgPT09IFwic3RyaW5nXCIgfHwgdHlwZW9mIHZhbHVlID09PSBcIm51bWJlclwiKSB7XG4gICAgICAgICAgcmV0dXJuIHZhbHVlO1xuICAgICAgICB9XG4gICAgICB9XG5cbiAgICAgIC8vIFByb2Nlc3MgdGhlIGNvbnRhaW5zIG9wZXJhdG9yIGNhc2Ugd2l0aCBhIHNpbmdsZSB2YWx1ZVxuICAgICAgaWYgKFxuICAgICAgICBjb25kaXRpb24gJiZcbiAgICAgICAgdHlwZW9mIGNvbmRpdGlvbiA9PT0gXCJvYmplY3RcIiAmJlxuICAgICAgICAhQXJyYXkuaXNBcnJheShjb25kaXRpb24pICYmXG4gICAgICAgIFwiY29udGFpbnNcIiBpbiBjb25kaXRpb24gJiZcbiAgICAgICAgQXJyYXkuaXNBcnJheShjb25kaXRpb24uY29udGFpbnMpICYmXG4gICAgICAgIGNvbmRpdGlvbi5jb250YWlucy5sZW5ndGggPT09IDFcbiAgICAgICkge1xuICAgICAgICBjb25zdCB2YWx1ZSA9IGNvbmRpdGlvbi5jb250YWluc1swXTtcbiAgICAgICAgLy8gT25seSByZXR1cm4gc3RyaW5nIG9yIG51bWJlciBJRCB2YWx1ZXNcbiAgICAgICAgaWYgKHR5cGVvZiB2YWx1ZSA9PT0gXCJzdHJpbmdcIiB8fCB0eXBlb2YgdmFsdWUgPT09IFwibnVtYmVyXCIpIHtcbiAgICAgICAgICByZXR1cm4gdmFsdWU7XG4gICAgICAgIH1cbiAgICAgIH1cbiAgICB9XG5cbiAgICAvLyBSZXR1cm4gbnVsbCBpZiBubyB2YWxpZCBJRCBxdWVyeSB3YXMgZm91bmRcbiAgICByZXR1cm4gbnVsbDtcbiAgfVxuXG4gIC8qKlxuICAgKiBOb3JtYWxpemVzIGRhdGEgdmFsdWVzIGJhc2VkIG9uIGZpZWxkIHR5cGUgYW5kIHJlcXVpcmVkIElEIHR5cGVcbiAgICpcbiAgICogVGhpcyBmdW5jdGlvbiBoYW5kbGVzIHR5cGUgY29udmVyc2lvbiBmb3IgcmVsYXRpb25zaGlwIGZpZWxkcyB0byBlbnN1cmVcbiAgICogSURzIGFyZSBpbiB0aGUgY29ycmVjdCBmb3JtYXQgKHN0cmluZyBvciBudW1iZXIpIGJhc2VkIG9uIHRoZSBjb25maWd1cmF0aW9uLlxuICAgKlxuICAgKiBAcGFyYW0ga2V5IC0gVGhlIGZpZWxkIGtleS9uYW1lXG4gICAqIEBwYXJhbSB2YWx1ZSAtIFRoZSB2YWx1ZSB0byBub3JtYWxpemVcbiAgICogQHBhcmFtIGlzUmVsYXRlZEZpZWxkIC0gV2hldGhlciB0aGlzIGZpZWxkIGlzIGEgcmVsYXRpb25zaGlwIGZpZWxkXG4gICAqIEBwYXJhbSBpZFR5cGUgLSBUaGUgZXhwZWN0ZWQgSUQgdHlwZSAoJ251bWJlcicgb3IgJ3RleHQnKVxuICAgKiBAcGFyYW0gaXNIYXNNYW55U2VsZWN0IC0gV2hldGhlciB0aGUgdGFyZ2V0IFBheWxvYWQgZmllbGQgaXMgYSBoYXNNYW55IHNlbGVjdFxuICAgKiAgIChlLmcuIHVzZXJzLnJvbGUpLiBPbmx5IGZpZWxkcyBvZiB0aGlzIHR5cGUgZ2V0IEJBJ3MgY29tbWEtc3RyaW5nIDwtPiBhcnJheVxuICAgKiAgIHJvbGUgY29udmVyc2lvbiDigJQgbWVtYmVyL2ludml0YXRpb24gc3RvcmUgcm9sZSBhcyBwbGFpbiB0ZXh0IGFuZCBtdXN0XG4gICAqICAgcGFzcyB0aHJvdWdoIHVudG91Y2hlZC5cbiAgICogQHJldHVybnMgVGhlIG5vcm1hbGl6ZWQgdmFsdWVcbiAgICovXG4gIGZ1bmN0aW9uIG5vcm1hbGl6ZURhdGEoe1xuICAgIGtleSxcbiAgICB2YWx1ZSxcbiAgICBpc1JlbGF0ZWRGaWVsZCxcbiAgICBpZFR5cGUsXG4gICAgaXNIYXNNYW55U2VsZWN0XG4gIH06IHtcbiAgICBrZXk6IHN0cmluZztcbiAgICB2YWx1ZTogYW55O1xuICAgIGlzUmVsYXRlZEZpZWxkOiBib29sZWFuO1xuICAgIGlkVHlwZTogXCJudW1iZXJcIiB8IFwidGV4dFwiO1xuICAgIGlzSGFzTWFueVNlbGVjdDogYm9vbGVhbjtcbiAgfSkge1xuICAgIC8vIFNraXAgcHJvY2Vzc2luZyBmb3IgbnVsbC91bmRlZmluZWQgdmFsdWVzXG4gICAgaWYgKHZhbHVlID09PSBudWxsIHx8IHZhbHVlID09PSB1bmRlZmluZWQpIHtcbiAgICAgIHJldHVybiB2YWx1ZTtcbiAgICB9XG5cbiAgICBpZiAoW1wiaWRcIiwgXCJfaWRcIl0uaW5jbHVkZXMoa2V5KSkge1xuICAgICAgaWYgKHR5cGVvZiB2YWx1ZSA9PT0gXCJzdHJpbmdcIiAmJiBpZFR5cGUgPT09IFwibnVtYmVyXCIpIHtcbiAgICAgICAgY29uc3QgcGFyc2VkID0gTnVtYmVyKHZhbHVlKTtcbiAgICAgICAgaWYgKCFpc05hTihwYXJzZWQpKSB7XG4gICAgICAgICAgZGVidWdMb2coW1xuICAgICAgICAgICAgYElEIGNvbnZlcnNpb246ICR7a2V5fSBjb252ZXJ0aW5nIHN0cmluZyBJRCB0byBudW1iZXJgLFxuICAgICAgICAgICAgeyBvcmlnaW5hbDogdmFsdWUsIGNvbnZlcnRlZDogcGFyc2VkIH1cbiAgICAgICAgICBdKTtcbiAgICAgICAgICByZXR1cm4gcGFyc2VkO1xuICAgICAgICB9XG4gICAgICB9XG4gICAgICBpZiAodHlwZW9mIHZhbHVlID09PSBcIm51bWJlclwiICYmIGlkVHlwZSA9PT0gXCJ0ZXh0XCIpIHtcbiAgICAgICAgY29uc3Qgc3RyaW5nSWQgPSBTdHJpbmcodmFsdWUpO1xuICAgICAgICBkZWJ1Z0xvZyhbXG4gICAgICAgICAgYElEIGNvbnZlcnNpb246ICR7a2V5fSBjb252ZXJ0aW5nIG51bWJlciBJRCB0byBzdHJpbmdgLFxuICAgICAgICAgIHsgb3JpZ2luYWw6IHZhbHVlLCBjb252ZXJ0ZWQ6IHN0cmluZ0lkIH1cbiAgICAgICAgXSk7XG4gICAgICAgIHJldHVybiBzdHJpbmdJZDtcbiAgICAgIH1cbiAgICB9XG5cbiAgICAvLyBPbmx5IHByb2Nlc3MgcmVsYXRpb25zaGlwIGZpZWxkcyB0aGF0IG5lZWQgdHlwZSBjb252ZXJzaW9uXG4gICAgaWYgKGlzUmVsYXRlZEZpZWxkKSB7XG4gICAgICAvLyBIYW5kbGUgc2luZ2xlIElEIHZhbHVlIGNvbnZlcnNpb25cbiAgICAgIGlmICh0eXBlb2YgdmFsdWUgPT09IFwic3RyaW5nXCIgJiYgaWRUeXBlID09PSBcIm51bWJlclwiKSB7XG4gICAgICAgIGNvbnN0IHBhcnNlZCA9IE51bWJlcih2YWx1ZSk7XG4gICAgICAgIGlmICghaXNOYU4ocGFyc2VkKSkge1xuICAgICAgICAgIGRlYnVnTG9nKFtcbiAgICAgICAgICAgIGBJRCBjb252ZXJzaW9uOiAke2tleX0gY29udmVydGluZyBzdHJpbmcgSUQgdG8gbnVtYmVyYCxcbiAgICAgICAgICAgIHsgb3JpZ2luYWw6IHZhbHVlLCBjb252ZXJ0ZWQ6IHBhcnNlZCB9XG4gICAgICAgICAgXSk7XG4gICAgICAgICAgcmV0dXJuIHBhcnNlZDtcbiAgICAgICAgfVxuICAgICAgfSBlbHNlIGlmICh0eXBlb2YgdmFsdWUgPT09IFwibnVtYmVyXCIgJiYgaWRUeXBlID09PSBcInRleHRcIikge1xuICAgICAgICBjb25zdCBzdHJpbmdJZCA9IFN0cmluZyh2YWx1ZSk7XG4gICAgICAgIGRlYnVnTG9nKFtcbiAgICAgICAgICBgSUQgY29udmVyc2lvbjogJHtrZXl9IGNvbnZlcnRpbmcgbnVtYmVyIElEIHRvIHN0cmluZ2AsXG4gICAgICAgICAgeyBvcmlnaW5hbDogdmFsdWUsIGNvbnZlcnRlZDogc3RyaW5nSWQgfVxuICAgICAgICBdKTtcbiAgICAgICAgcmV0dXJuIHN0cmluZ0lkO1xuICAgICAgfVxuXG4gICAgICAvLyBIYW5kbGUgYXJyYXkgb2YgSURzIC0gbWFwIGVhY2ggdmFsdWUgdG8gdGhlIGNvcnJlY3QgdHlwZVxuICAgICAgaWYgKEFycmF5LmlzQXJyYXkodmFsdWUpKSB7XG4gICAgICAgIHJldHVybiB2YWx1ZS5tYXAoKGlkKSA9PiB7XG4gICAgICAgICAgLy8gU2tpcCBudWxsL3VuZGVmaW5lZCB2YWx1ZXMgaW4gYXJyYXlzXG4gICAgICAgICAgaWYgKGlkID09PSBudWxsIHx8IGlkID09PSB1bmRlZmluZWQpIHJldHVybiBpZDtcblxuICAgICAgICAgIGlmIChpZFR5cGUgPT09IFwibnVtYmVyXCIgJiYgdHlwZW9mIGlkID09PSBcInN0cmluZ1wiKSB7XG4gICAgICAgICAgICBjb25zdCBwYXJzZWQgPSBOdW1iZXIoaWQpO1xuICAgICAgICAgICAgcmV0dXJuICFpc05hTihwYXJzZWQpID8gcGFyc2VkIDogaWQ7XG4gICAgICAgICAgfSBlbHNlIGlmIChpZFR5cGUgPT09IFwidGV4dFwiICYmIHR5cGVvZiBpZCA9PT0gXCJudW1iZXJcIikge1xuICAgICAgICAgICAgcmV0dXJuIFN0cmluZyhpZCk7XG4gICAgICAgICAgfVxuICAgICAgICAgIHJldHVybiBpZDtcbiAgICAgICAgfSk7XG4gICAgICB9XG4gICAgfVxuXG4gICAgLy8gSGFuZGxlIHJvbGUgZmllbGRzIChjb21pbmcgZnJvbSBiZXR0ZXItYXV0aCwgd2lsbCBiZSBhIHNpbmdsZSBzdHJpbmdcbiAgICAvLyBzZXBhcmF0ZWQgYnkgY29tbWFzIGlmIHRoZXJlIGFyZSBtdWx0aXBsZSByb2xlcykuIFRoaXMgY29udmVyc2lvbiBvbmx5XG4gICAgLy8gYXBwbGllcyB3aGVuIHRoZSB0YXJnZXQgUGF5bG9hZCBmaWVsZCBpcyBhIGhhc01hbnkgc2VsZWN0IChlLmcuXG4gICAgLy8gdXNlcnMucm9sZSkg4oCUIG1lbWJlci9pbnZpdGF0aW9uIHN0b3JlIHJvbGUgYXMgcGxhaW4gdGV4dCBob2xkaW5nIEJBJ3NcbiAgICAvLyBjb21tYS1zdHJpbmcgYW5kIG11c3Qgbm90IGJlIGZvcmNlLWNvbnZlcnRlZCBpbnRvIGFuIGFycmF5ICgjMTEyKS5cbiAgICAvLyBDYXNpbmcgaXMgcHJlc2VydmVkIChubyAudG9Mb3dlckNhc2UoKSkgc28gY29uZmlndXJlZCByb2xlcyBsaWtlXG4gICAgLy8gXCJvcmdPd25lclwiIHN1cnZpdmUgc2VsZWN0IHZhbGlkYXRpb24gLyBhZG1pblJvbGVzIGNoZWNrcyAoQURBUFRFUi0xMCkuXG4gICAgaWYgKChrZXkgPT09IFwicm9sZVwiIHx8IGtleSA9PT0gXCJyb2xlc1wiKSAmJiBpc0hhc01hbnlTZWxlY3QpIHtcbiAgICAgIGlmIChBcnJheS5pc0FycmF5KHZhbHVlKSkge1xuICAgICAgICByZXR1cm4gdmFsdWUubWFwKChyb2xlOiBzdHJpbmcpID0+XG4gICAgICAgICAgdHlwZW9mIHJvbGUgPT09IFwic3RyaW5nXCIgPyByb2xlLnRyaW0oKSA6IHJvbGVcbiAgICAgICAgKTtcbiAgICAgIH1cbiAgICAgIGlmICh0eXBlb2YgdmFsdWUgPT09IFwic3RyaW5nXCIpIHtcbiAgICAgICAgcmV0dXJuIHZhbHVlLnNwbGl0KFwiLFwiKS5tYXAoKHJvbGU6IHN0cmluZykgPT4gcm9sZS50cmltKCkpO1xuICAgICAgfVxuICAgICAgcmV0dXJuIHZhbHVlO1xuICAgIH1cblxuICAgIC8vIFJldHVybiBvcmlnaW5hbCB2YWx1ZSBpZiBubyBjb252ZXJzaW9uIHdhcyBuZWVkZWQgb3IgYXBwbGljYWJsZVxuICAgIHJldHVybiB2YWx1ZTtcbiAgfVxuXG4gIC8qKlxuICAgKiBUcmFuc2Zvcm1zIGlucHV0IGRhdGEgZnJvbSBiZXR0ZXItYXV0aCB0byBQYXlsb2FkIENNUyBmb3JtYXRcbiAgICpcbiAgICogVGhpcyBmdW5jdGlvbiBoYW5kbGVzOlxuICAgKiAxLiBGaWVsZCBuYW1lIG1hcHBpbmcgYWNjb3JkaW5nIHRvIHNjaGVtYSBkZWZpbml0aW9uc1xuICAgKiAyLiBJRCB0eXBlIGNvbnZlcnNpb24gZm9yIHJlbGF0aW9uc2hpcCBmaWVsZHNcbiAgICogMy4gUHJvcGVyIGRhdGEgbm9ybWFsaXphdGlvbiBiYXNlZCBvbiBmaWVsZCB0eXBlc1xuICAgKlxuICAgKiBAcGFyYW0gZGF0YSAtIFRoZSBpbnB1dCBkYXRhIGZyb20gYmV0dGVyLWF1dGhcbiAgICogQHBhcmFtIG1vZGVsIC0gVGhlIG1vZGVsIG5hbWUgaW4gdGhlIHNjaGVtYVxuICAgKiBAcGFyYW0gaWRUeXBlIC0gVGhlIGV4cGVjdGVkIElEIHR5cGUgKCdudW1iZXInIG9yICd0ZXh0JylcbiAgICogQHJldHVybnMgVHJhbnNmb3JtZWQgZGF0YSBjb21wYXRpYmxlIHdpdGggUGF5bG9hZCBDTVNcbiAgICovXG4gIGZ1bmN0aW9uIHRyYW5zZm9ybUlucHV0KHtcbiAgICBkYXRhLFxuICAgIG1vZGVsOiByYXdNb2RlbCxcbiAgICBpZFR5cGUsXG4gICAgcGF5bG9hZFxuICB9OiB7XG4gICAgZGF0YTogUmVjb3JkPHN0cmluZywgYW55PjtcbiAgICBtb2RlbDogTW9kZWxLZXk7XG4gICAgaWRUeXBlOiBcIm51bWJlclwiIHwgXCJ0ZXh0XCI7XG4gICAgcGF5bG9hZDogQmFzZVBheWxvYWQ7XG4gIH0pOiBSZWNvcmQ8c3RyaW5nLCBhbnk+IHtcbiAgICBjb25zdCBtb2RlbCA9IHJlc29sdmVNb2RlbEtleShyYXdNb2RlbCk7XG4gICAgY29uc3QgdHJhbnNmb3JtZWREYXRhOiBSZWNvcmQ8c3RyaW5nLCBhbnk+ID0ge307XG4gICAgY29uc3Qgc2NoZW1hRmllbGRzID0gc2NoZW1hPy5bbW9kZWxdPy5maWVsZHMgPz8ge307XG5cbiAgICAvLyBQcm9jZXNzIGVhY2ggZmllbGQgaW4gdGhlIGlucHV0IGRhdGFcbiAgICBPYmplY3QuZW50cmllcyhkYXRhKS5mb3JFYWNoKChba2V5LCB2YWx1ZV0pID0+IHtcbiAgICAgIC8vIFNraXAgdW5kZWZpbmVkIHZhbHVlcyAoYnV0IGFsbG93IG51bGwgdGhyb3VnaCB0byBjbGVhciBmaWVsZHMpXG4gICAgICBpZiAodmFsdWUgPT09IHVuZGVmaW5lZCkge1xuICAgICAgICByZXR1cm47XG4gICAgICB9XG5cbiAgICAgIC8vIEdldCB0aGUgbWFwcGVkIGZpZWxkIG5hbWUgZnJvbSBzY2hlbWEgKGlmIGFueSlcbiAgICAgIGNvbnN0IHNjaGVtYUZpZWxkTmFtZSA9IHNjaGVtYUZpZWxkc1trZXldPy5maWVsZE5hbWU7XG4gICAgICBjb25zdCB0YXJnZXRGaWVsZE5hbWUgPSBzY2hlbWFGaWVsZE5hbWUgfHwga2V5O1xuXG4gICAgICAvLyBDaGVjayBQYXlsb2FkIHNjaGVtYSBmb3IgcmVsYXRpb25zaGlwIGZpZWxkc1xuICAgICAgY29uc3QgY29sbGVjdGlvblNsdWcgPSBnZXRDb2xsZWN0aW9uU2x1Zyhtb2RlbCk7XG4gICAgICBjb25zdCBpc1BheWxvYWRSZWwgPSBpc1BheWxvYWRSZWxhdGlvbnNoaXAoXG4gICAgICAgIHBheWxvYWQsXG4gICAgICAgIGNvbGxlY3Rpb25TbHVnLFxuICAgICAgICB0YXJnZXRGaWVsZE5hbWVcbiAgICAgICk7XG5cbiAgICAgIC8vIERldGVybWluZSBpZiB0aGlzIGlzIGEgcmVsYXRpb25zaGlwIGZpZWxkXG4gICAgICBjb25zdCBpc1JlbGF0ZWRGaWVsZCA9XG4gICAgICAgIGlzUmVsYXRpb25zaGlwRmllbGQoa2V5LCBzY2hlbWFGaWVsZHMpIHx8IGlzUGF5bG9hZFJlbDtcblxuICAgICAgLy8gRGV0ZXJtaW5lIGlmIHRoZSB0YXJnZXQgUGF5bG9hZCBmaWVsZCBpcyBhIGhhc01hbnkgc2VsZWN0IChlLmcuXG4gICAgICAvLyB1c2Vycy5yb2xlKSDigJQgb25seSB0aGVzZSBnZXQgQkEncyBjb21tYS1zdHJpbmcgPC0+IGFycmF5IHJvbGVcbiAgICAgIC8vIGNvbnZlcnNpb24gKCMxMTIpLlxuICAgICAgY29uc3QgaXNIYXNNYW55U2VsZWN0ID0gaXNIYXNNYW55U2VsZWN0RmllbGQoXG4gICAgICAgIHBheWxvYWQsXG4gICAgICAgIGNvbGxlY3Rpb25TbHVnLFxuICAgICAgICB0YXJnZXRGaWVsZE5hbWVcbiAgICAgICk7XG5cbiAgICAgIC8vIE5vcm1hbGl6ZSB0aGUgZGF0YSB2YWx1ZSBiYXNlZCBvbiBmaWVsZCB0eXBlIGFuZCBJRCB0eXBlXG4gICAgICBjb25zdCBub3JtYWxpemVkRGF0YSA9IG5vcm1hbGl6ZURhdGEoe1xuICAgICAgICBpZFR5cGUsXG4gICAgICAgIGtleSxcbiAgICAgICAgdmFsdWUsXG4gICAgICAgIGlzUmVsYXRlZEZpZWxkLFxuICAgICAgICBpc0hhc01hbnlTZWxlY3RcbiAgICAgIH0pO1xuXG4gICAgICBjb25zdCB0YXJnZXRGaWVsZEtleSA9IGdldENvbGxlY3Rpb25GaWVsZE5hbWVCeUZpZWxkS2V5VW50eXBlZChcbiAgICAgICAgZ2V0Q29sbGVjdGlvbkJ5TW9kZWxLZXkocGF5bG9hZC5jb2xsZWN0aW9ucywgbW9kZWwpLFxuICAgICAgICB0YXJnZXRGaWVsZE5hbWVcbiAgICAgICk7XG4gICAgICB0cmFuc2Zvcm1lZERhdGFbdGFyZ2V0RmllbGRLZXldID0gbm9ybWFsaXplZERhdGE7XG4gICAgfSk7XG5cbiAgICByZXR1cm4gdHJhbnNmb3JtZWREYXRhO1xuICB9XG5cbiAgLyoqXG4gICAqIENoZWNrcyBpZiBhIHZhbHVlIGlzIGEgUGF5bG9hZCBqb2luIHJlc3VsdCAoaGFzIGRvY3MgYXJyYXkgc3RydWN0dXJlKVxuICAgKi9cbiAgZnVuY3Rpb24gaXNKb2luUmVzdWx0KFxuICAgIHZhbHVlOiBhbnlcbiAgKTogdmFsdWUgaXMgeyBkb2NzOiBhbnlbXTsgaGFzTmV4dFBhZ2U/OiBib29sZWFuOyB0b3RhbERvY3M/OiBudW1iZXIgfSB7XG4gICAgcmV0dXJuIChcbiAgICAgIHZhbHVlICE9PSBudWxsICYmXG4gICAgICB0eXBlb2YgdmFsdWUgPT09IFwib2JqZWN0XCIgJiZcbiAgICAgIFwiZG9jc1wiIGluIHZhbHVlICYmXG4gICAgICBBcnJheS5pc0FycmF5KHZhbHVlLmRvY3MpXG4gICAgKTtcbiAgfVxuXG4gIC8qKlxuICAgKiBGbGF0dGVucyBhIFBheWxvYWQgam9pbiByZXN1bHQgdG8ganVzdCB0aGUgYXJyYXkgb2YgZG9jdW1lbnRzLlxuICAgKiBIYW5kbGVzIGJvdGggZGlyZWN0IGRvY3VtZW50cyBhbmQgcG9seW1vcnBoaWMgeyByZWxhdGlvblRvLCB2YWx1ZSB9IGZvcm1hdC5cbiAgICovXG4gIGZ1bmN0aW9uIGZsYXR0ZW5Kb2luUmVzdWx0KGpvaW5SZXN1bHQ6IHsgZG9jczogYW55W10gfSk6IGFueVtdIHtcbiAgICByZXR1cm4gam9pblJlc3VsdC5kb2NzLm1hcCgoaXRlbSkgPT4ge1xuICAgICAgLy8gSGFuZGxlIHBvbHltb3JwaGljIGpvaW4gZm9ybWF0OiB7IHJlbGF0aW9uVG86IHN0cmluZywgdmFsdWU6IGRvYyB9XG4gICAgICBpZiAoXG4gICAgICAgIGl0ZW0gJiZcbiAgICAgICAgdHlwZW9mIGl0ZW0gPT09IFwib2JqZWN0XCIgJiZcbiAgICAgICAgXCJ2YWx1ZVwiIGluIGl0ZW0gJiZcbiAgICAgICAgXCJyZWxhdGlvblRvXCIgaW4gaXRlbVxuICAgICAgKSB7XG4gICAgICAgIHJldHVybiBpdGVtLnZhbHVlO1xuICAgICAgfVxuICAgICAgcmV0dXJuIGl0ZW07XG4gICAgfSk7XG4gIH1cblxuICAvKipcbiAgICogVHJhbnNmb3JtcyBQYXlsb2FkIENNUyBkb2N1bWVudCBvdXRwdXQgdG8gbWF0Y2ggQmV0dGVyQXV0aCBzY2hlbWEgZXhwZWN0YXRpb25zLlxuICAgKlxuICAgKiBUaGlzIGZ1bmN0aW9uIGhhbmRsZXMgc2V2ZXJhbCBjcml0aWNhbCB0cmFuc2Zvcm1hdGlvbnM6XG4gICAqXG4gICAqIDEuIElEIENvbnZlcnNpb246IEVuc3VyZXMgYWxsIElEIGZpZWxkcyBhcmUgc3RyaW5ncyBhcyByZXF1aXJlZCBieSBCZXR0ZXJBdXRoXG4gICAqICAgIChzZWU6IGh0dHBzOi8vZ2l0aHViLmNvbS9iZXR0ZXItYXV0aC9iZXR0ZXItYXV0aC9ibG9iL21haW4vcGFja2FnZXMvYmV0dGVyLWF1dGgvc3JjL2RiL3NjaGVtYS50cyNMMTI1KVxuICAgKlxuICAgKiAyLiBSZWxhdGlvbnNoaXAgRmllbGQgTWFwcGluZzogQWxpZ25zIHJlbGF0aW9uc2hpcCBmaWVsZHMgd2l0aCBCZXR0ZXJBdXRoIHNjaGVtYSBuYW1pbmcgY29udmVudGlvbnNcbiAgICogICAgYW5kIGVuc3VyZXMgcHJvcGVyIElEIHR5cGUgaGFuZGxpbmdcbiAgICpcbiAgICogMy4gRGF0ZSBDb252ZXJzaW9uOiBUcmFuc2Zvcm1zIGRhdGUgc3RyaW5ncyBmcm9tIFBheWxvYWQgaW50byBEYXRlIG9iamVjdHMgZm9yIEJldHRlckF1dGhcbiAgICpcbiAgICogNC4gSm9pbiBSZXN1bHQgRmxhdHRlbmluZzogQ29udmVydHMgUGF5bG9hZCdzIHsgZG9jczogWy4uLl0gfSBqb2luIGZvcm1hdCB0byBwbGFpbiBhcnJheXNcbiAgICpcbiAgICogTm90ZTogV2hpbGUgc2V0dGluZyBkZXB0aDogMSBpbiBQYXlsb2FkIG9wZXJhdGlvbnMgc2ltcGxpZmllcyB0aGlzIHByb2Nlc3MgYnkgYXZvaWRpbmdcbiAgICogZGVlcGx5IG5lc3RlZCBvYmplY3RzLCB3ZSBtYWludGFpbiBjb21wcmVoZW5zaXZlIGNoZWNrcyBmb3Igcm9idXN0bmVzcy5cbiAgICpcbiAgICogQHBhcmFtIGRvYyAtIFRoZSBkb2N1bWVudCByZXR1cm5lZCBmcm9tIFBheWxvYWQgQ01TXG4gICAqIEBwYXJhbSBtb2RlbCAtIFRoZSBtb2RlbCBuYW1lIGluIHRoZSBCZXR0ZXJBdXRoIHNjaGVtYVxuICAgKiBAcmV0dXJucyBUaGUgdHJhbnNmb3JtZWQgZG9jdW1lbnQgY29tcGF0aWJsZSB3aXRoIEJldHRlckF1dGhcbiAgICovXG4gIGZ1bmN0aW9uIHRyYW5zZm9ybU91dHB1dDxUIGV4dGVuZHMgUmVjb3JkPHN0cmluZywgYW55PiB8IG51bGw+KHtcbiAgICBkb2MsXG4gICAgbW9kZWw6IHJhd01vZGVsLFxuICAgIHBheWxvYWRcbiAgfToge1xuICAgIGRvYzogVDtcbiAgICBtb2RlbDogTW9kZWxLZXk7XG4gICAgcGF5bG9hZDogQmFzZVBheWxvYWQ7XG4gIH0pOiBUIHtcbiAgICBpZiAoIWRvYyB8fCB0eXBlb2YgZG9jICE9PSBcIm9iamVjdFwiKSByZXR1cm4gZG9jO1xuXG4gICAgY29uc3QgbW9kZWwgPSByZXNvbHZlTW9kZWxLZXkocmF3TW9kZWwpO1xuICAgIGNvbnN0IHJlc3VsdCA9IHsgLi4uZG9jIH07XG4gICAgY29uc3Qgc2NoZW1hRmllbGRzID0gc2NoZW1hPy5bbW9kZWxdPy5maWVsZHMgPz8ge307XG5cbiAgICAvLyBJZGVudGlmeSByZWxhdGlvbnNoaXAgZmllbGRzIHdpdGggY3VzdG9tIGZpZWxkIG5hbWUgbWFwcGluZ3NcbiAgICBjb25zdCByZWxhdGlvbnNoaXBGaWVsZHMgPSBPYmplY3QuZnJvbUVudHJpZXMoXG4gICAgICBPYmplY3QuZW50cmllcyhzY2hlbWFGaWVsZHMpLmZpbHRlcigoW2tleV0pID0+IHtcbiAgICAgICAgaWYgKGlzUmVsYXRpb25zaGlwRmllbGQoa2V5LCBzY2hlbWFGaWVsZHMpKSByZXR1cm4gdHJ1ZTtcblxuICAgICAgICAvLyBBbHNvIGNoZWNrIHBheWxvYWQgc2NoZW1hXG4gICAgICAgIGNvbnN0IGZpZWxkTmFtZSA9IHNjaGVtYUZpZWxkc1trZXldPy5maWVsZE5hbWUgfHwga2V5O1xuICAgICAgICBjb25zdCBjb2xsZWN0aW9uU2x1ZyA9IGdldENvbGxlY3Rpb25TbHVnKG1vZGVsKTtcbiAgICAgICAgcmV0dXJuIGlzUGF5bG9hZFJlbGF0aW9uc2hpcChwYXlsb2FkLCBjb2xsZWN0aW9uU2x1ZywgZmllbGROYW1lKTtcbiAgICAgIH0pXG4gICAgKTtcbiAgICBjb25zdCBkYXRlRmllbGRzID0gT2JqZWN0LmZyb21FbnRyaWVzKFxuICAgICAgT2JqZWN0LmVudHJpZXMoc2NoZW1hRmllbGRzKS5maWx0ZXIoKFtfLCB2YWx1ZV0pID0+IHZhbHVlLnR5cGUgPT09IFwiZGF0ZVwiKVxuICAgICk7XG5cbiAgICAvLyBGaXJzdCBtYWtlIHN1cmUgYWxsIHRoZSBmaWVsZHMga2V5cyBhcmUgY29ycmVjdFxuICAgIE9iamVjdC5rZXlzKHJlc3VsdCkuZm9yRWFjaCgoa2V5KSA9PiB7XG4gICAgICBjb25zdCB0YXJnZXRGaWVsZEtleSA9IGdldEZpZWxkS2V5QnlDb2xsZWN0aW9uRmllbGROYW1lKFxuICAgICAgICBnZXRDb2xsZWN0aW9uQnlNb2RlbEtleShwYXlsb2FkLmNvbGxlY3Rpb25zLCBtb2RlbCksXG4gICAgICAgIGtleVxuICAgICAgKTtcbiAgICAgIGlmICh0YXJnZXRGaWVsZEtleSAhPT0ga2V5KSB7XG4gICAgICAgIHJlc3VsdFt0YXJnZXRGaWVsZEtleV0gPSByZXN1bHRba2V5XTtcbiAgICAgICAgZGVsZXRlIHJlc3VsdFtrZXldO1xuICAgICAgfVxuICAgIH0pO1xuXG4gICAgT2JqZWN0LmVudHJpZXMoZG9jKS5mb3JFYWNoKChba2V5LCB2YWx1ZV0pID0+IHtcbiAgICAgIGlmICh2YWx1ZSA9PT0gbnVsbCB8fCB2YWx1ZSA9PT0gdW5kZWZpbmVkKSByZXR1cm47XG5cbiAgICAgIGNvbnN0IHRhcmdldEZpZWxkS2V5ID0gZ2V0RmllbGRLZXlCeUNvbGxlY3Rpb25GaWVsZE5hbWUoXG4gICAgICAgIGdldENvbGxlY3Rpb25CeU1vZGVsS2V5KHBheWxvYWQuY29sbGVjdGlvbnMsIG1vZGVsKSxcbiAgICAgICAga2V5XG4gICAgICApO1xuXG4gICAgICAvLyBDb252ZXJ0IElEIGZpZWxkcyB0byBzdHJpbmdzIGZvciBCZXR0ZXJBdXRoIGNvbXBhdGliaWxpdHlcbiAgICAgIGlmIChbXCJpZFwiLCBcIl9pZFwiXS5pbmNsdWRlcyhrZXkpKSB7XG4gICAgICAgIHJlc3VsdFt0YXJnZXRGaWVsZEtleV0gPSBTdHJpbmcodmFsdWUpO1xuICAgICAgICByZXR1cm47XG4gICAgICB9XG5cdCAgICBcbiAgICAgIC8vIENvbnZlcnQgcm9sZSBhcnJheSB0byBjb21tYSBzZXBhcmF0ZWQgc3RyaW5nXG4gICAgICBpZiAoKHRhcmdldEZpZWxkS2V5ID09PSBcInJvbGVcIiB8fCB0YXJnZXRGaWVsZEtleSA9PT0gXCJyb2xlc1wiKSAmJiBBcnJheS5pc0FycmF5KHZhbHVlKSkge1xuXHRcdFx0XHRyZXN1bHRbdGFyZ2V0RmllbGRLZXldID0gdmFsdWUuam9pbihcIixcIilcblx0XHRcdH1cbiAgICAgIFxuICAgICAgLy8gRmxhdHRlbiBqb2luIHJlc3VsdHMgZnJvbSB7IGRvY3M6IFsuLi5dIH0gdG8gcGxhaW4gYXJyYXlzLFxuICAgICAgLy8gdGhlbiB0cmFuc2Zvcm0gZWFjaCBuZXN0ZWQgZG9jdW1lbnQgc28gcmVsYXRpb25zaGlwIGZpZWxkc1xuICAgICAgLy8gKGUuZy4gbWVtYmVyLnVzZXJJZCkgYXJlIG5vcm1hbGl6ZWQgdG8gc3RyaW5nIElEcyBmb3IgQmV0dGVyQXV0aC5cbiAgICAgIGlmIChpc0pvaW5SZXN1bHQodmFsdWUpKSB7XG4gICAgICAgIGRlYnVnTG9nKFtcbiAgICAgICAgICBcInRyYW5zZm9ybU91dHB1dDogZmxhdHRlbmluZyBqb2luIHJlc3VsdFwiLFxuICAgICAgICAgIHsga2V5LCB0YXJnZXRGaWVsZEtleSwgaXNBcnJheTogQXJyYXkuaXNBcnJheSh2YWx1ZS5kb2NzKSB9XG4gICAgICAgIF0pO1xuICAgICAgICBjb25zdCBmbGF0RG9jcyA9IGZsYXR0ZW5Kb2luUmVzdWx0KHZhbHVlKTtcblxuICAgICAgICAvLyBEZXRlcm1pbmUgdGhlIEJBIG1vZGVsIGtleSBmb3IgdGhlIGpvaW5lZCBjb2xsZWN0aW9uLlxuICAgICAgICAvLyBUaGUgam9pbiBmaWVsZCBvbiB0aGUgcGFyZW50IGNvbGxlY3Rpb24gcG9pbnRzIHRvIGEgdGFyZ2V0IGNvbGxlY3Rpb247XG4gICAgICAgIC8vIHJlc29sdmUgdGhhdCBzbHVnIGJhY2sgdG8gYSBCQSBtb2RlbCBrZXkgc28gd2UgY2FuIHRyYW5zZm9ybSBuZXN0ZWQgZG9jcy5cbiAgICAgICAgY29uc3QgcGFyZW50Q29sbGVjdGlvblNsdWcgPSBnZXRDb2xsZWN0aW9uU2x1Zyhtb2RlbCk7XG4gICAgICAgIGNvbnN0IHBhcmVudENvbGxlY3Rpb24gPSBwYXlsb2FkLmNvbGxlY3Rpb25zW3BhcmVudENvbGxlY3Rpb25TbHVnXTtcbiAgICAgICAgaWYgKHBhcmVudENvbGxlY3Rpb24pIHtcbiAgICAgICAgICBjb25zdCBqb2luRmllbGQgPSBmbGF0dGVuQWxsRmllbGRzKHsgZmllbGRzOiBwYXJlbnRDb2xsZWN0aW9uLmNvbmZpZy5maWVsZHMgfSlcbiAgICAgICAgICAgIC5maW5kKChmOiBhbnkpID0+IGYudHlwZSA9PT0gXCJqb2luXCIgJiYgZi5uYW1lID09PSBrZXkpO1xuICAgICAgICAgIGlmIChqb2luRmllbGQgJiYgXCJjb2xsZWN0aW9uXCIgaW4gam9pbkZpZWxkKSB7XG4gICAgICAgICAgICBjb25zdCBqb2luZWRNb2RlbEtleSA9IHJlc29sdmVNb2RlbEtleShqb2luRmllbGQuY29sbGVjdGlvbiBhcyBzdHJpbmcpO1xuICAgICAgICAgICAgcmVzdWx0W3RhcmdldEZpZWxkS2V5XSA9IGZsYXREb2NzLm1hcCgoZDogYW55KSA9PlxuICAgICAgICAgICAgICB0cmFuc2Zvcm1PdXRwdXQoeyBkb2M6IGQsIG1vZGVsOiBqb2luZWRNb2RlbEtleSwgcGF5bG9hZCB9KVxuICAgICAgICAgICAgKTtcbiAgICAgICAgICAgIHJldHVybjtcbiAgICAgICAgICB9XG4gICAgICAgIH1cblxuICAgICAgICByZXN1bHRbdGFyZ2V0RmllbGRLZXldID0gZmxhdERvY3M7XG4gICAgICAgIHJldHVybjtcbiAgICAgIH1cblxuICAgICAgLy8gSGFuZGxlIHJlbGF0aW9uc2hpcCBmaWVsZHMgKGJvdGggcmVuYW1lZCBhbmQgbm9uLXJlbmFtZWQpXG4gICAgICBjb25zdCBvcmlnaW5hbFJlbGF0ZWRGaWVsZEtleSA9IE9iamVjdC5rZXlzKHJlbGF0aW9uc2hpcEZpZWxkcykuZmluZChcbiAgICAgICAgKGspID0+IHtcbiAgICAgICAgICBjb25zdCBtYXBwZWROYW1lID0gcmVsYXRpb25zaGlwRmllbGRzW2tdLmZpZWxkTmFtZSB8fCBrO1xuICAgICAgICAgIHJldHVybiBtYXBwZWROYW1lID09PSBrZXk7XG4gICAgICAgIH1cbiAgICAgICk7XG4gICAgICBpZiAob3JpZ2luYWxSZWxhdGVkRmllbGRLZXkpIHtcbiAgICAgICAgbm9ybWFsaXplRG9jdW1lbnRJZHMocmVzdWx0LCBvcmlnaW5hbFJlbGF0ZWRGaWVsZEtleSwga2V5LCB2YWx1ZSk7XG4gICAgICAgIHJldHVybjtcbiAgICAgIH1cblxuICAgICAgLy8gSGFuZGxlIGRhdGUgZmllbGRzIChib3RoIHJlbmFtZWQgYW5kIG5vbi1yZW5hbWVkKVxuICAgICAgY29uc3Qgb3JpZ2luYWxEYXRlRmllbGRLZXkgPSBPYmplY3Qua2V5cyhkYXRlRmllbGRzKS5maW5kKChrKSA9PiB7XG4gICAgICAgIGNvbnN0IG1hcHBlZE5hbWUgPSBkYXRlRmllbGRzW2tdLmZpZWxkTmFtZSB8fCBrO1xuICAgICAgICByZXR1cm4gbWFwcGVkTmFtZSA9PT0ga2V5O1xuICAgICAgfSk7XG4gICAgICBpZiAob3JpZ2luYWxEYXRlRmllbGRLZXkpIHtcbiAgICAgICAgLy8gQ29udmVydCBJU08gZGF0ZSBzdHJpbmdzIHRvIERhdGUgb2JqZWN0cyBmb3IgQmV0dGVyQXV0aFxuICAgICAgICByZXN1bHRbdGFyZ2V0RmllbGRLZXldID0gbmV3IERhdGUodmFsdWUpO1xuICAgICAgICByZXR1cm47XG4gICAgICB9XG4gICAgfSk7XG5cbiAgICAvLyBTdHJpcCBQYXlsb2FkLWludGVybmFsIGZpZWxkcyB0aGF0IGFyZW4ndCBwYXJ0IG9mIHRoZSBzY2hlbWEuXG4gICAgLy8gUGF5bG9hZCBpbmplY3RzIGZpZWxkcyBsaWtlIGBjb2xsZWN0aW9uYCBhbmQgaW50ZXJuYWwgbWV0YWRhdGFcbiAgICAvLyB0aGF0IGNhbGxlcnMgZG9uJ3QgZXhwZWN0LiBXZSBhbGxvdyBib3RoIEJBIHNjaGVtYSBmaWVsZHMgQU5EXG4gICAgLy8gUGF5bG9hZCBjb2xsZWN0aW9uIGZpZWxkcyDigJQgdGhpcyBlbnN1cmVzIHBsdWdpbi1hZGRlZCBmaWVsZHNcbiAgICAvLyAoZS5nLiByb2xlL3Rva2VuL3VybCBvbiBhZG1pbi1pbnZpdGF0aW9ucykgc3Vydml2ZSBldmVuIHdoZW5cbiAgICAvLyB0aGUgQkEgc2NoZW1hIGRvZXNuJ3QgZGVjbGFyZSB0aGVtLlxuICAgIGlmIChPYmplY3Qua2V5cyhzY2hlbWFGaWVsZHMpLmxlbmd0aCA+IDApIHtcbiAgICAgIGNvbnN0IGNvbGxlY3Rpb25TbHVnID0gZ2V0Q29sbGVjdGlvblNsdWcobW9kZWwpO1xuICAgICAgbGV0IHBheWxvYWRGaWVsZE5hbWVzID0gZmxhdHRlbmVkRmllbGRzQ2FjaGUuZ2V0KGNvbGxlY3Rpb25TbHVnKTtcbiAgICAgIGlmICghcGF5bG9hZEZpZWxkTmFtZXMpIHtcbiAgICAgICAgY29uc3QgY29sbGVjdGlvbiA9IHBheWxvYWQuY29sbGVjdGlvbnNbY29sbGVjdGlvblNsdWddO1xuICAgICAgICBpZiAoY29sbGVjdGlvbikge1xuICAgICAgICAgIHBheWxvYWRGaWVsZE5hbWVzID0gZmxhdHRlbkFsbEZpZWxkcyh7IGZpZWxkczogY29sbGVjdGlvbi5jb25maWcuZmllbGRzIH0pO1xuICAgICAgICAgIGZsYXR0ZW5lZEZpZWxkc0NhY2hlLnNldChjb2xsZWN0aW9uU2x1ZywgcGF5bG9hZEZpZWxkTmFtZXMpO1xuICAgICAgICB9XG4gICAgICB9XG4gICAgICBjb25zdCBwYXlsb2FkTmFtZXMgPSBuZXcgU2V0KHBheWxvYWRGaWVsZE5hbWVzPy5tYXAoKGYpID0+IGYubmFtZSkgPz8gW10pO1xuICAgICAgY29uc3QgYWxsb3dlZEtleXMgPSBuZXcgU2V0KFtcImlkXCIsIFwiX2lkXCIsIC4uLk9iamVjdC5rZXlzKHNjaGVtYUZpZWxkcyksIC4uLnBheWxvYWROYW1lc10pO1xuICAgICAgZm9yIChjb25zdCBrZXkgb2YgT2JqZWN0LmtleXMocmVzdWx0KSkge1xuICAgICAgICBpZiAoIWFsbG93ZWRLZXlzLmhhcyhrZXkpKSB7XG4gICAgICAgICAgZGVsZXRlIHJlc3VsdFtrZXldO1xuICAgICAgICB9XG4gICAgICB9XG4gICAgfVxuXG4gICAgcmV0dXJuIHJlc3VsdCBhcyBUO1xuICB9XG5cbiAgLyoqXG4gICAqIE5vcm1hbGl6ZXMgSUQgZmllbGRzIGZvciBib3RoIHByaW1hcnkgYW5kIHJlbGF0aW9uc2hpcCBkb2N1bWVudHMuXG4gICAqXG4gICAqIFRoaXMgZnVuY3Rpb24gZW5zdXJlcyBjb25zaXN0ZW50IElEIGhhbmRsaW5nIGJldHdlZW4gQmV0dGVyQXV0aCBhbmQgUGF5bG9hZCBDTVMgYnk6XG4gICAqIDEuIENvbnZlcnRpbmcgYWxsIElEcyB0byBzdHJpbmdzIGZvciBCZXR0ZXJBdXRoIChzdG9yZWQgaW4gb3JpZ2luYWxLZXkpXG4gICAqIDIuIFByZXNlcnZpbmcgb3JpZ2luYWwgSUQgdHlwZXMgZm9yIFBheWxvYWQgQ01TIChzdG9yZWQgaW4gZmllbGROYW1lKVxuICAgKlxuICAgKiBUaGUgZnVuY3Rpb24gaGFuZGxlcyB2YXJpb3VzIElEIGZvcm1hdHM6XG4gICAqIC0gUHJpbWl0aXZlIHZhbHVlcyAoc3RyaW5nL251bWJlciBJRHMpXG4gICAqIC0gT2JqZWN0IHJlZmVyZW5jZXMgd2l0aCBJRCBwcm9wZXJ0aWVzXG4gICAqIC0gQXJyYXlzIG9mIGVpdGhlciBwcmltaXRpdmUgSURzIG9yIG9iamVjdCByZWZlcmVuY2VzXG4gICAqXG4gICAqIEBwYXJhbSByZXN1bHQgLSBUaGUgcmVzdWx0IG9iamVjdCBiZWluZyB0cmFuc2Zvcm1lZFxuICAgKiBAcGFyYW0gb3JpZ2luYWxLZXkgLSBUaGUgb3JpZ2luYWwgZmllbGQga2V5IGZyb20gQmV0dGVyQXV0aCBzY2hlbWFcbiAgICogQHBhcmFtIGZpZWxkTmFtZSAtIFRoZSByZW5hbWVkIGZpZWxkIGFzIHVzZWQgaW4gUGF5bG9hZCBDTVNcbiAgICogQHBhcmFtIHZhbHVlIC0gVGhlIElEIHZhbHVlIHRvIG5vcm1hbGl6ZSAocHJpbWl0aXZlLCBvYmplY3QsIG9yIGFycmF5KVxuICAgKi9cbiAgZnVuY3Rpb24gbm9ybWFsaXplRG9jdW1lbnRJZHMoXG4gICAgcmVzdWx0OiBSZWNvcmQ8c3RyaW5nLCBhbnk+LFxuICAgIG9yaWdpbmFsS2V5OiBzdHJpbmcsXG4gICAgZmllbGROYW1lOiBzdHJpbmcsXG4gICAgdmFsdWU6IGFueVxuICApOiB2b2lkIHtcbiAgICAvLyBDYXNlIDE6IFByaW1pdGl2ZSBJRCB2YWx1ZSAoc3RyaW5nIG9yIG51bWJlcilcbiAgICBpZiAodHlwZW9mIHZhbHVlID09PSBcInN0cmluZ1wiIHx8IHR5cGVvZiB2YWx1ZSA9PT0gXCJudW1iZXJcIikge1xuICAgICAgLy8gRm9yIFBheWxvYWQ6IEtlZXAgb3JpZ2luYWwgdHlwZSDigJQgYnV0IG9ubHkgdW5kZXIgYSBkaXN0aW5jdCBrZXkuXG4gICAgICAvLyBXaGVuIGZpZWxkTmFtZSA9PT0gb3JpZ2luYWxLZXkgKG5vIHJlbmFtZSBjb25maWd1cmVkIGZvciB0aGlzXG4gICAgICAvLyBmaWVsZCksIHdyaXRpbmcgaGVyZSB3b3VsZCBiZSBpbW1lZGlhdGVseSBjbG9iYmVyZWQgYnkgdGhlXG4gICAgICAvLyBCZXR0ZXJBdXRoIHN0cmluZyBJRCBiZWxvdywgd2hpY2ggaXMgZXhhY3RseSB3aGF0IHdlIHdhbnQ6IEJBXG4gICAgICAvLyBtdXN0IGFsd2F5cyByZWNlaXZlIGEgc3RyaW5nIElEIHVuZGVyIGl0cyBvd24gZmllbGQga2V5LlxuICAgICAgaWYgKGZpZWxkTmFtZSAhPT0gb3JpZ2luYWxLZXkpIHtcbiAgICAgICAgcmVzdWx0W2ZpZWxkTmFtZV0gPSB2YWx1ZTtcbiAgICAgIH1cbiAgICAgIC8vIEZvciBCZXR0ZXJBdXRoOiBBbHdheXMgdXNlIHN0cmluZyBJRHMuIFdyaXR0ZW4gbGFzdCBzbyBpdCBhbHdheXNcbiAgICAgIC8vIHdpbnMgb24gdGhlIEJBIGZpZWxkIGtleSwgZXZlbiB3aGVuIGZpZWxkTmFtZSA9PT0gb3JpZ2luYWxLZXkuXG4gICAgICByZXN1bHRbb3JpZ2luYWxLZXldID0gU3RyaW5nKHZhbHVlKTtcbiAgICAgIHJldHVybjtcbiAgICB9XG5cbiAgICAvLyBDYXNlIDI6IE9iamVjdCB3aXRoIElEIHByb3BlcnR5XG4gICAgaWYgKFxuICAgICAgdHlwZW9mIHZhbHVlID09PSBcIm9iamVjdFwiICYmXG4gICAgICB2YWx1ZSAhPT0gbnVsbCAmJlxuICAgICAgIUFycmF5LmlzQXJyYXkodmFsdWUpICYmXG4gICAgICBcImlkXCIgaW4gdmFsdWVcbiAgICApIHtcbiAgICAgIC8vIFByZXNlcnZlIHRoZSBwb3B1bGF0ZWQgcmVsYXRpb25zaGlwIG9iamVjdCBzbyBqb2lucyByZXR1cm4gZnVsbFxuICAgICAgLy8gZG9jdW1lbnRzIOKAlCBidXQgb25seSB1bmRlciBhIGRpc3RpbmN0IGtleS4gU2VlIENhc2UgMSBmb3Igd2h5LlxuICAgICAgaWYgKGZpZWxkTmFtZSAhPT0gb3JpZ2luYWxLZXkpIHtcbiAgICAgICAgcmVzdWx0W2ZpZWxkTmFtZV0gPSB7XG4gICAgICAgICAgLi4udmFsdWUsXG4gICAgICAgICAgaWQ6IFN0cmluZyh2YWx1ZS5pZClcbiAgICAgICAgfTtcbiAgICAgIH1cbiAgICAgIC8vIEZvciBCZXR0ZXJBdXRoOiBFeHRyYWN0IGFuZCBzdHJpbmdpZnkgdGhlIElELiBXcml0dGVuIGxhc3Qgc28gaXRcbiAgICAgIC8vIGFsd2F5cyB3aW5zIG9uIHRoZSBCQSBmaWVsZCBrZXkuXG4gICAgICByZXN1bHRbb3JpZ2luYWxLZXldID0gU3RyaW5nKHZhbHVlLmlkKTtcbiAgICAgIHJldHVybjtcbiAgICB9XG5cbiAgICAvLyBDYXNlIDM6IEFycmF5IG9mIElEcyBvciByZWZlcmVuY2VzXG4gICAgaWYgKEFycmF5LmlzQXJyYXkodmFsdWUpICYmIHZhbHVlLmxlbmd0aCA+IDApIHtcbiAgICAgIC8vIENoZWNrIGlmIGFycmF5IGNvbnRhaW5zIG9iamVjdHMgd2l0aCBJRCBwcm9wZXJ0aWVzXG4gICAgICBpZiAoXG4gICAgICAgIHZhbHVlLmV2ZXJ5KFxuICAgICAgICAgIChpdGVtKSA9PiB0eXBlb2YgaXRlbSA9PT0gXCJvYmplY3RcIiAmJiBpdGVtICE9PSBudWxsICYmIFwiaWRcIiBpbiBpdGVtXG4gICAgICAgIClcbiAgICAgICkge1xuICAgICAgICAvLyBBcnJheSBvZiBvYmplY3RzIHdpdGggSURzIOKAlCBrZWVwIGpvaW5lZCBkb2N1bWVudHMgaW50YWN0IHdoaWxlXG4gICAgICAgIC8vIG5vcm1hbGl6aW5nIElEIHR5cGUsIGJ1dCBvbmx5IHVuZGVyIGEgZGlzdGluY3Qga2V5LlxuICAgICAgICBpZiAoZmllbGROYW1lICE9PSBvcmlnaW5hbEtleSkge1xuICAgICAgICAgIHJlc3VsdFtmaWVsZE5hbWVdID0gdmFsdWUubWFwKChpdGVtKSA9PiAoe1xuICAgICAgICAgICAgLi4uaXRlbSxcbiAgICAgICAgICAgIGlkOiBTdHJpbmcoaXRlbS5pZClcbiAgICAgICAgICB9KSk7XG4gICAgICAgIH1cbiAgICAgICAgLy8gRm9yIEJldHRlckF1dGg6IGFycmF5IG9mIHN0cmluZyBJRHMsIHdyaXR0ZW4gbGFzdCBzbyBpdCB3aW5zLlxuICAgICAgICByZXN1bHRbb3JpZ2luYWxLZXldID0gdmFsdWUubWFwKChpdGVtKSA9PiBTdHJpbmcoaXRlbS5pZCkpO1xuICAgICAgfSBlbHNlIHtcbiAgICAgICAgLy8gQXJyYXkgb2YgcHJpbWl0aXZlIElEc1xuICAgICAgICBpZiAoZmllbGROYW1lICE9PSBvcmlnaW5hbEtleSkge1xuICAgICAgICAgIHJlc3VsdFtmaWVsZE5hbWVdID0gdmFsdWUubWFwKChpdGVtKSA9PiBpdGVtKTtcbiAgICAgICAgfVxuICAgICAgICByZXN1bHRbb3JpZ2luYWxLZXldID0gdmFsdWUubWFwKChpdGVtKSA9PiBTdHJpbmcoaXRlbSkpO1xuICAgICAgfVxuICAgICAgcmV0dXJuO1xuICAgIH1cblxuICAgIC8vIE5vdGU6IElmIHZhbHVlIGRvZXNuJ3QgbWF0Y2ggYW55IGV4cGVjdGVkIGZvcm1hdCwgbm8gY2hhbmdlcyBhcmUgbWFkZVxuICB9XG5cbiAgLyoqXG4gICAqIENvbnZlcnRzIGEgQmV0dGVyQXV0aCBvcGVyYXRvciB0byB0aGUgZXF1aXZhbGVudCBQYXlsb2FkIENNUyBxdWVyeSBvcGVyYXRvclxuICAgKlxuICAgKiBUaGlzIGZ1bmN0aW9uIG1hcHMgc3RhbmRhcmQgcXVlcnkgb3BlcmF0b3JzIGZyb20gQmV0dGVyQXV0aCdzIGZvcm1hdCB0b1xuICAgKiB0aGUgc3BlY2lmaWMgZm9ybWF0IGV4cGVjdGVkIGJ5IFBheWxvYWQgQ01TJ3MgcXVlcnkgZW5naW5lLlxuICAgKlxuICAgKiBAcGFyYW0gb3BlcmF0b3IgLSBUaGUgQmV0dGVyQXV0aCBvcGVyYXRvciBzdHJpbmcgKGUuZy4sICdlcScsICdndCcsICdjb250YWlucycpXG4gICAqIEBwYXJhbSB2YWx1ZSAtIFRoZSB2YWx1ZSB0byBiZSB1c2VkIHdpdGggdGhlIG9wZXJhdG9yXG4gICAqIEByZXR1cm5zIEFuIG9iamVjdCB3aXRoIHRoZSBQYXlsb2FkLWNvbXBhdGlibGUgb3BlcmF0b3IgYW5kIHZhbHVlXG4gICAqXG4gICAqIEBleGFtcGxlXG4gICAqIC8vIFJldHVybnMgeyBlcXVhbHM6ICd0ZXN0QGV4YW1wbGUuY29tJyB9XG4gICAqIG9wZXJhdG9yVG9QYXlsb2FkKCdlcScsICd0ZXN0QGV4YW1wbGUuY29tJylcbiAgICpcbiAgICogQGV4YW1wbGVcbiAgICogLy8gUmV0dXJucyB7IGdyZWF0ZXJfdGhhbjogMTAwIH1cbiAgICogb3BlcmF0b3JUb1BheWxvYWQoJ2d0JywgMTAwKVxuICAgKi9cbiAgZnVuY3Rpb24gb3BlcmF0b3JUb1BheWxvYWQoXG4gICAgb3BlcmF0b3I6IHN0cmluZyxcbiAgICB2YWx1ZTogYW55XG4gICk6IFJlY29yZDxzdHJpbmcsIGFueT4ge1xuICAgIHN3aXRjaCAob3BlcmF0b3IpIHtcbiAgICAgIGNhc2UgXCJlcVwiOlxuICAgICAgICByZXR1cm4geyBlcXVhbHM6IHZhbHVlIH07XG4gICAgICBjYXNlIFwibmVcIjpcbiAgICAgICAgcmV0dXJuIHsgbm90X2VxdWFsczogdmFsdWUgfTtcbiAgICAgIGNhc2UgXCJndFwiOlxuICAgICAgICByZXR1cm4geyBncmVhdGVyX3RoYW46IHZhbHVlIH07XG4gICAgICBjYXNlIFwiZ3RlXCI6XG4gICAgICAgIHJldHVybiB7IGdyZWF0ZXJfdGhhbl9lcXVhbDogdmFsdWUgfTtcbiAgICAgIGNhc2UgXCJsdFwiOlxuICAgICAgICByZXR1cm4geyBsZXNzX3RoYW46IHZhbHVlIH07XG4gICAgICBjYXNlIFwibHRlXCI6XG4gICAgICAgIHJldHVybiB7IGxlc3NfdGhhbl9lcXVhbDogdmFsdWUgfTtcbiAgICAgIGNhc2UgXCJjb250YWluc1wiOlxuICAgICAgICByZXR1cm4geyBjb250YWluczogdmFsdWUgfTtcbiAgICAgIGNhc2UgXCJpblwiOlxuICAgICAgICByZXR1cm4geyBpbjogdmFsdWUgfTtcbiAgICAgIGNhc2UgXCJzdGFydHNfd2l0aFwiOlxuICAgICAgICByZXR1cm4geyBsaWtlOiBgJHt2YWx1ZX0lYCB9O1xuICAgICAgY2FzZSBcImVuZHNfd2l0aFwiOlxuICAgICAgICByZXR1cm4geyBsaWtlOiBgJSR7dmFsdWV9YCB9O1xuICAgICAgZGVmYXVsdDpcbiAgICAgICAgLy8gRmFsbCBiYWNrIHRvIGVxdWFscyBmb3IgdW5yZWNvZ25pemVkIG9wZXJhdG9yc1xuICAgICAgICByZXR1cm4geyBlcXVhbHM6IHZhbHVlIH07XG4gICAgfVxuICB9XG5cbiAgLyoqXG4gICAqIENvbnZlcnRzIGEgd2hlcmUgY2xhdXNlIHZhbHVlIHRvIHRoZSBhcHByb3ByaWF0ZSB0eXBlIGJhc2VkIG9uIGZpZWxkIG5hbWUgYW5kIElEIHR5cGUgY29uZmlndXJhdGlvblxuICAgKlxuICAgKiBUaGlzIGZ1bmN0aW9uIGhhbmRsZXMgdGhyZWUgbWFpbiBzY2VuYXJpb3M6XG4gICAqIDEuIElEIGZpZWxkIGNvbnZlcnNpb24gLSBlbnN1cmVzIElEcyBtYXRjaCB0aGUgZGF0YWJhc2UncyBleHBlY3RlZCB0eXBlIChudW1iZXIgb3Igc3RyaW5nKVxuICAgKiAyLiBSZWxhdGlvbnNoaXAgZmllbGQgY29udmVyc2lvbiAtIGVuc3VyZXMgZm9yZWlnbiBrZXkgdmFsdWVzIG1hdGNoIHRoZSBleHBlY3RlZCBJRCB0eXBlXG4gICAqIDMuIE9iamVjdCB3aXRoIGVtYmVkZGVkIElEIC0gZXh0cmFjdHMgYW5kIGNvbnZlcnRzIHRoZSBJRCBwcm9wZXJ0eSBmcm9tIG9iamVjdHNcbiAgICpcbiAgICogQHBhcmFtIHZhbHVlIC0gVGhlIHZhbHVlIHRvIGNvbnZlcnQgKGNhbiBiZSBwcmltaXRpdmUsIG9iamVjdCB3aXRoIElELCBvciBhcnJheSlcbiAgICogQHBhcmFtIGZpZWxkTmFtZSAtIFRoZSBuYW1lIG9mIHRoZSBmaWVsZCBiZWluZyBxdWVyaWVkXG4gICAqIEBwYXJhbSBtb2RlbCAtIFRoZSBtb2RlbC9jb2xsZWN0aW9uIG5hbWUgZm9yIHNjaGVtYSBsb29rdXBzXG4gICAqIEBwYXJhbSBpZFR5cGUgLSBUaGUgZXhwZWN0ZWQgSUQgdHlwZSBpbiB0aGUgZGF0YWJhc2VcbiAgICogQHJldHVybnMgVGhlIGNvbnZlcnRlZCB2YWx1ZSBhcHByb3ByaWF0ZSBmb3IgdGhlIGRhdGFiYXNlIHF1ZXJ5XG4gICAqL1xuICBmdW5jdGlvbiBjb252ZXJ0V2hlcmVWYWx1ZSh7XG4gICAgdmFsdWUsXG4gICAgZmllbGROYW1lLFxuICAgIG9yaWdpbmFsRmllbGRLZXksXG4gICAgbW9kZWwsXG4gICAgaWRUeXBlXG4gIH06IHtcbiAgICB2YWx1ZTogYW55O1xuICAgIGZpZWxkTmFtZTogc3RyaW5nO1xuICAgIG9yaWdpbmFsRmllbGRLZXk/OiBzdHJpbmc7XG4gICAgbW9kZWw6IE1vZGVsS2V5O1xuICAgIGlkVHlwZTogXCJudW1iZXJcIiB8IFwidGV4dFwiO1xuICB9KTogYW55IHtcbiAgICBjb25zdCBzY2hlbWFGaWVsZHMgPSBzY2hlbWE/Llttb2RlbF0/LmZpZWxkcyA/PyB7fTtcbiAgICBjb25zdCBsb29rdXBLZXkgPSBvcmlnaW5hbEZpZWxkS2V5ID8/IGZpZWxkTmFtZTtcbiAgICBjb25zdCBuZWVkc0lkQ29udmVyc2lvbiA9XG4gICAgICBbXCJpZFwiLCBcIl9pZFwiXS5pbmNsdWRlcyhmaWVsZE5hbWUpIHx8XG4gICAgICBpc1JlbGF0aW9uc2hpcEZpZWxkKGxvb2t1cEtleSwgc2NoZW1hRmllbGRzKTtcblxuICAgIGlmICghbmVlZHNJZENvbnZlcnNpb24pIHtcbiAgICAgIHJldHVybiB2YWx1ZTtcbiAgICB9XG5cbiAgICAvLyBDYXNlIDA6IFZhbHVlIGlzIGFuIGFycmF5IChlLmcuIGZvciB0aGUgYGluYCBvcGVyYXRvcikg4oCUIGNvbnZlcnQgZWFjaCBlbGVtZW50XG4gICAgaWYgKEFycmF5LmlzQXJyYXkodmFsdWUpKSB7XG4gICAgICByZXR1cm4gdmFsdWUubWFwKCh2KSA9PlxuICAgICAgICBjb252ZXJ0V2hlcmVWYWx1ZSh7XG4gICAgICAgICAgdmFsdWU6IHYsXG4gICAgICAgICAgZmllbGROYW1lLFxuICAgICAgICAgIG9yaWdpbmFsRmllbGRLZXksXG4gICAgICAgICAgbW9kZWwsXG4gICAgICAgICAgaWRUeXBlXG4gICAgICAgIH0pXG4gICAgICApO1xuICAgIH1cblxuICAgIC8vIENhc2UgMTogVmFsdWUgaXMgYW4gb2JqZWN0IGNvbnRhaW5pbmcgYW4gSUQgcHJvcGVydHlcbiAgICBpZiAodHlwZW9mIHZhbHVlID09PSBcIm9iamVjdFwiICYmIHZhbHVlICE9PSBudWxsICYmIFwiaWRcIiBpbiB2YWx1ZSkge1xuICAgICAgY29uc3QgaWQgPSB2YWx1ZS5pZDtcbiAgICAgIGlmIChpZFR5cGUgPT09IFwibnVtYmVyXCIgJiYgdHlwZW9mIGlkID09PSBcInN0cmluZ1wiKSB7XG4gICAgICAgIGNvbnN0IG51bUlkID0gTnVtYmVyKGlkKTtcbiAgICAgICAgaWYgKGlzTmFOKG51bUlkKSkge1xuICAgICAgICAgIHRocm93IG5ldyBCZXR0ZXJBdXRoRXJyb3IoXG4gICAgICAgICAgICBgW3BheWxvYWQtZGItYWRhcHRlcl0gQ2Fubm90IGNvbnZlcnQgaWQgXCIke2lkfVwiIG9uIHJlbGF0aW9uc2hpcC9JRCBmaWVsZCBcIiR7bG9va3VwS2V5fVwiIChtb2RlbDogXCIke21vZGVsfVwiKSB0byBhIG51bWVyaWMgSUQgKGlkVHlwZTogXCJudW1iZXJcIikuIFRoZSByZWZlcmVuY2VkIGRvY3VtZW50J3MgaWQgbXVzdCBiZSBhIG51bWVyaWMgc3RyaW5nIG9yIG51bWJlci5gXG4gICAgICAgICAgKTtcbiAgICAgICAgfVxuICAgICAgICByZXR1cm4gbnVtSWQ7XG4gICAgICB9XG4gICAgICBpZiAoaWRUeXBlID09PSBcInRleHRcIiAmJiB0eXBlb2YgaWQgPT09IFwibnVtYmVyXCIpIHtcbiAgICAgICAgcmV0dXJuIFN0cmluZyhpZCk7XG4gICAgICB9XG4gICAgICByZXR1cm4gaWQ7XG4gICAgfVxuXG4gICAgLy8gQ2FzZSAyOiBWYWx1ZSBpcyBhIHN0YW5kYWxvbmUgSUQgdGhhdCBuZWVkcyB0eXBlIGNvbnZlcnNpb24uXG4gICAgLy8gQSB2YWx1ZSB0aGF0IGdlbnVpbmVseSBjYW5ub3QgYmUgY29lcmNlZCB0byB0aGUgY29uZmlndXJlZCBpZFR5cGVcbiAgICAvLyAoaW5jbHVkaW5nIGEgbWlzc2luZy91bmRlZmluZWQgdmFsdWUgd2hlcmUgYSByZWFsIElEIHdhcyBleHBlY3RlZClcbiAgICAvLyBtdXN0IGZhaWwgbG91ZGx5IGhlcmUgcmF0aGVyIHRoYW4gc2lsZW50bHkgcGFzc2luZyB0aHJvdWdoIOKAlCBsZXR0aW5nXG4gICAgLy8gaXQgcmVhY2ggdGhlIGRhdGFiYXNlIGRyaXZlciBwcm9kdWNlcyBhbiBvcGFxdWUgYHBhcmFtczogTmFOYFxuICAgIC8vIFBvc3RncmVzIGVycm9yIHdpdGggbm8gaW5kaWNhdGlvbiBvZiB3aGljaCBmaWVsZCBvciBkb2N1bWVudCBjYXVzZWQgaXQuXG4gICAgaWYgKGlkVHlwZSA9PT0gXCJudW1iZXJcIikge1xuICAgICAgaWYgKHR5cGVvZiB2YWx1ZSA9PT0gXCJzdHJpbmdcIikge1xuICAgICAgICBjb25zdCBudW1WYWx1ZSA9IE51bWJlcih2YWx1ZSk7XG4gICAgICAgIGlmIChpc05hTihudW1WYWx1ZSkpIHtcbiAgICAgICAgICB0aHJvdyBuZXcgQmV0dGVyQXV0aEVycm9yKFxuICAgICAgICAgICAgYFtwYXlsb2FkLWRiLWFkYXB0ZXJdIENhbm5vdCBjb252ZXJ0IHdoZXJlLWNsYXVzZSB2YWx1ZSBcIiR7dmFsdWV9XCIgZm9yIHJlbGF0aW9uc2hpcC9JRCBmaWVsZCBcIiR7bG9va3VwS2V5fVwiIChtb2RlbDogXCIke21vZGVsfVwiKSB0byBhIG51bWVyaWMgSUQgKGlkVHlwZTogXCJudW1iZXJcIikuYFxuICAgICAgICAgICk7XG4gICAgICAgIH1cbiAgICAgICAgcmV0dXJuIG51bVZhbHVlO1xuICAgICAgfVxuICAgICAgaWYgKHZhbHVlID09PSB1bmRlZmluZWQpIHtcbiAgICAgICAgdGhyb3cgbmV3IEJldHRlckF1dGhFcnJvcihcbiAgICAgICAgICBgW3BheWxvYWQtZGItYWRhcHRlcl0gTWlzc2luZyB2YWx1ZSBmb3IgcmVsYXRpb25zaGlwL0lEIGZpZWxkIFwiJHtsb29rdXBLZXl9XCIgKG1vZGVsOiBcIiR7bW9kZWx9XCIpIGluIHdoZXJlIGNsYXVzZSDigJQgZXhwZWN0ZWQgYSBudW1lcmljIElEIGJ1dCByZWNlaXZlZCB1bmRlZmluZWQuIFRoaXMgdXN1YWxseSBtZWFucyBhbiB1cHN0cmVhbSBkb2N1bWVudCByZWZlcmVuY2UgKGUuZy4gYSBmb3J3YXJkLWpvaW5lZCByZWxhdGlvbnNoaXAgc3VjaCBhcyBzZXNzaW9uLnVzZXIpIHdhcyBub3QgcG9wdWxhdGVkIGNvcnJlY3RseS5gXG4gICAgICAgICk7XG4gICAgICB9XG4gICAgfVxuICAgIGlmIChpZFR5cGUgPT09IFwidGV4dFwiICYmIHR5cGVvZiB2YWx1ZSA9PT0gXCJudW1iZXJcIikge1xuICAgICAgcmV0dXJuIFN0cmluZyh2YWx1ZSk7XG4gICAgfVxuXG4gICAgcmV0dXJuIHZhbHVlO1xuICB9XG5cbiAgLyoqXG4gICAqIENvbnZlcnRzIEJldHRlciBBdXRoIHdoZXJlIGNsYXVzZXMgdG8gUGF5bG9hZCBDTVMgY29tcGF0aWJsZSB3aGVyZSBjb25kaXRpb25zXG4gICAqXG4gICAqIFRoaXMgZnVuY3Rpb24gdHJhbnNmb3JtcyB0aGUgQmV0dGVyIEF1dGggcXVlcnkgZm9ybWF0IGludG8gUGF5bG9hZCdzIHF1ZXJ5IGZvcm1hdCxcbiAgICogaGFuZGxpbmcgZmllbGQgbmFtZSBtYXBwaW5nLCB2YWx1ZSB0eXBlIGNvbnZlcnNpb24sIGFuZCBsb2dpY2FsIG9wZXJhdG9ycyAoQU5EL09SKS5cbiAgICpcbiAgICogVGhlIGZ1bmN0aW9uIGhhbmRsZXMgdGhyZWUgbWFpbiBjYXNlczpcbiAgICogMS4gRW1wdHkgb3IgdW5kZWZpbmVkIHdoZXJlIGNsYXVzZSAtIHJldHVybnMgZW1wdHkgb2JqZWN0XG4gICAqIDIuIFNpbmdsZSBjb25kaXRpb24gLSBjb252ZXJ0cyB0byBhIHNpbXBsZSBmaWVsZC12YWx1ZSBwYWlyXG4gICAqIDMuIE11bHRpcGxlIGNvbmRpdGlvbnMgLSBncm91cHMgYnkgQU5EL09SIGNvbm5lY3RvcnMgYW5kIGJ1aWxkcyBhIGNvbXBsZXggcXVlcnlcbiAgICpcbiAgICogQHBhcmFtIGlkVHlwZSAtIFRoZSBkYXRhYmFzZSBJRCB0eXBlICgnbnVtYmVyJyBvciAndGV4dCcpXG4gICAqIEBwYXJhbSBtb2RlbCAtIFRoZSBtb2RlbC9jb2xsZWN0aW9uIG5hbWUgdG8gcXVlcnlcbiAgICogQHBhcmFtIHdoZXJlIC0gQXJyYXkgb2YgQmV0dGVyIEF1dGggd2hlcmUgY29uZGl0aW9uc1xuICAgKiBAcmV0dXJucyBBIFBheWxvYWQtY29tcGF0aWJsZSB3aGVyZSBjbGF1c2Ugb2JqZWN0XG4gICAqL1xuICBmdW5jdGlvbiBjb252ZXJ0V2hlcmVDbGF1c2Uoe1xuICAgIGlkVHlwZSxcbiAgICBtb2RlbDogcmF3TW9kZWwsXG4gICAgd2hlcmUsXG4gICAgcGF5bG9hZFxuICB9OiB7XG4gICAgaWRUeXBlOiBcIm51bWJlclwiIHwgXCJ0ZXh0XCI7XG4gICAgbW9kZWw6IE1vZGVsS2V5O1xuICAgIHdoZXJlPzogV2hlcmVbXTtcbiAgICBwYXlsb2FkOiBCYXNlUGF5bG9hZDtcbiAgfSk6IFBheWxvYWRXaGVyZSB7XG4gICAgY29uc3QgbW9kZWwgPSByZXNvbHZlTW9kZWxLZXkocmF3TW9kZWwpO1xuICAgIC8vIEhhbmRsZSBlbXB0eSB3aGVyZSBjbGF1c2VcbiAgICBpZiAoIXdoZXJlKSByZXR1cm4ge307XG5cbiAgICBmdW5jdGlvbiBnZXRQYXlsb2FkRmllbGROYW1lKGZpZWxkS2V5OiBzdHJpbmcpOiBzdHJpbmcge1xuICAgICAgcmV0dXJuIGdldENvbGxlY3Rpb25GaWVsZE5hbWVCeUZpZWxkS2V5VW50eXBlZChcbiAgICAgICAgZ2V0Q29sbGVjdGlvbkJ5TW9kZWxLZXkocGF5bG9hZC5jb2xsZWN0aW9ucywgbW9kZWwpLFxuICAgICAgICBmaWVsZEtleVxuICAgICAgKTtcbiAgICB9XG5cbiAgICAvLyBIYW5kbGUgc2luZ2xlIGNvbmRpdGlvbiBjYXNlIGZvciBvcHRpbWl6YXRpb25cbiAgICBpZiAod2hlcmUubGVuZ3RoID09PSAxKSB7XG4gICAgICBjb25zdCB3ID0gd2hlcmVbMF07XG4gICAgICBpZiAoIXcpIHtcbiAgICAgICAgcmV0dXJuIHt9O1xuICAgICAgfVxuXG4gICAgICAvLyBNYXAgZmllbGQgbmFtZSBhY2NvcmRpbmcgdG8gc2NoZW1hIGFuZCBjb252ZXJ0IHZhbHVlIHRvIGFwcHJvcHJpYXRlIHR5cGVcbiAgICAgIGNvbnN0IGZpZWxkTmFtZSA9IGdldEZpZWxkTmFtZShtb2RlbCwgdy5maWVsZCk7XG4gICAgICBjb25zdCB2YWx1ZSA9IGNvbnZlcnRXaGVyZVZhbHVlKHtcbiAgICAgICAgdmFsdWU6IHcudmFsdWUsXG4gICAgICAgIGZpZWxkTmFtZSxcbiAgICAgICAgb3JpZ2luYWxGaWVsZEtleTogdy5maWVsZCxcbiAgICAgICAgbW9kZWwsXG4gICAgICAgIGlkVHlwZVxuICAgICAgfSk7XG5cbiAgICAgIC8vIENyZWF0ZSB0aGUgUGF5bG9hZCB3aGVyZSBjb25kaXRpb24gd2l0aCBwcm9wZXIgb3BlcmF0b3JcbiAgICAgIGNvbnN0IHJlcyA9IHtcbiAgICAgICAgW2dldFBheWxvYWRGaWVsZE5hbWUoZmllbGROYW1lKV06IG9wZXJhdG9yVG9QYXlsb2FkKFxuICAgICAgICAgIHcub3BlcmF0b3IgPz8gXCJcIixcbiAgICAgICAgICB2YWx1ZVxuICAgICAgICApXG4gICAgICB9O1xuXG4gICAgICByZXR1cm4gcmVzO1xuICAgIH1cblxuICAgIC8vIEhhbmRsZSBtdWx0aXBsZSBjb25kaXRpb25zIGJ5IHNlcGFyYXRpbmcgQU5EL09SIGNsYXVzZXNcbiAgICAvLyBEZWZhdWx0IHRvIEFORCBpZiBubyBjb25uZWN0b3IgaXMgc3BlY2lmaWVkXG4gICAgY29uc3QgYW5kID0gd2hlcmUuZmlsdGVyKCh3KSA9PiB3LmNvbm5lY3RvciA9PT0gXCJBTkRcIiB8fCAhdy5jb25uZWN0b3IpO1xuICAgIGNvbnN0IG9yID0gd2hlcmUuZmlsdGVyKCh3KSA9PiB3LmNvbm5lY3RvciA9PT0gXCJPUlwiKTtcblxuICAgIC8vIFByb2Nlc3MgQU5EIGNvbmRpdGlvbnNcbiAgICBjb25zdCBhbmRDbGF1c2UgPSBhbmQubWFwKCh3KSA9PiB7XG4gICAgICBjb25zdCBmaWVsZE5hbWUgPSBnZXRGaWVsZE5hbWUobW9kZWwsIHcuZmllbGQpO1xuICAgICAgY29uc3QgdmFsdWUgPSBjb252ZXJ0V2hlcmVWYWx1ZSh7XG4gICAgICAgIHZhbHVlOiB3LnZhbHVlLFxuICAgICAgICBmaWVsZE5hbWUsXG4gICAgICAgIG9yaWdpbmFsRmllbGRLZXk6IHcuZmllbGQsXG4gICAgICAgIG1vZGVsLFxuICAgICAgICBpZFR5cGVcbiAgICAgIH0pO1xuICAgICAgcmV0dXJuIHtcbiAgICAgICAgW2dldFBheWxvYWRGaWVsZE5hbWUoZmllbGROYW1lKV06IG9wZXJhdG9yVG9QYXlsb2FkKFxuICAgICAgICAgIHcub3BlcmF0b3IgPz8gXCJcIixcbiAgICAgICAgICB2YWx1ZVxuICAgICAgICApXG4gICAgICB9O1xuICAgIH0pO1xuXG4gICAgLy8gUHJvY2VzcyBPUiBjb25kaXRpb25zXG4gICAgY29uc3Qgb3JDbGF1c2UgPSBvci5tYXAoKHcpID0+IHtcbiAgICAgIGNvbnN0IGZpZWxkTmFtZSA9IGdldEZpZWxkTmFtZShtb2RlbCwgdy5maWVsZCk7XG4gICAgICBjb25zdCB2YWx1ZSA9IGNvbnZlcnRXaGVyZVZhbHVlKHtcbiAgICAgICAgdmFsdWU6IHcudmFsdWUsXG4gICAgICAgIGZpZWxkTmFtZSxcbiAgICAgICAgb3JpZ2luYWxGaWVsZEtleTogdy5maWVsZCxcbiAgICAgICAgbW9kZWwsXG4gICAgICAgIGlkVHlwZVxuICAgICAgfSk7XG4gICAgICByZXR1cm4ge1xuICAgICAgICBbZ2V0UGF5bG9hZEZpZWxkTmFtZShmaWVsZE5hbWUpXTogb3BlcmF0b3JUb1BheWxvYWQoXG4gICAgICAgICAgdy5vcGVyYXRvciA/PyBcIlwiLFxuICAgICAgICAgIHZhbHVlXG4gICAgICAgIClcbiAgICAgIH07XG4gICAgfSk7XG5cbiAgICAvLyBDb21iaW5lIEFORCBhbmQgT1IgY2xhdXNlcyBpbnRvIGZpbmFsIFBheWxvYWQgd2hlcmUgb2JqZWN0XG4gICAgLy8gT25seSBpbmNsdWRlIG5vbi1lbXB0eSBjbGF1c2UgYXJyYXlzXG4gICAgcmV0dXJuIHtcbiAgICAgIC4uLihhbmRDbGF1c2UubGVuZ3RoID8geyBBTkQ6IGFuZENsYXVzZSB9IDoge30pLFxuICAgICAgLi4uKG9yQ2xhdXNlLmxlbmd0aCA/IHsgT1I6IG9yQ2xhdXNlIH0gOiB7fSlcbiAgICB9O1xuICB9XG5cbiAgLyoqXG4gICAqIENvbnZlcnRzIGEgYmV0dGVyLWF1dGggc2VsZWN0IGFycmF5IHRvIGEgUGF5bG9hZCBzZWxlY3Qgb2JqZWN0XG4gICAqXG4gICAqIFRoaXMgZnVuY3Rpb24gdHJhbnNmb3JtcyB0aGUgYmV0dGVyLWF1dGggc2VsZWN0IGFycmF5ICh3aGljaCBjb250YWlucyBmaWVsZCBuYW1lcylcbiAgICogaW50byB0aGUgZm9ybWF0IGV4cGVjdGVkIGJ5IFBheWxvYWQgQ01TJ3MgcXVlcnkgQVBJIChhbiBvYmplY3Qgd2l0aCBmaWVsZCBuYW1lcyBhcyBrZXlzXG4gICAqIGFuZCBib29sZWFuIHRydWUgYXMgdmFsdWVzKS5cbiAgICpcbiAgICogSXQgYWxzbyBoYW5kbGVzIGZpZWxkIG5hbWUgbWFwcGluZyBiZXR3ZWVuIGJldHRlci1hdXRoIHNjaGVtYSBhbmQgUGF5bG9hZCBjb2xsZWN0aW9uc1xuICAgKiBieSB1c2luZyB0aGUgZ2V0RmllbGROYW1lIGhlbHBlciB0byByZXNvbHZlIHRoZSBjb3JyZWN0IGZpZWxkIG5hbWVzLlxuICAgKlxuICAgKiBAcGFyYW0gbW9kZWwgLSBUaGUgbW9kZWwvY29sbGVjdGlvbiBuYW1lIHRvIGdldCBmaWVsZCBtYXBwaW5ncyBmcm9tXG4gICAqIEBwYXJhbSBzZWxlY3QgLSBPcHRpb25hbCBhcnJheSBvZiBmaWVsZCBuYW1lcyB0byBzZWxlY3RcbiAgICogQHJldHVybnMgQSBQYXlsb2FkLWNvbXBhdGlibGUgc2VsZWN0IG9iamVjdCBvciB1bmRlZmluZWQgaWYgbm8gZmllbGRzIHRvIHNlbGVjdFxuICAgKiBAZXhhbXBsZVxuICAgKiAvLyBJbnB1dDogWydlbWFpbCcsICduYW1lJ11cbiAgICogLy8gT3V0cHV0OiB7IGVtYWlsOiB0cnVlLCBuYW1lOiB0cnVlIH1cbiAgICovXG4gIGZ1bmN0aW9uIGNvbnZlcnRTZWxlY3QoXG4gICAgcmF3TW9kZWw6IE1vZGVsS2V5LFxuICAgIHNlbGVjdD86IHN0cmluZ1tdLFxuICAgIHBheWxvYWQ/OiBCYXNlUGF5bG9hZFxuICApIHtcbiAgICBjb25zdCBtb2RlbCA9IHJlc29sdmVNb2RlbEtleShyYXdNb2RlbCk7XG4gICAgLy8gUmV0dXJuIHVuZGVmaW5lZCBpZiBzZWxlY3QgaXMgZW1wdHkgb3Igbm90IHByb3ZpZGVkXG4gICAgaWYgKCFzZWxlY3QgfHwgc2VsZWN0Lmxlbmd0aCA9PT0gMCkgcmV0dXJuIHVuZGVmaW5lZDtcblxuICAgIC8vIFRyYW5zZm9ybSB0aGUgYXJyYXkgb2YgZmllbGQgbmFtZXMgaW50byBhIFBheWxvYWQgc2VsZWN0IG9iamVjdFxuICAgIC8vIGFwcGx5aW5nIGJvdGggc2NoZW1hLWxldmVsIGFuZCBjb2xsZWN0aW9uLWxldmVsIGZpZWxkIG5hbWUgbWFwcGluZ1xuICAgIHJldHVybiBzZWxlY3QucmVkdWNlKChhY2MsIGZpZWxkKSA9PiB7XG4gICAgICBjb25zdCBzY2hlbWFGaWVsZE5hbWUgPSBnZXRGaWVsZE5hbWUobW9kZWwsIGZpZWxkKTtcbiAgICAgIGNvbnN0IGZpZWxkTmFtZSA9IHBheWxvYWRcbiAgICAgICAgPyBnZXRDb2xsZWN0aW9uRmllbGROYW1lQnlGaWVsZEtleVVudHlwZWQoXG4gICAgICAgICAgICBnZXRDb2xsZWN0aW9uQnlNb2RlbEtleShwYXlsb2FkLmNvbGxlY3Rpb25zLCBtb2RlbCksXG4gICAgICAgICAgICBzY2hlbWFGaWVsZE5hbWVcbiAgICAgICAgICApXG4gICAgICAgIDogc2NoZW1hRmllbGROYW1lO1xuICAgICAgcmV0dXJuIHsgLi4uYWNjLCBbZmllbGROYW1lXTogdHJ1ZSB9O1xuICAgIH0sIHt9KTtcbiAgfVxuXG4gIC8qKlxuICAgKiBDb252ZXJ0cyBhIGJldHRlci1hdXRoIHNvcnQgb2JqZWN0IHRvIGEgUGF5bG9hZCBzb3J0IHN0cmluZ1xuICAgKlxuICAgKiBUaGlzIGZ1bmN0aW9uIHRyYW5zZm9ybXMgdGhlIGJldHRlci1hdXRoIHNvcnQgb2JqZWN0ICh3aGljaCBjb250YWlucyBmaWVsZCBuYW1lIGFuZCBkaXJlY3Rpb24pXG4gICAqIGludG8gdGhlIGZvcm1hdCBleHBlY3RlZCBieSBQYXlsb2FkIENNUydzIHF1ZXJ5IEFQSSAoYSBzdHJpbmcgd2l0aCBvcHRpb25hbCAnLScgcHJlZml4IGZvciBkZXNjZW5kaW5nIG9yZGVyKS5cbiAgICpcbiAgICogSXQgYWxzbyBoYW5kbGVzIGZpZWxkIG5hbWUgbWFwcGluZyBiZXR3ZWVuIGJldHRlci1hdXRoIHNjaGVtYSBhbmQgUGF5bG9hZCBjb2xsZWN0aW9uc1xuICAgKiBieSB1c2luZyB0aGUgZ2V0RmllbGROYW1lIGhlbHBlciB0byByZXNvbHZlIHRoZSBjb3JyZWN0IGZpZWxkIG5hbWVzLlxuICAgKlxuICAgKiBAcGFyYW0gbW9kZWwgLSBUaGUgbW9kZWwvY29sbGVjdGlvbiBuYW1lIHRvIGdldCBmaWVsZCBtYXBwaW5ncyBmcm9tXG4gICAqIEBwYXJhbSBzb3J0QnkgLSBPcHRpb25hbCBvYmplY3QgY29udGFpbmluZyBmaWVsZCBuYW1lIGFuZCBzb3J0IGRpcmVjdGlvblxuICAgKiBAcmV0dXJucyBBIFBheWxvYWQtY29tcGF0aWJsZSBzb3J0IHN0cmluZyBvciB1bmRlZmluZWQgaWYgbm8gc29ydCBzcGVjaWZpZWRcbiAgICogQGV4YW1wbGVcbiAgICogLy8gSW5wdXQ6IHsgZmllbGQ6ICdlbWFpbCcsIGRpcmVjdGlvbjogJ2Rlc2MnIH1cbiAgICogLy8gT3V0cHV0OiAnLWVtYWlsJ1xuICAgKiAvLyBJbnB1dDogeyBmaWVsZDogJ2NyZWF0ZWRBdCcsIGRpcmVjdGlvbjogJ2FzYycgfVxuICAgKiAvLyBPdXRwdXQ6ICdjcmVhdGVkQXQnXG4gICAqL1xuICBmdW5jdGlvbiBjb252ZXJ0U29ydChcbiAgICByYXdNb2RlbDogTW9kZWxLZXksXG4gICAgc29ydEJ5PzogeyBmaWVsZDogc3RyaW5nOyBkaXJlY3Rpb246IFwiYXNjXCIgfCBcImRlc2NcIiB9LFxuICAgIHBheWxvYWQ/OiBCYXNlUGF5bG9hZFxuICApOiBzdHJpbmcgfCB1bmRlZmluZWQge1xuICAgIGNvbnN0IG1vZGVsID0gcmVzb2x2ZU1vZGVsS2V5KHJhd01vZGVsKTtcbiAgICBpZiAoIXNvcnRCeSkgcmV0dXJuIHVuZGVmaW5lZDtcbiAgICBjb25zdCBzY2hlbWFGaWVsZE5hbWUgPSBnZXRGaWVsZE5hbWUobW9kZWwsIHNvcnRCeS5maWVsZCk7XG4gICAgLy8gQXBwbHkgY29sbGVjdGlvbi1sZXZlbCBmaWVsZCBuYW1lIG1hcHBpbmcgaWYgcGF5bG9hZCBpcyBhdmFpbGFibGVcbiAgICBjb25zdCBmaWVsZE5hbWUgPSBwYXlsb2FkXG4gICAgICA/IGdldENvbGxlY3Rpb25GaWVsZE5hbWVCeUZpZWxkS2V5VW50eXBlZChcbiAgICAgICAgICBnZXRDb2xsZWN0aW9uQnlNb2RlbEtleShwYXlsb2FkLmNvbGxlY3Rpb25zLCBtb2RlbCksXG4gICAgICAgICAgc2NoZW1hRmllbGROYW1lXG4gICAgICAgIClcbiAgICAgIDogc2NoZW1hRmllbGROYW1lO1xuICAgIGNvbnN0IHByZWZpeCA9IHNvcnRCeS5kaXJlY3Rpb24gPT09IFwiZGVzY1wiID8gXCItXCIgOiBcIlwiO1xuICAgIHJldHVybiBgJHtwcmVmaXh9JHtmaWVsZE5hbWV9YDtcbiAgfVxuXG4gIHJldHVybiB7XG4gICAgZ2V0RmllbGROYW1lLFxuICAgIGdldENvbGxlY3Rpb25TbHVnLFxuICAgIGdldEZvcndhcmRSZWxhdGlvbkZpZWxkTmFtZXMsXG4gICAgc2luZ2xlSWRRdWVyeSxcbiAgICB0cmFuc2Zvcm1JbnB1dCxcbiAgICB0cmFuc2Zvcm1PdXRwdXQsXG4gICAgY29udmVydFdoZXJlQ2xhdXNlLFxuICAgIGNvbnZlcnRTZWxlY3QsXG4gICAgY29udmVydFNvcnRcbiAgfTtcbn07XG4iXSwibmFtZXMiOlsiQmV0dGVyQXV0aEVycm9yIiwiZ2V0QXV0aFRhYmxlcyIsImZsYXR0ZW5BbGxGaWVsZHMiLCJnZXRDb2xsZWN0aW9uQnlNb2RlbEtleSIsImdldENvbGxlY3Rpb25GaWVsZE5hbWVCeUZpZWxkS2V5VW50eXBlZCIsImdldEZpZWxkS2V5QnlDb2xsZWN0aW9uRmllbGROYW1lIiwiY3JlYXRlVHJhbnNmb3JtIiwib3B0aW9ucyIsImVuYWJsZURlYnVnTG9ncyIsInNjaGVtYSIsInJlc29sdmVkVXNlckNvbGxlY3Rpb25TbHVnIiwidXNlciIsIm1vZGVsTmFtZSIsInNlc3Npb24iLCJmaWVsZHMiLCJ1c2VySWQiLCJyZWZlcmVuY2VzIiwibW9kZWwiLCJhY2NvdW50IiwiZGVidWdMb2ciLCJtZXNzYWdlIiwiY29uc29sZSIsImxvZyIsImdldENvbGxlY3Rpb25TbHVnIiwiY29sbGVjdGlvbiIsInJlc29sdmVkU2x1ZyIsIm1vZGVsS2V5Q2FjaGUiLCJNYXAiLCJyZXNvbHZlTW9kZWxLZXkiLCJjYWNoZWQiLCJnZXQiLCJzZXQiLCJrZXkiLCJ2YWx1ZSIsIk9iamVjdCIsImVudHJpZXMiLCJmbGF0dGVuZWRGaWVsZHNDYWNoZSIsImlzUGF5bG9hZFJlbGF0aW9uc2hpcCIsInBheWxvYWQiLCJjb2xsZWN0aW9uU2x1ZyIsImZpZWxkTmFtZSIsImNvbGxlY3Rpb25zIiwiY29uZmlnIiwiZmllbGQiLCJmaW5kIiwiZiIsIm5hbWUiLCJ0eXBlIiwiaXNIYXNNYW55U2VsZWN0RmllbGQiLCJoYXNNYW55IiwiZ2V0RmllbGROYW1lIiwiaW5jbHVkZXMiLCJmaWVsZERlZmluaXRpb24iLCJvcmlnaW5hbEZpZWxkIiwiZ2V0Rm9yd2FyZFJlbGF0aW9uRmllbGROYW1lcyIsImpvaW5Db2xsZWN0aW9uU2x1ZyIsIm1vZGVsRmllbGRzIiwiZmlsdGVyIiwibWFwIiwiZmllbGRLZXkiLCJpc1JlbGF0aW9uc2hpcEZpZWxkIiwic2NoZW1hRmllbGRzIiwidW5kZWZpbmVkIiwic2luZ2xlSWRRdWVyeSIsIndoZXJlIiwic29tZSIsImlkRmllbGQiLCJjb25kaXRpb24iLCJBcnJheSIsImlzQXJyYXkiLCJlcXVhbHMiLCJjb250YWlucyIsImxlbmd0aCIsIm5vcm1hbGl6ZURhdGEiLCJpc1JlbGF0ZWRGaWVsZCIsImlkVHlwZSIsImlzSGFzTWFueVNlbGVjdCIsInBhcnNlZCIsIk51bWJlciIsImlzTmFOIiwib3JpZ2luYWwiLCJjb252ZXJ0ZWQiLCJzdHJpbmdJZCIsIlN0cmluZyIsImlkIiwicm9sZSIsInRyaW0iLCJzcGxpdCIsInRyYW5zZm9ybUlucHV0IiwiZGF0YSIsInJhd01vZGVsIiwidHJhbnNmb3JtZWREYXRhIiwiZm9yRWFjaCIsInNjaGVtYUZpZWxkTmFtZSIsInRhcmdldEZpZWxkTmFtZSIsImlzUGF5bG9hZFJlbCIsIm5vcm1hbGl6ZWREYXRhIiwidGFyZ2V0RmllbGRLZXkiLCJpc0pvaW5SZXN1bHQiLCJkb2NzIiwiZmxhdHRlbkpvaW5SZXN1bHQiLCJqb2luUmVzdWx0IiwiaXRlbSIsInRyYW5zZm9ybU91dHB1dCIsImRvYyIsInJlc3VsdCIsInJlbGF0aW9uc2hpcEZpZWxkcyIsImZyb21FbnRyaWVzIiwiZGF0ZUZpZWxkcyIsIl8iLCJrZXlzIiwiam9pbiIsImZsYXREb2NzIiwicGFyZW50Q29sbGVjdGlvblNsdWciLCJwYXJlbnRDb2xsZWN0aW9uIiwiam9pbkZpZWxkIiwiam9pbmVkTW9kZWxLZXkiLCJkIiwib3JpZ2luYWxSZWxhdGVkRmllbGRLZXkiLCJrIiwibWFwcGVkTmFtZSIsIm5vcm1hbGl6ZURvY3VtZW50SWRzIiwib3JpZ2luYWxEYXRlRmllbGRLZXkiLCJEYXRlIiwicGF5bG9hZEZpZWxkTmFtZXMiLCJwYXlsb2FkTmFtZXMiLCJTZXQiLCJhbGxvd2VkS2V5cyIsImhhcyIsIm9yaWdpbmFsS2V5IiwiZXZlcnkiLCJvcGVyYXRvclRvUGF5bG9hZCIsIm9wZXJhdG9yIiwibm90X2VxdWFscyIsImdyZWF0ZXJfdGhhbiIsImdyZWF0ZXJfdGhhbl9lcXVhbCIsImxlc3NfdGhhbiIsImxlc3NfdGhhbl9lcXVhbCIsImluIiwibGlrZSIsImNvbnZlcnRXaGVyZVZhbHVlIiwib3JpZ2luYWxGaWVsZEtleSIsImxvb2t1cEtleSIsIm5lZWRzSWRDb252ZXJzaW9uIiwidiIsIm51bUlkIiwibnVtVmFsdWUiLCJjb252ZXJ0V2hlcmVDbGF1c2UiLCJnZXRQYXlsb2FkRmllbGROYW1lIiwidyIsInJlcyIsImFuZCIsImNvbm5lY3RvciIsIm9yIiwiYW5kQ2xhdXNlIiwib3JDbGF1c2UiLCJBTkQiLCJPUiIsImNvbnZlcnRTZWxlY3QiLCJzZWxlY3QiLCJyZWR1Y2UiLCJhY2MiLCJjb252ZXJ0U29ydCIsInNvcnRCeSIsInByZWZpeCIsImRpcmVjdGlvbiJdLCJtYXBwaW5ncyI6IkFBQUEsU0FBU0EsZUFBZSxRQUE0QyxjQUFjO0FBRWxGLFNBQVNDLGFBQWEsUUFBUSxpQkFBaUI7QUFDL0MsU0FHRUMsZ0JBQWdCLFFBRVgsVUFBVTtBQUVqQixTQUNFQyx1QkFBdUIsRUFDdkJDLHVDQUF1QyxFQUN2Q0Ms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

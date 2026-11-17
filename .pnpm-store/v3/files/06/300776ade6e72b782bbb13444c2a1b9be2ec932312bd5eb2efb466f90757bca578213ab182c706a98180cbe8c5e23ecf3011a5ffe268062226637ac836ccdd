@@ -1,0 +1,4 @@
+import { Endpoint } from "payload";
+import type { PayloadAuthOptions } from "../../../../../plugin/types";
+export declare const getSendInviteUrlEndpoint: (pluginOptions: PayloadAuthOptions) => Endpoint;
+//# sourceMappingURL=send-invite-url.d.ts.map

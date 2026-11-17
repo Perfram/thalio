@@ -1,0 +1,63 @@
+/**
+ * Syncs a BetterAuth `ResolvedSchema` object with the *actual* collection
+ * definitions created by this plugin.
+ *
+ * This must run **after** the first call to `buildCollections`, because only
+ * then do we know the user-overridden slugs / field names.  The algorithm is
+ * kept deliberately simple:
+ *
+ *  1. Build a `modelKey → newSlug` map from each collection's
+ *     `custom.betterAuthModelKey` property.
+ *  2. Update `schema.modelName` for all affected tables.
+ *  3. Rewrite `references.model` in *every* table field according to the new
+ *     slugs.  We do this in a dedicated pass so referencing tables no longer
+ *     depend on the original slugs.
+ *  4. Finally, iterate collections once more to apply any *field* renames via
+ *     the `custom.betterAuthFieldKey` property.
+ */ export function syncResolvedSchemaWithCollectionMap(resolvedSchemas, collectionMap) {
+    const collections = Object.values(collectionMap);
+    // Helper to update references across the whole schema
+    const updateReferences = (oldSlug, newSlug)=>{
+        for (const schema of Object.values(resolvedSchemas)){
+            for (const fieldAttr of Object.values(schema.fields)){
+                const ref = fieldAttr.references;
+                if (ref?.model === oldSlug) {
+                    ref.model = newSlug;
+                }
+            }
+        }
+    };
+    for (const [modelKey, schema] of Object.entries(resolvedSchemas)){
+        // Find the collection corresponding to this BetterAuth model
+        const collection = collections.find((c)=>c.custom?.betterAuthModelKey === modelKey);
+        if (!collection) {
+            console.error(`Collection not found for model key: ${modelKey}`);
+            continue;
+        }
+        // ───── Sync slug ─────────────────────────────────────────────────────────
+        const oldSlug = schema.modelName;
+        const newSlug = collection.slug;
+        if (oldSlug !== newSlug) {
+            // First, rewrite *all* references that still point to the old slug
+            updateReferences(oldSlug, newSlug);
+            // Now store the new slug on the schema itself
+            schema.modelName = newSlug;
+        }
+        // ───── Sync field names ───────────────────────────────────────────────────
+        const collectionFields = Array.isArray(collection.fields) ? collection.fields : [];
+        for (const [fieldKey, schemaField] of Object.entries(schema.fields)){
+            const matchingField = collectionFields.find((f)=>f.custom?.betterAuthFieldKey === fieldKey);
+            if (!matchingField) {
+                console.error(`Field not found for key "${fieldKey}" in collection "${collection.slug}"`);
+                continue;
+            }
+            const newName = matchingField.name;
+            if (newName && schemaField.fieldName !== newName) {
+                schemaField.fieldName = newName;
+            }
+        }
+    }
+    return resolvedSchemas;
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vaGVscGVycy9zeW5jLXJlc29sdmVkLXNjaGVtYS13aXRoLWNvbGxlY3Rpb24tbWFwLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB0eXBlIHsgQ29sbGVjdGlvbkNvbmZpZyB9IGZyb20gXCJwYXlsb2FkXCI7XG5pbXBvcnQgdHlwZSB7IE1vZGVsS2V5IH0gZnJvbSBcIi4uLy4uL2dlbmVyYXRlZC10eXBlc1wiO1xuaW1wb3J0IHR5cGUgeyBCZXR0ZXJBdXRoU2NoZW1hcywgRmllbGRXaXRoSWRzIH0gZnJvbSBcIi4uL3R5cGVzXCI7XG5cbi8qKlxuICogU3luY3MgYSBCZXR0ZXJBdXRoIGBSZXNvbHZlZFNjaGVtYWAgb2JqZWN0IHdpdGggdGhlICphY3R1YWwqIGNvbGxlY3Rpb25cbiAqIGRlZmluaXRpb25zIGNyZWF0ZWQgYnkgdGhpcyBwbHVnaW4uXG4gKlxuICogVGhpcyBtdXN0IHJ1biAqKmFmdGVyKiogdGhlIGZpcnN0IGNhbGwgdG8gYGJ1aWxkQ29sbGVjdGlvbnNgLCBiZWNhdXNlIG9ubHlcbiAqIHRoZW4gZG8gd2Uga25vdyB0aGUgdXNlci1vdmVycmlkZGVuIHNsdWdzIC8gZmllbGQgbmFtZXMuICBUaGUgYWxnb3JpdGhtIGlzXG4gKiBrZXB0IGRlbGliZXJhdGVseSBzaW1wbGU6XG4gKlxuICogIDEuIEJ1aWxkIGEgYG1vZGVsS2V5IOKGkiBuZXdTbHVnYCBtYXAgZnJvbSBlYWNoIGNvbGxlY3Rpb24nc1xuICogICAgIGBjdXN0b20uYmV0dGVyQXV0aE1vZGVsS2V5YCBwcm9wZXJ0eS5cbiAqICAyLiBVcGRhdGUgYHNjaGVtYS5tb2RlbE5hbWVgIGZvciBhbGwgYWZmZWN0ZWQgdGFibGVzLlxuICogIDMuIFJld3JpdGUgYHJlZmVyZW5jZXMubW9kZWxgIGluICpldmVyeSogdGFibGUgZmllbGQgYWNjb3JkaW5nIHRvIHRoZSBuZXdcbiAqICAgICBzbHVncy4gIFdlIGRvIHRoaXMgaW4gYSBkZWRpY2F0ZWQgcGFzcyBzbyByZWZlcmVuY2luZyB0YWJsZXMgbm8gbG9uZ2VyXG4gKiAgICAgZGVwZW5kIG9uIHRoZSBvcmlnaW5hbCBzbHVncy5cbiAqICA0LiBGaW5hbGx5LCBpdGVyYXRlIGNvbGxlY3Rpb25zIG9uY2UgbW9yZSB0byBhcHBseSBhbnkgKmZpZWxkKiByZW5hbWVzIHZpYVxuICogICAgIHRoZSBgY3VzdG9tLmJldHRlckF1dGhGaWVsZEtleWAgcHJvcGVydHkuXG4gKi9cbmV4cG9ydCBmdW5jdGlvbiBzeW5jUmVzb2x2ZWRTY2hlbWFXaXRoQ29sbGVjdGlvbk1hcChcbiAgcmVzb2x2ZWRTY2hlbWFzOiBCZXR0ZXJBdXRoU2NoZW1hcyxcbiAgY29sbGVjdGlvbk1hcDogUmVjb3JkPHN0cmluZywgQ29sbGVjdGlvbkNvbmZpZz5cbik6IEJldHRlckF1dGhTY2hlbWFzIHtcbiAgY29uc3QgY29sbGVjdGlvbnMgPSBPYmplY3QudmFsdWVzKGNvbGxlY3Rpb25NYXApO1xuXG4gIC8vIEhlbHBlciB0byB1cGRhdGUgcmVmZXJlbmNlcyBhY3Jvc3MgdGhlIHdob2xlIHNjaGVtYVxuICBjb25zdCB1cGRhdGVSZWZlcmVuY2VzID0gKG9sZFNsdWc6IHN0cmluZywgbmV3U2x1Zzogc3RyaW5nKTogdm9pZCA9PiB7XG4gICAgZm9yIChjb25zdCBzY2hlbWEgb2YgT2JqZWN0LnZhbHVlcyhyZXNvbHZlZFNjaGVtYXMpKSB7XG4gICAgICBmb3IgKGNvbnN0IGZpZWxkQXR0ciBvZiBPYmplY3QudmFsdWVzKHNjaGVtYS5maWVsZHMpKSB7XG4gICAgICAgIGNvbnN0IHJlZiA9IChmaWVsZEF0dHIgYXMgYW55KS5yZWZlcmVuY2VzO1xuICAgICAgICBpZiAocmVmPy5tb2RlbCA9PT0gb2xkU2x1Zykge1xuICAgICAgICAgIHJlZi5tb2RlbCA9IG5ld1NsdWc7XG4gICAgICAgIH1cbiAgICAgIH1cbiAgICB9XG4gIH07XG5cbiAgZm9yIChjb25zdCBbbW9kZWxLZXksIHNjaGVtYV0gb2YgT2JqZWN0LmVudHJpZXMocmVzb2x2ZWRTY2hlbWFzKSBhcyBbXG4gICAgTW9kZWxLZXksXG4gICAgKHR5cGVvZiByZXNvbHZlZFNjaGVtYXMpW01vZGVsS2V5XVxuICBdW10pIHtcbiAgICAvLyBGaW5kIHRoZSBjb2xsZWN0aW9uIGNvcnJlc3BvbmRpbmcgdG8gdGhpcyBCZXR0ZXJBdXRoIG1vZGVsXG4gICAgY29uc3QgY29sbGVjdGlvbiA9IGNvbGxlY3Rpb25zLmZpbmQoXG4gICAgICAoYykgPT4gKGMuY3VzdG9tIGFzIGFueSk/LmJldHRlckF1dGhNb2RlbEtleSA9PT0gbW9kZWxLZXlcbiAgICApO1xuICAgIGlmICghY29sbGVjdGlvbikge1xuICAgICAgY29uc29sZS5lcnJvcihgQ29sbGVjdGlvbiBub3QgZm91bmQgZm9yIG1vZGVsIGtleTogJHttb2RlbEtleX1gKTtcbiAgICAgIGNvbnRpbnVlO1xuICAgIH1cblxuICAgIC8vIOKUgOKUgOKUgOKUgOKUgCBTeW5jIHNsdWcg4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSA4pSAXG4gICAgY29uc3Qgb2xkU2x1ZyA9IHNjaGVtYS5tb2RlbE5hbWU7XG4gICAgY29uc3QgbmV3U2x1ZyA9IGNvbGxlY3Rpb24uc2x1ZztcblxuICAgIGlmIChvbGRTbHVnICE9PSBuZXdTbHVnKSB7XG4gICAgICAvLyBGaXJzdCwgcmV3cml0ZSAqYWxsKiByZWZlcmVuY2VzIHRoYXQgc3RpbGwgcG9pbnQgdG8gdGhlIG9sZCBzbHVnXG4gICAgICB1cGRhdGVSZWZlcmVuY2VzKG9sZFNsdWcsIG5ld1NsdWcpO1xuXG4gICAgICAvLyBOb3cgc3RvcmUgdGhlIG5ldyBzbHVnIG9uIHRoZSBzY2hlbWEgaXRzZWxmXG4gICAgICBzY2hlbWEubW9kZWxOYW1lID0gbmV3U2x1ZztcbiAgICB9XG5cbiAgICAvLyDilIDilIDilIDilIDilIAgU3luYyBmaWVsZCBuYW1lcyDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIDilIBcbiAgICBjb25zdCBjb2xsZWN0aW9uRmllbGRzOiBGaWVsZFdpdGhJZHNbXSA9IEFycmF5LmlzQXJyYXkoY29sbGVjdGlvbi5maWVsZHMpXG4gICAgICA/IChjb2xsZWN0aW9uLmZpZWxkcyBhcyBGaWVsZFdpdGhJZHNbXSlcbiAgICAgIDogW107XG5cbiAgICBmb3IgKGNvbnN0IFtmaWVsZEtleSwgc2NoZW1hRmllbGRdIG9mIE9iamVjdC5lbnRyaWVzKHNjaGVtYS5maWVsZHMpKSB7XG4gICAgICBjb25zdCBtYXRjaGluZ0ZpZWxkID0gY29sbGVjdGlvbkZpZWxkcy5maW5kKFxuICAgICAgICAoZikgPT4gZi5jdXN0b20/LmJldHRlckF1dGhGaWVsZEtleSA9PT0gZmllbGRLZXlcbiAgICAgICk7XG5cbiAgICAgIGlmICghbWF0Y2hpbmdGaWVsZCkge1xuICAgICAgICBjb25zb2xlLmVycm9yKFxuICAgICAgICAgIGBGaWVsZCBub3QgZm91bmQgZm9yIGtleSBcIiR7ZmllbGRLZXl9XCIgaW4gY29sbGVjdGlvbiBcIiR7Y29sbGVjdGlvbi5zbHVnfVwiYFxuICAgICAgICApO1xuICAgICAgICBjb250aW51ZTtcbiAgICAgIH1cblxuICAgICAgY29uc3QgbmV3TmFtZSA9IG1hdGNoaW5nRmllbGQubmFtZTtcbiAgICAgIGlmIChuZXdOYW1lICYmIHNjaGVtYUZpZWxkLmZpZWxkTmFtZSAhPT0gbmV3TmFtZSkge1xuICAgICAgICBzY2hlbWFGaWVsZC5maWVsZE5hbWUgPSBuZXdOYW1lO1xuICAgICAgfVxuICAgIH1cbiAgfVxuXG4gIHJldHVybiByZXNvbHZlZFNjaGVtYXM7XG59XG4iXSwibmFtZXMiOlsic3luY1Jlc29sdmVkU2NoZW1hV2l0aENvbGxlY3Rpb25NYXAiLCJyZXNvbHZlZFNjaGVtYXMiLCJjb2xsZWN0aW9uTWFwIiwiY29sbGVjdGlvbnMiLCJPYmplY3QiLCJ2YWx1ZXMiLCJ1cGRhdGVSZWZlcmVuY2VzIiwib2xkU2x1ZyIsIm5ld1NsdWciLCJzY2hlbWEiLCJmaWVsZEF0dHIiLCJmaWVsZHMiLCJyZWYiLCJyZWZlcmVuY2VzIiwibW9kZWwiLCJtb2RlbEtleSIsImVudHJpZXMiLCJjb2xsZWN0aW9uIiwiZmluZCIsImMiLCJjdXN0b20iLCJiZXR0ZXJBdXRoTW9kZWxLZXkiLCJjb25zb2xlIiwiZXJyb3IiLCJtb2RlbE5hbWUiLCJzbHVnIiwiY29sbGVjdGlvbkZpZWxkcyIsIkFycmF5IiwiaXNBcnJheSIsImZpZWxkS2V5Iiwic2NoZW1hRmllbGQiLCJtYXRjaGluZ0ZpZWxkIiwiZiIsImJldHRlckF1dGhGaWVsZEtleSIsIm5ld05hbWUiLCJuYW1lIiwiZmllbGROYW1lIl0sIm1hcHBpbmdzIjoiQUFJQTs7Ozs7Ozs7Ozs7Ozs7OztDQWdCQyxHQUNELE9BQU8sU0FBU0Esb0NBQ2RDLGVBQWtDLEVBQ2xDQyxhQUErQztJQUUvQyxNQUFNQyxjQUFjQyxPQUFPQyxNQUFNLENBQUNIO0lBRWxDLHNEQUFzRDtJQUN0RCxNQUFNSSxtQkFBbUIsQ0FBQ0MsU0FBaUJDO1FBQ3pDLEtBQUssTUFBTUMsVUFBVUwsT0FBT0MsTUFBTSxDQUFDSixpQkFBa0I7WUFDbkQsS0FBSyxNQUFNUyxhQUFhTixPQUFPQyxNQUFNLENBQUNJLE9BQU9FLE1BQU0sRUFBRztnQkFDcEQsTUFBTUMsTUFBTSxBQUFDRixVQUFrQkcsVUFBVTtnQkFDekMsSUFBSUQsS0FBS0UsVUFBVVAsU0FBUztvQkFDMUJLLElBQUlFLEtBQUssR0FBR047Z0JBQ2Q7WUFDRjtRQUNGO0lBQ0Y7SUFFQSxLQUFLLE1BQU0sQ0FBQ08sVUFBVU4sT0FBTyxJQUFJTCxPQUFPWSxPQUFPLENBQUNmLGlCQUczQztRQUNILDZEQUE2RDtRQUM3RCxNQUFNZ0IsYUFBYWQsWUFBWWUsSUFBSSxDQUNqQyxDQUFDQyxJQUFNLEFBQUNBLEVBQUVDLE1BQU0sRUFBVUMsdUJBQXVCTjtRQUVuRCxJQUFJLENBQUNFLFlBQVk7WUFDZkssUUFBUUMsS0FBSyxDQUFDLENBQUMsb0NBQW9DLEVBQUVSLFVBQVU7WUFDL0Q7UUFDRjtRQUVBLDRFQUE0RTtRQUM1RSxNQUFNUixVQUFVRSxPQUFPZSxTQUFTO1FBQ2hDLE1BQU1oQixVQUFVUyxXQUFXUSxJQUFJO1FBRS9CLElBQUlsQixZQUFZQyxTQUFTO1lBQ3ZCLG1FQUFtRTtZQUNuRUYsaUJBQWlCQyxTQUFTQztZQUUxQiw4Q0FBOEM7WUFDOUNDLE9BQU9lLFNBQVMsR0FBR2hCO1FBQ3JCO1FBRUEsNkVBQTZFO1FBQzdFLE1BQU1rQixtQkFBbUNDLE1BQU1DLE9BQU8sQ0FBQ1gsV0FBV04sTUFBTSxJQUNuRU0sV0FBV04sTUFBTSxHQUNsQixFQUFFO1FBRU4sS0FBSyxNQUFNLENBQUNrQixVQUFVQyxZQUFZLElBQUkxQixPQUFPWSxPQUFPLENBQUNQLE9BQU9FLE1BQU0sRUFBRztZQUNuRSxNQUFNb0IsZ0JBQWdCTCxpQkFBaUJSLElBQUksQ0FDekMsQ0FBQ2MsSUFBTUEsRUFBRVosTUFBTSxFQUFFYSx1QkFBdUJKO1lBRzFDLElBQUksQ0FBQ0UsZUFBZTtnQkFDbEJULFFBQVFDLEtBQUssQ0FDWCxDQUFDLHlCQUF5QixFQUFFTSxTQUFTLGlCQUFpQixFQUFFWixXQUFXUSxJQUFJLENBQUMsQ0FBQyxDQUFDO2dCQUU1RTtZQUNGO1lBRUEsTUFBTVMsVUFBVUgsY0FBY0ksSUFBSTtZQUNsQyxJQUFJRCxXQUFXSixZQUFZTSxTQUFTLEtBQUtGLFNBQVM7Z0JBQ2hESixZQUFZTSxTQUFTLEdBQUdGO1lBQzFCO1FBQ0Y7SUFDRjtJQUVBLE9BQU9qQztBQUNUIn0=

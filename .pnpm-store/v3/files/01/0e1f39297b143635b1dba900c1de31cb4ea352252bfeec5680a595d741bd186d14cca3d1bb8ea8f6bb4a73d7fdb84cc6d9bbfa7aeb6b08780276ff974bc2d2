@@ -1,0 +1,14 @@
+import { baModelKey } from "../../../../plugin/constants";
+import type { BetterAuthSchemas, SanitizedBetterAuthOptions } from "../../../../plugin/types";
+import type { CollectionConfig } from "payload";
+/**
+ * Mirrors Payload's `saveToJWT: false` flags into BetterAuth `additionalFields.returned: false`
+ * so cookie cache output respects collection config even if BetterAuth hooks don't run.
+ */
+export declare function applySaveToJwtReturned({ betterAuthOptions, collections, resolvedSchemas, modelKey }: {
+    betterAuthOptions: SanitizedBetterAuthOptions;
+    collections: CollectionConfig[];
+    resolvedSchemas: BetterAuthSchemas;
+    modelKey: typeof baModelKey.user | typeof baModelKey.session;
+}): void;
+//# sourceMappingURL=apply-save-to-jwt-returned.d.ts.map

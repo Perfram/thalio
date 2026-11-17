@@ -1,0 +1,48 @@
+import { SignJWT } from "jose";
+import { getSafeRedirect } from "../payload/utils/get-safe-redirect";
+/**
+ * Generates a verification URL for email verification
+ *
+ * This utility function creates a JWT token containing the user's email and
+ * expiration information, signs it with the provided secret, and constructs
+ * a verification URL with the token as a query parameter.
+ *
+ * @param userEmail - The email address of the user to verify
+ * @param secret - The secret used to sign the JWT
+ * @param expiresIn - Duration in seconds for token expiration (default: 3600)
+ * @param verifyRouteUrl - The base URL for the verification endpoint
+ * @param callbackURL - Optional callback URL after verification (default: "/")
+ * @returns The complete verification URL with token
+ *
+ * @example
+ * const url = await generateVerifyEmailUrl({
+ *   userEmail: 'user@example.com',
+ *   secret: 'your-secret-key',
+ *   verifyRouteUrl: 'https://your-app.com/api/auth/verify-email',
+ *   callbackURL: '/profile'
+ * });
+ */ export const generateVerifyEmailUrl = async ({ userEmail, secret, expiresIn = 3600, verifyRouteUrl, callbackURL = "/" })=>{
+    if (!userEmail) {
+        throw new Error("userEmail is required to generate a verification URL");
+    }
+    if (!secret) {
+        throw new Error("secret is required to sign the JWT token");
+    }
+    if (!verifyRouteUrl) {
+        throw new Error("verifyRouteUrl is required to generate a verification URL");
+    }
+    // Create and sign the JWT token
+    const jwt = await new SignJWT({
+        email: userEmail,
+        iat: Math.floor(Date.now() / 1000),
+        exp: Math.floor(Date.now() / 1000) + expiresIn
+    }).setProtectedHeader({
+        alg: "HS256"
+    }).sign(new TextEncoder().encode(secret));
+    // Build the verification URL
+    const safeCallbackURL = callbackURL ? getSafeRedirect(callbackURL, "") : "";
+    const verifyUrl = `${verifyRouteUrl}?token=${jwt}${safeCallbackURL ? `&callbackURL=${encodeURIComponent(safeCallbackURL)}` : ""}`;
+    return verifyUrl;
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vaGVscGVycy9nZW5lcmF0ZS12ZXJpZnktZW1haWwtdXJsLnRzIl0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCB7IFNpZ25KV1QgfSBmcm9tIFwiam9zZVwiO1xuaW1wb3J0IHsgZ2V0U2FmZVJlZGlyZWN0IH0gZnJvbSBcIkAvYmV0dGVyLWF1dGgvcGx1Z2luL3BheWxvYWQvdXRpbHMvZ2V0LXNhZmUtcmVkaXJlY3RcIjtcblxuLyoqXG4gKiBHZW5lcmF0ZXMgYSB2ZXJpZmljYXRpb24gVVJMIGZvciBlbWFpbCB2ZXJpZmljYXRpb25cbiAqXG4gKiBUaGlzIHV0aWxpdHkgZnVuY3Rpb24gY3JlYXRlcyBhIEpXVCB0b2tlbiBjb250YWluaW5nIHRoZSB1c2VyJ3MgZW1haWwgYW5kXG4gKiBleHBpcmF0aW9uIGluZm9ybWF0aW9uLCBzaWducyBpdCB3aXRoIHRoZSBwcm92aWRlZCBzZWNyZXQsIGFuZCBjb25zdHJ1Y3RzXG4gKiBhIHZlcmlmaWNhdGlvbiBVUkwgd2l0aCB0aGUgdG9rZW4gYXMgYSBxdWVyeSBwYXJhbWV0ZXIuXG4gKlxuICogQHBhcmFtIHVzZXJFbWFpbCAtIFRoZSBlbWFpbCBhZGRyZXNzIG9mIHRoZSB1c2VyIHRvIHZlcmlmeVxuICogQHBhcmFtIHNlY3JldCAtIFRoZSBzZWNyZXQgdXNlZCB0byBzaWduIHRoZSBKV1RcbiAqIEBwYXJhbSBleHBpcmVzSW4gLSBEdXJhdGlvbiBpbiBzZWNvbmRzIGZvciB0b2tlbiBleHBpcmF0aW9uIChkZWZhdWx0OiAzNjAwKVxuICogQHBhcmFtIHZlcmlmeVJvdXRlVXJsIC0gVGhlIGJhc2UgVVJMIGZvciB0aGUgdmVyaWZpY2F0aW9uIGVuZHBvaW50XG4gKiBAcGFyYW0gY2FsbGJhY2tVUkwgLSBPcHRpb25hbCBjYWxsYmFjayBVUkwgYWZ0ZXIgdmVyaWZpY2F0aW9uIChkZWZhdWx0OiBcIi9cIilcbiAqIEByZXR1cm5zIFRoZSBjb21wbGV0ZSB2ZXJpZmljYXRpb24gVVJMIHdpdGggdG9rZW5cbiAqXG4gKiBAZXhhbXBsZVxuICogY29uc3QgdXJsID0gYXdhaXQgZ2VuZXJhdGVWZXJpZnlFbWFpbFVybCh7XG4gKiAgIHVzZXJFbWFpbDogJ3VzZXJAZXhhbXBsZS5jb20nLFxuICogICBzZWNyZXQ6ICd5b3VyLXNlY3JldC1rZXknLFxuICogICB2ZXJpZnlSb3V0ZVVybDogJ2h0dHBzOi8veW91ci1hcHAuY29tL2FwaS9hdXRoL3ZlcmlmeS1lbWFpbCcsXG4gKiAgIGNhbGxiYWNrVVJMOiAnL3Byb2ZpbGUnXG4gKiB9KTtcbiAqL1xuZXhwb3J0IGNvbnN0IGdlbmVyYXRlVmVyaWZ5RW1haWxVcmwgPSBhc3luYyAoe1xuICB1c2VyRW1haWwsXG4gIHNlY3JldCxcbiAgZXhwaXJlc0luID0gMzYwMCxcbiAgdmVyaWZ5Um91dGVVcmwsXG4gIGNhbGxiYWNrVVJMID0gXCIvXCJcbn06IHtcbiAgdXNlckVtYWlsOiBzdHJpbmc7XG4gIHNlY3JldDogc3RyaW5nO1xuICBleHBpcmVzSW4/OiBudW1iZXI7XG4gIHZlcmlmeVJvdXRlVXJsOiBzdHJpbmc7XG4gIGNhbGxiYWNrVVJMPzogc3RyaW5nO1xufSk6IFByb21pc2U8c3RyaW5nPiA9PiB7XG4gIGlmICghdXNlckVtYWlsKSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKFwidXNlckVtYWlsIGlzIHJlcXVpcmVkIHRvIGdlbmVyYXRlIGEgdmVyaWZpY2F0aW9uIFVSTFwiKTtcbiAgfVxuXG4gIGlmICghc2VjcmV0KSB7XG4gICAgdGhyb3cgbmV3IEVycm9yKFwic2VjcmV0IGlzIHJlcXVpcmVkIHRvIHNpZ24gdGhlIEpXVCB0b2tlblwiKTtcbiAgfVxuXG4gIGlmICghdmVyaWZ5Um91dGVVcmwpIHtcbiAgICB0aHJvdyBuZXcgRXJyb3IoXG4gICAgICBcInZlcmlmeVJvdXRlVXJsIGlzIHJlcXVpcmVkIHRvIGdlbmVyYXRlIGEgdmVyaWZpY2F0aW9uIFVSTFwiXG4gICAgKTtcbiAgfVxuXG4gIC8vIENyZWF0ZSBhbmQgc2lnbiB0aGUgSldUIHRva2VuXG4gIGNvbnN0IGp3dCA9IGF3YWl0IG5ldyBTaWduSldUKHtcbiAgICBlbWFpbDogdXNlckVtYWlsLFxuICAgIGlhdDogTWF0aC5mbG9vcihEYXRlLm5vdygpIC8gMTAwMCksXG4gICAgZXhwOiBNYXRoLmZsb29yKERhdGUubm93KCkgLyAxMDAwKSArIGV4cGlyZXNJblxuICB9KVxuICAgIC5zZXRQcm90ZWN0ZWRIZWFkZXIoeyBhbGc6IFwiSFMyNTZcIiB9KVxuICAgIC5zaWduKG5ldyBUZXh0RW5jb2RlcigpLmVuY29kZShzZWNyZXQpKTtcblxuICAvLyBCdWlsZCB0aGUgdmVyaWZpY2F0aW9uIFVSTFxuICBjb25zdCBzYWZlQ2FsbGJhY2tVUkwgPSBjYWxsYmFja1VSTCA/IGdldFNhZmVSZWRpcmVjdChjYWxsYmFja1VSTCwgXCJcIikgOiBcIlwiO1xuICBjb25zdCB2ZXJpZnlVcmwgPSBgJHt2ZXJpZnlSb3V0ZVVybH0/dG9rZW49JHtqd3R9JHtzYWZlQ2FsbGJhY2tVUkwgPyBgJmNhbGxiYWNrVVJMPSR7ZW5jb2RlVVJJQ29tcG9uZW50KHNhZmVDYWxsYmFja1VSTCl9YCA6IFwiXCJ9YDtcblxuICByZXR1cm4gdmVyaWZ5VXJsO1xufTtcbiJdLCJuYW1lcyI6WyJTaWduSldUIiwiZ2V0U2FmZVJlZGlyZWN0IiwiZ2VuZXJhdGVWZXJpZnlFbWFpbFVybCIsInVzZXJFbWFpbCIsInNlY3JldCIsImV4cGlyZXNJbiIsInZlcmlmeVJvdXRlVXJsIiwiY2FsbGJhY2tVUkwiLCJFcnJvciIsImp3dCIsImVtYWlsIiwiaWF0IiwiTWF0aCIsImZsb29yIiwiRGF0ZSIsIm5vdyIsImV4cCIsInNldFByb3RlY3RlZEhlYWRlciIsImFsZyIsInNpZ24iLCJUZXh0RW5jb2RlciIsImVuY29kZSIsInNhZmVDYWxsYmFja1VSTCIsInZlcmlmeVVybCIsImVuY29kZVVSSUNvbXBvbmVudCJdLCJtYXBwaW5ncyI6IkFBQUEsU0FBU0EsT0FBTyxRQUFRLE9BQU87QUFDL0IsU0FBU0MsZUFBZSxRQUFRLHFDQUF1RDtBQUV2Rjs7Ozs7Ozs7Ozs7Ozs7Ozs7Ozs7O0NBcUJDLEdBQ0QsT0FBTyxNQUFNQyx5QkFBeUIsT0FBTyxFQUMzQ0MsU0FBUyxFQUNUQyxNQUFNLEVBQ05DLFlBQVksSUFBSSxFQUNoQkMsY0FBYyxFQUNkQyxjQUFjLEdBQUcsRUFPbEI7SUFDQyxJQUFJLENBQUNKLFdBQVc7UUFDZCxNQUFNLElBQUlLLE1BQU07SUFDbEI7SUFFQSxJQUFJLENBQUNKLFFBQVE7UUFDWCxNQUFNLElBQUlJLE1BQU07SUFDbEI7SUFFQSxJQUFJLENBQUNGLGdCQUFnQjtRQUNuQixNQUFNLElBQUlFLE1BQ1I7SUFFSjtJQUVBLGdDQUFnQztJQUNoQyxNQUFNQyxNQUFNLE1BQU0sSUFBSVQsUUFBUTtRQUM1QlUsT0FBT1A7UUFDUFEsS0FBS0MsS0FBS0MsS0FBSyxDQUFDQyxLQUFLQyxHQUFHLEtBQUs7UUFDN0JDLEtBQUtKLEtBQUtDLEtBQUssQ0FBQ0MsS0FBS0MsR0FBRyxLQUFLLFFBQVFWO0lBQ3ZDLEdBQ0dZLGtCQUFrQixDQUFDO1FBQUVDLEtBQUs7SUFBUSxHQUNsQ0MsSUFBSSxDQUFDLElBQUlDLGNBQWNDLE1BQU0sQ0FBQ2pCO0lBRWpDLDZCQUE2QjtJQUM3QixNQUFNa0Isa0JBQWtCZixjQUFjTixnQkFBZ0JNLGFBQWEsTUFBTTtJQUN6RSxNQUFNZ0IsWUFBWSxHQUFHakIsZUFBZSxPQUFPLEVBQUVHLE1BQU1hLGtCQUFrQixDQUFDLGFBQWEsRUFBRUUsbUJBQW1CRixrQkFBa0IsR0FBRyxJQUFJO0lBRWpJLE9BQU9DO0FBQ1QsRUFBRSJ9

@@ -1,0 +1,1 @@
+{"version":3,"file":"admin-plugin.d.ts","sourceRoot":"","sources":["../../../../../src/better-auth/plugin/lib/sanitize-better-auth-options/admin-plugin.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EACV,iBAAiB,EACjB,kBAAkB,EACnB,MAAM,qBAAqB,CAAC;AAK7B,wBAAgB,oBAAoB,CAClC,MAAM,EAAE,GAAG,EACX,OAAO,EAAE,kBAAkB,EAC3B,eAAe,EAAE,iBAAiB,GACjC,IAAI,CASN"}

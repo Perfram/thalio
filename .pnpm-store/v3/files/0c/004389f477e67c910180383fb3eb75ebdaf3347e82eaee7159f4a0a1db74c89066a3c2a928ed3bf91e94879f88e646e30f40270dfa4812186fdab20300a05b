@@ -1,0 +1,4 @@
+export const emailRegex = /^(?!\.)(?!.*\.\.)([a-z0-9_'+\-\.]*)[a-z0-9_'+\-]@([a-z0-9][a-z0-9\-]*\.)+[a-z]{2,}$/i;
+export const usernameRegex = /^[a-zA-Z0-9._-]+$/;
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uL3NyYy9zaGFyZWQvdXRpbHMvcmVnZXgudHMiXSwic291cmNlc0NvbnRlbnQiOlsiZXhwb3J0IGNvbnN0IGVtYWlsUmVnZXggPVxuICAvXig/IVxcLikoPyEuKlxcLlxcLikoW2EtejAtOV8nK1xcLVxcLl0qKVthLXowLTlfJytcXC1dQChbYS16MC05XVthLXowLTlcXC1dKlxcLikrW2Etel17Mix9JC9pO1xuZXhwb3J0IGNvbnN0IHVzZXJuYW1lUmVnZXggPSAvXlthLXpBLVowLTkuXy1dKyQvO1xuIl0sIm5hbWVzIjpbImVtYWlsUmVnZXgiLCJ1c2VybmFtZVJlZ2V4Il0sIm1hcHBpbmdzIjoiQUFBQSxPQUFPLE1BQU1BLGFBQ1gsdUZBQXVGO0FBQ3pGLE9BQU8sTUFBTUMsZ0JBQWdCLG9CQUFvQiJ9

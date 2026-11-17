@@ -1,0 +1,1 @@
+{"version":3,"file":"two-factor-plugin.d.ts","sourceRoot":"","sources":["../../../../../src/better-auth/plugin/lib/sanitize-better-auth-options/two-factor-plugin.ts"],"names":[],"mappings":"AAEA,OAAO,KAAK,EAAE,iBAAiB,EAAE,MAAM,qBAAqB,CAAC;AAM7D,wBAAgB,wBAAwB,CACtC,MAAM,EAAE,GAAG,EACX,eAAe,EAAE,iBAAiB,GACjC,IAAI,CAqBN"}

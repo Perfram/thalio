@@ -1,0 +1,22 @@
+import type { PayloadAuthOptions } from "../types";
+/**
+ * Returns a shallow clone of `pluginOptions` with secret values removed:
+ *
+ *  - `betterAuthOptions.secret`
+ *  - `betterAuthOptions.socialProviders[*].clientSecret`
+ *  - any key matching {@link SECRET_KEY_PATTERN} nested anywhere inside a
+ *    `betterAuthOptions.plugins[*]` entry (e.g. a plugin's `options.apiKey`)
+ *
+ * This is intended for values that will be passed as `serverProps` to admin
+ * view components. Payload serializes view `serverProps` into the admin
+ * client config, which ends up in the RSC payload of the HTML response, so
+ * anything in `serverProps` is visible to anyone who can load the login page.
+ *
+ * `clientId` is preserved — it is public by design and needed to render the
+ * "Sign in with <provider>" button. Admin views only ever read
+ * `betterAuthOptions.plugins[*].id` (to check whether a plugin is enabled)
+ * and the two-factor plugin's `options.totpOptions.digits`, neither of which
+ * this strips.
+ */
+export declare function stripSecretsFromPluginOptions(pluginOptions: PayloadAuthOptions): PayloadAuthOptions;
+//# sourceMappingURL=strip-secrets.d.ts.map

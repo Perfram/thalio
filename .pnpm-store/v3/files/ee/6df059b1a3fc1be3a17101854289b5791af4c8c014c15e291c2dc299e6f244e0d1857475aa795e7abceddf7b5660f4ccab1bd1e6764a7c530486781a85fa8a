@@ -1,0 +1,50 @@
+import React from "react";
+import type { LoginMethod } from "../../../../plugin/types";
+interface LoginFormContextValue {
+    loginMethods: LoginMethod[];
+    email: string;
+    setEmail: (email: string) => void;
+    redirectUrl: string;
+    isSignup: boolean;
+    authClient: any;
+    loginType: "email" | "username" | "emailOrUsername";
+    hasMethod: (method: LoginMethod) => boolean;
+    alternativeMethods: LoginMethod[];
+    showIconOnly: boolean;
+    adminInviteToken?: string;
+    newUserCallbackURL?: string;
+    prefill: {
+        email?: string;
+        password?: string;
+        username?: string;
+    };
+}
+type Prefill = {
+    email?: string;
+    password?: string;
+    username?: string;
+};
+type Plugins = {
+    username?: boolean;
+    passkey?: boolean;
+    magicLink?: boolean;
+};
+type LoginIdentifier = "email" | "username";
+export interface LoginFormProviderProps {
+    children: React.ReactNode;
+    loginMethods: LoginMethod[];
+    redirectUrl: string;
+    adminRoute: string;
+    baseURL?: string;
+    basePath?: string;
+    isSignup?: boolean;
+    loginIdentifiers: LoginIdentifier[];
+    plugins?: Plugins;
+    prefill?: Prefill;
+    adminInviteToken?: string;
+    newUserCallbackURL?: string;
+}
+export declare function LoginFormProvider({ children, loginMethods, redirectUrl, adminRoute, baseURL, basePath, isSignup, loginIdentifiers, plugins, prefill, adminInviteToken, newUserCallbackURL }: LoginFormProviderProps): React.JSX.Element;
+export declare const useLoginForm: () => LoginFormContextValue;
+export {};
+//# sourceMappingURL=context.d.ts.map

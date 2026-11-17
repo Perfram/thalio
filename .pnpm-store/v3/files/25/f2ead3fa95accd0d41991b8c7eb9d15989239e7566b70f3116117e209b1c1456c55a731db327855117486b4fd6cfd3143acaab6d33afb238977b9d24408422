@@ -1,0 +1,23 @@
+import fs from "node:fs/promises";
+export const getPayloadSchema = async (payloadDirPath)=>{
+    let files;
+    try {
+        files = await fs.readdir(payloadDirPath);
+    } catch (error) {
+        if (error.code === "ENOENT") {
+            throw new Error(`Payload directory not found at "${payloadDirPath}". Please run this CLI from the project root directory where the payload directory is located, otherwise specify a payload directory path in your payloadAdapter options, under schema_generation.payload_dir_path.`);
+        }
+        console.error(error);
+        throw new Error(`Failed to access payload directory at "${payloadDirPath}".`);
+    }
+    if (!files.includes(`schema.ts`)) return "";
+    try {
+        const schemaCode = await fs.readFile(`${payloadDirPath}/schema.ts`, "utf8");
+        return schemaCode;
+    } catch (error) {
+        console.error(error);
+        throw new Error(`PayloadAdapter: Failed to read schema.ts file from "${payloadDirPath}".`);
+    }
+};
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9hZGFwdGVyL2dlbmVyYXRlLXNjaGVtYS9nZXQtcGF5bG9hZC1zY2hlbWEudHMiXSwic291cmNlc0NvbnRlbnQiOlsiaW1wb3J0IGZzIGZyb20gXCJub2RlOmZzL3Byb21pc2VzXCI7XG5cbmV4cG9ydCBjb25zdCBnZXRQYXlsb2FkU2NoZW1hID0gYXN5bmMgKFxuICBwYXlsb2FkRGlyUGF0aDogc3RyaW5nXG4pOiBQcm9taXNlPHN0cmluZz4gPT4ge1xuICBsZXQgZmlsZXM6IHN0cmluZ1tdO1xuICB0cnkge1xuICAgIGZpbGVzID0gYXdhaXQgZnMucmVhZGRpcihwYXlsb2FkRGlyUGF0aCk7XG4gIH0gY2F0Y2ggKGVycm9yOiBhbnkpIHtcbiAgICBpZiAoZXJyb3IuY29kZSA9PT0gXCJFTk9FTlRcIikge1xuICAgICAgdGhyb3cgbmV3IEVycm9yKFxuICAgICAgICBgUGF5bG9hZCBkaXJlY3Rvcnkgbm90IGZvdW5kIGF0IFwiJHtwYXlsb2FkRGlyUGF0aH1cIi4gUGxlYXNlIHJ1biB0aGlzIENMSSBmcm9tIHRoZSBwcm9qZWN0IHJvb3QgZGlyZWN0b3J5IHdoZXJlIHRoZSBwYXlsb2FkIGRpcmVjdG9yeSBpcyBsb2NhdGVkLCBvdGhlcndpc2Ugc3BlY2lmeSBhIHBheWxvYWQgZGlyZWN0b3J5IHBhdGggaW4geW91ciBwYXlsb2FkQWRhcHRlciBvcHRpb25zLCB1bmRlciBzY2hlbWFfZ2VuZXJhdGlvbi5wYXlsb2FkX2Rpcl9wYXRoLmBcbiAgICAgICk7XG4gICAgfVxuICAgIGNvbnNvbGUuZXJyb3IoZXJyb3IpO1xuICAgIHRocm93IG5ldyBFcnJvcihcbiAgICAgIGBGYWlsZWQgdG8gYWNjZXNzIHBheWxvYWQgZGlyZWN0b3J5IGF0IFwiJHtwYXlsb2FkRGlyUGF0aH1cIi5gXG4gICAgKTtcbiAgfVxuXG4gIGlmICghZmlsZXMuaW5jbHVkZXMoYHNjaGVtYS50c2ApKSByZXR1cm4gXCJcIjtcbiAgdHJ5IHtcbiAgICBjb25zdCBzY2hlbWFDb2RlID0gYXdhaXQgZnMucmVhZEZpbGUoYCR7cGF5bG9hZERpclBhdGh9L3NjaGVtYS50c2AsIFwidXRmOFwiKTtcbiAgICByZXR1cm4gc2NoZW1hQ29kZTtcbiAgfSBjYXRjaCAoZXJyb3IpIHtcbiAgICBjb25zb2xlLmVycm9yKGVycm9yKTtcbiAgICB0aHJvdyBuZXcgRXJyb3IoXG4gICAgICBgUGF5bG9hZEFkYXB0ZXI6IEZhaWxlZCB0byByZWFkIHNjaGVtYS50cyBmaWxlIGZyb20gXCIke3BheWxvYWREaXJQYXRofVwiLmBcbiAgICApO1xuICB9XG59O1xuIl0sIm5hbWVzIjpbImZzIiwiZ2V0UGF5bG9hZFNjaGVtYSIsInBheWxvYWREaXJQYXRoIiwiZmlsZXMiLCJyZWFkZGlyIiwiZXJyb3IiLCJjb2RlIiwiRXJyb3IiLCJjb25zb2xlIiwiaW5jbHVkZXMiLCJzY2hlbWFDb2RlIiwicmVhZEZpbGUiXSwibWFwcGluZ3MiOiJBQUFBLE9BQU9BLFFBQVEsbUJBQW1CO0FBRWxDLE9BQU8sTUFBTUMsbUJBQW1CLE9BQzlCQztJQUVBLElBQUlDO0lBQ0osSUFBSTtRQUNGQSxRQUFRLE1BQU1ILEdBQUdJLE9BQU8sQ0FBQ0Y7SUFDM0IsRUFBRSxPQUFPRyxPQUFZO1FBQ25CLElBQUlBLE1BQU1DLElBQUksS0FBSyxVQUFVO1lBQzNCLE1BQU0sSUFBSUMsTUFDUixDQUFDLGdDQUFnQyxFQUFFTCxlQUFlLG1OQUFtTixDQUFDO1FBRTFRO1FBQ0FNLFFBQVFILEtBQUssQ0FBQ0E7UUFDZCxNQUFNLElBQUlFLE1BQ1IsQ0FBQyx1Q0FBdUMsRUFBRUwsZUFBZSxFQUFFLENBQUM7SUFFaEU7SUFFQSxJQUFJLENBQUNDLE1BQU1NLFFBQVEsQ0FBQyxDQUFDLFNBQVMsQ0FBQyxHQUFHLE9BQU87SUFDekMsSUFBSTtRQUNGLE1BQU1DLGFBQWEsTUFBTVYsR0FBR1csUUFBUSxDQUFDLEdBQUdULGVBQWUsVUFBVSxDQUFDLEVBQUU7UUFDcEUsT0FBT1E7SUFDVCxFQUFFLE9BQU9MLE9BQU87UUFDZEcsUUFBUUgsS0FBSyxDQUFDQTtRQUNkLE1BQU0sSUFBSUUsTUFDUixDQUFDLG9EQUFvRCxFQUFFTCxlQUFlLEVBQUUsQ0FBQztJQUU3RTtBQUNGLEVBQUUifQ==

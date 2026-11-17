@@ -1,0 +1,32 @@
+import { type BetterAuthOptions, type Where } from "better-auth";
+import { type BasePayload, type CollectionSlug, type Where as PayloadWhere } from "payload";
+import type { ModelKey } from "../../generated-types";
+export declare const createTransform: (options: BetterAuthOptions, enableDebugLogs: boolean) => {
+    getFieldName: (model: ModelKey, field: string) => string;
+    getCollectionSlug: (model: ModelKey) => CollectionSlug;
+    getForwardRelationFieldNames: (model: ModelKey, joinCollectionSlug: string) => string[];
+    singleIdQuery: (where: PayloadWhere) => string | number | null;
+    transformInput: ({ data, model: rawModel, idType, payload }: {
+        data: Record<string, any>;
+        model: ModelKey;
+        idType: "number" | "text";
+        payload: BasePayload;
+    }) => Record<string, any>;
+    transformOutput: <T extends Record<string, any> | null>({ doc, model: rawModel, payload }: {
+        doc: T;
+        model: ModelKey;
+        payload: BasePayload;
+    }) => T;
+    convertWhereClause: ({ idType, model: rawModel, where, payload }: {
+        idType: "number" | "text";
+        model: ModelKey;
+        where?: Where[];
+        payload: BasePayload;
+    }) => PayloadWhere;
+    convertSelect: (rawModel: ModelKey, select?: string[], payload?: BasePayload) => {} | undefined;
+    convertSort: (rawModel: ModelKey, sortBy?: {
+        field: string;
+        direction: "asc" | "desc";
+    }, payload?: BasePayload) => string | undefined;
+};
+//# sourceMappingURL=index.d.ts.map

@@ -1,0 +1,12 @@
+import { type Endpoint } from "payload";
+import { PayloadAuthOptions } from "../../../../../plugin/types";
+interface InviteEndpointProps {
+    roles: {
+        label: string;
+        value: string;
+    }[];
+    pluginOptions: PayloadAuthOptions;
+}
+export declare const getGenerateInviteUrlEndpoint: ({ roles, pluginOptions }: InviteEndpointProps) => Endpoint;
+export {};
+//# sourceMappingURL=generate-invite-url.d.ts.map

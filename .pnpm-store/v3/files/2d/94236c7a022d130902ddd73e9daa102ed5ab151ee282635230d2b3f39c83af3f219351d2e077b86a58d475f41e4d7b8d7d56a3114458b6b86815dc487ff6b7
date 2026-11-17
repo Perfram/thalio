@@ -1,0 +1,24 @@
+import { RenderServerComponent } from "@payloadcms/ui/elements/RenderServerComponent";
+import { PayloadLogo } from "@payloadcms/ui/shared";
+export function Logo(props) {
+    const { i18n, locale, params, payload, permissions, searchParams, user } = props;
+    const { admin: { components: { graphics: { Logo: CustomLogo } = {
+        Logo: undefined
+    } } = {} } = {} } = payload.config;
+    return RenderServerComponent({
+        Component: CustomLogo,
+        Fallback: PayloadLogo,
+        importMap: payload.importMap,
+        serverProps: {
+            i18n,
+            locale,
+            params,
+            payload,
+            permissions,
+            searchParams,
+            user
+        }
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uL3NyYy9zaGFyZWQvY29tcG9uZW50cy9sb2dvLnRzeCJdLCJzb3VyY2VzQ29udGVudCI6WyJpbXBvcnQgeyBSZW5kZXJTZXJ2ZXJDb21wb25lbnQgfSBmcm9tIFwiQHBheWxvYWRjbXMvdWkvZWxlbWVudHMvUmVuZGVyU2VydmVyQ29tcG9uZW50XCI7XG5pbXBvcnQgeyBQYXlsb2FkTG9nbyB9IGZyb20gXCJAcGF5bG9hZGNtcy91aS9zaGFyZWRcIjtcbmltcG9ydCB0eXBlIHsgU2VydmVyUHJvcHMgfSBmcm9tIFwicGF5bG9hZFwiO1xuXG5leHBvcnQgZnVuY3Rpb24gTG9nbyhwcm9wczogU2VydmVyUHJvcHMpIHtcbiAgY29uc3QgeyBpMThuLCBsb2NhbGUsIHBhcmFtcywgcGF5bG9hZCwgcGVybWlzc2lvbnMsIHNlYXJjaFBhcmFtcywgdXNlciB9ID1cbiAgICBwcm9wcztcblxuICBjb25zdCB7XG4gICAgYWRtaW46IHtcbiAgICAgIGNvbXBvbmVudHM6IHtcbiAgICAgICAgZ3JhcGhpY3M6IHsgTG9nbzogQ3VzdG9tTG9nbyB9ID0ge1xuICAgICAgICAgIExvZ286IHVuZGVmaW5lZFxuICAgICAgICB9XG4gICAgICB9ID0ge31cbiAgICB9ID0ge31cbiAgfSA9IHBheWxvYWQuY29uZmlnO1xuXG4gIHJldHVybiBSZW5kZXJTZXJ2ZXJDb21wb25lbnQoe1xuICAgIENvbXBvbmVudDogQ3VzdG9tTG9nbyxcbiAgICBGYWxsYmFjazogUGF5bG9hZExvZ28sXG4gICAgaW1wb3J0TWFwOiBwYXlsb2FkLmltcG9ydE1hcCxcbiAgICBzZXJ2ZXJQcm9wczoge1xuICAgICAgaTE4bixcbiAgICAgIGxvY2FsZSxcbiAgICAgIHBhcmFtcyxcbiAgICAgIHBheWxvYWQsXG4gICAgICBwZXJtaXNzaW9ucyxcbiAgICAgIHNlYXJjaFBhcmFtcyxcbiAgICAgIHVzZXJcbiAgICB9XG4gIH0pO1xufVxuIl0sIm5hbWVzIjpbIlJlbmRlclNlcnZlckNvbXBvbmVudCIsIlBheWxvYWRMb2dvIiwiTG9nbyIsInByb3BzIiwiaTE4biIsImxvY2FsZSIsInBhcmFtcyIsInBheWxvYWQiLCJwZXJtaXNzaW9ucyIsInNlYXJjaFBhcmFtcyIsInVzZXIiLCJhZG1pbiIsImNvbXBvbmVudHMiLCJncmFwaGljcyIsIkN1c3RvbUxvZ28iLCJ1bmRlZmluZWQiLCJjb25maWciLCJDb21wb25lbnQiLCJGYWxsYmFjayIsImltcG9ydE1hcCIsInNlcnZlclByb3BzIl0sIm1hcHBpbmdzIjoiQUFBQSxTQUFTQSxxQkFBcUIsUUFBUSxnREFBZ0Q7QUFDdEYsU0FBU0MsV0FBVyxRQUFRLHdCQUF3QjtBQUdwRCxPQUFPLFNBQVNDLEtBQUtDLEtBQWtCO0lBQ3JDLE1BQU0sRUFBRUMsSUFBSSxFQUFFQyxNQUFNLEVBQUVDLE1BQU0sRUFBRUMsT0FBTyxFQUFFQyxXQUFXLEVBQUVDLFlBQVksRUFBRUMsSUFBSSxFQUFFLEdBQ3RFUDtJQUVGLE1BQU0sRUFDSlEsT0FBTyxFQUNMQyxZQUFZLEVBQ1ZDLFVBQVUsRUFBRVgsTUFBTVksVUFBVSxFQUFFLEdBQUc7UUFDL0JaLE1BQU1hO0lBQ1IsQ0FBQyxFQUNGLEdBQUcsQ0FBQyxDQUFDLEVBQ1AsR0FBRyxDQUFDLENBQUMsRUFDUCxHQUFHUixRQUFRUyxNQUFNO0lBRWxCLE9BQU9oQixzQkFBc0I7UUFDM0JpQixXQUFXSDtRQUNYSSxVQUFVakI7UUFDVmtCLFdBQVdaLFFBQVFZLFNBQVM7UUFDNUJDLGFBQWE7WUFDWGhCO1lBQ0FDO1lBQ0FDO1lBQ0FDO1lBQ0FDO1lBQ0FDO1lBQ0FDO1FBQ0Y7SUFDRjtBQUNGIn0=

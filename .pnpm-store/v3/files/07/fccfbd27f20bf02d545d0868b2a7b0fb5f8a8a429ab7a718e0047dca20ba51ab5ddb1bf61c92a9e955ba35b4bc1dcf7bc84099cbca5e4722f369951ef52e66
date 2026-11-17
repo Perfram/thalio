@@ -1,0 +1,1 @@
+{"version":3,"file":"jwks.d.ts","sourceRoot":"","sources":["../../../../../src/better-auth/plugin/lib/build-collections/jwks.ts"],"names":[],"mappings":"AAAA,OAAO,KAAK,EAAE,gBAAgB,EAAE,MAAM,SAAS,CAAC;AAEhD,OAAO,KAAK,EACV,oBAAoB,EAErB,MAAM,4BAA4B,CAAC;AAUpC,wBAAgB,mBAAmB,CAAC,EAClC,mBAAmB,EACnB,aAAa,EACb,eAAe,EAChB,EAAE,oBAAoB,GAAG,gBAAgB,CA+DzC"}

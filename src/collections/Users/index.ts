@@ -1,29 +1,21 @@
 import type { CollectionConfig } from 'payload'
 
-import { authenticated } from '../../access/authenticated'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 
+/**
+ * Editors. payload-auth adds email, name, role, sessions, and the Better Auth
+ * strategy. This file only keeps the admin placement. Do not set `auth: true`
+ * or declare `name` again: the plugin owns both.
+ *
+ * Only users whose role includes `admin` can open /admin.
+ */
 export const Users: CollectionConfig = {
   slug: 'users',
-  access: {
-    admin: authenticated,
-    create: authenticated,
-    delete: authenticated,
-    read: authenticated,
-    update: authenticated,
-  },
   admin: {
     group: COLLECTION_GROUPS.ACCESS,
-    defaultColumns: ['name', 'email'],
+    defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
-  auth: true,
-  fields: [
-    {
-      name: 'name',
-      type: 'text',
-    },
-  ],
   timestamps: true,
   versions: false,
 }

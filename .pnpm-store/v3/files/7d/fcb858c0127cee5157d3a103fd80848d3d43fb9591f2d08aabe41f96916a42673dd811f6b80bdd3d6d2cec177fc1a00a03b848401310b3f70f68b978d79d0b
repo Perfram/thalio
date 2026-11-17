@@ -1,0 +1,23 @@
+import type { LoginWithUsernameOptions } from "payload";
+import React from "react";
+import type { LoginMethod } from "../../../../plugin/types";
+interface AdminSignupClientProps {
+    adminInviteToken: string;
+    userSlug: string;
+    loginMethods: LoginMethod[];
+    searchParams: {
+        [key: string]: string | string[] | undefined;
+    };
+    loginWithUsername: false | LoginWithUsernameOptions;
+    loginIdentifiers: ("email" | "username")[];
+    plugins?: {
+        username?: boolean;
+        passkey?: boolean;
+        magicLink?: boolean;
+    };
+    baseURL?: string;
+    basePath?: string;
+}
+export declare function AdminSignupClient({ adminInviteToken, userSlug, searchParams, loginMethods, loginWithUsername, loginIdentifiers, plugins, baseURL, basePath }: AdminSignupClientProps): React.JSX.Element;
+export {};
+//# sourceMappingURL=client.d.ts.map

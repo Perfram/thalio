@@ -1,0 +1,57 @@
+"use client";
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import React from "react";
+import { Fingerprint, Trash } from "lucide-react";
+import { Button } from "@payloadcms/ui";
+export function PasskeyList({ passkeys, onDelete }) {
+    if (passkeys.length === 0) return /*#__PURE__*/ _jsx("p", {
+        style: {
+            marginBottom: "1rem"
+        },
+        children: "No passkeys found."
+    });
+    return /*#__PURE__*/ _jsx("ul", {
+        className: "passkeys-field__list",
+        children: passkeys.map((pk)=>{
+            const { id, createdAt } = pk;
+            if (!id || !createdAt) return null;
+            return /*#__PURE__*/ _jsxs("li", {
+                className: "passkeys-field__list-item",
+                children: [
+                    /*#__PURE__*/ _jsx(Fingerprint, {
+                        size: 16
+                    }),
+                    /*#__PURE__*/ _jsx("span", {
+                        children: pk.name || "My Passkey"
+                    }),
+                    /*#__PURE__*/ _jsx("span", {
+                        className: "passkeys-field__list-item-date",
+                        children: " - "
+                    }),
+                    /*#__PURE__*/ _jsx("span", {
+                        className: "passkeys-field__list-item-date",
+                        children: new Date(createdAt).toLocaleString("en-US", {
+                            month: "long",
+                            day: "numeric",
+                            year: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                            hour12: true
+                        })
+                    }),
+                    onDelete && /*#__PURE__*/ _jsx(Button, {
+                        buttonStyle: "none",
+                        size: "small",
+                        className: "passkeys-field__delete-button",
+                        onClick: ()=>onDelete(id),
+                        children: /*#__PURE__*/ _jsx(Trash, {
+                            size: 16
+                        })
+                    })
+                ]
+            }, id);
+        })
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uLy4uL3NyYy9iZXR0ZXItYXV0aC9wbHVnaW4vcGF5bG9hZC9jb21wb25lbnRzL3Bhc3NrZXlzL2xpc3QudHN4Il0sInNvdXJjZXNDb250ZW50IjpbIlwidXNlIGNsaWVudFwiO1xuXG5pbXBvcnQgUmVhY3QgZnJvbSBcInJlYWN0XCI7XG5pbXBvcnQgeyBGaW5nZXJwcmludCwgVHJhc2ggfSBmcm9tIFwibHVjaWRlLXJlYWN0XCI7XG5pbXBvcnQgeyBCdXR0b24gfSBmcm9tIFwiQHBheWxvYWRjbXMvdWlcIjtcbmltcG9ydCB0eXBlIHsgUGFzc2tleVdpdGhJZCB9IGZyb20gXCIuL3R5cGVzXCI7XG5cbmludGVyZmFjZSBQYXNza2V5TGlzdFByb3BzIHtcbiAgcGFzc2tleXM6IFBhc3NrZXlXaXRoSWRbXTtcbiAgb25EZWxldGU/OiAoaWQ6IHN0cmluZykgPT4gdm9pZDtcbn1cblxuZXhwb3J0IGZ1bmN0aW9uIFBhc3NrZXlMaXN0KHsgcGFzc2tleXMsIG9uRGVsZXRlIH06IFBhc3NrZXlMaXN0UHJvcHMpIHtcbiAgaWYgKHBhc3NrZXlzLmxlbmd0aCA9PT0gMClcbiAgICByZXR1cm4gPHAgc3R5bGU9e3sgbWFyZ2luQm90dG9tOiBcIjFyZW1cIiB9fT5ObyBwYXNza2V5cyBmb3VuZC48L3A+O1xuXG4gIHJldHVybiAoXG4gICAgPHVsIGNsYXNzTmFtZT1cInBhc3NrZXlzLWZpZWxkX19saXN0XCI+XG4gICAgICB7cGFzc2tleXMubWFwKChwaykgPT4ge1xuICAgICAgICBjb25zdCB7IGlkLCBjcmVhdGVkQXQgfSA9IHBrO1xuICAgICAgICBpZiAoIWlkIHx8ICFjcmVhdGVkQXQpIHJldHVybiBudWxsO1xuICAgICAgICByZXR1cm4gKFxuICAgICAgICAgIDxsaSBrZXk9e2lkfSBjbGFzc05hbWU9XCJwYXNza2V5cy1maWVsZF9fbGlzdC1pdGVtXCI+XG4gICAgICAgICAgICA8RmluZ2VycHJpbnQgc2l6ZT17MTZ9IC8+XG4gICAgICAgICAgICA8c3Bhbj57cGsubmFtZSB8fCBcIk15IFBhc3NrZXlcIn08L3NwYW4+XG4gICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJwYXNza2V5cy1maWVsZF9fbGlzdC1pdGVtLWRhdGVcIj4gLSA8L3NwYW4+XG4gICAgICAgICAgICA8c3BhbiBjbGFzc05hbWU9XCJwYXNza2V5cy1maWVsZF9fbGlzdC1pdGVtLWRhdGVcIj5cbiAgICAgICAgICAgICAge25ldyBEYXRlKGNyZWF0ZWRBdCkudG9Mb2NhbGVTdHJpbmcoXCJlbi1VU1wiLCB7XG4gICAgICAgICAgICAgICAgbW9udGg6IFwibG9uZ1wiLFxuICAgICAgICAgICAgICAgIGRheTogXCJudW1lcmljXCIsXG4gICAgICAgICAgICAgICAgeWVhcjogXCJudW1lcmljXCIsXG4gICAgICAgICAgICAgICAgaG91cjogXCJudW1lcmljXCIsXG4gICAgICAgICAgICAgICAgbWludXRlOiBcIjItZGlnaXRcIixcbiAgICAgICAgICAgICAgICBob3VyMTI6IHRydWVcbiAgICAgICAgICAgICAgfSl9XG4gICAgICAgICAgICA8L3NwYW4+XG4gICAgICAgICAgICB7b25EZWxldGUgJiYgKFxuICAgICAgICAgICAgICA8QnV0dG9uXG4gICAgICAgICAgICAgICAgYnV0dG9uU3R5bGU9XCJub25lXCJcbiAgICAgICAgICAgICAgICBzaXplPVwic21hbGxcIlxuICAgICAgICAgICAgICAgIGNsYXNzTmFtZT1cInBhc3NrZXlzLWZpZWxkX19kZWxldGUtYnV0dG9uXCJcbiAgICAgICAgICAgICAgICBvbkNsaWNrPXsoKSA9PiBvbkRlbGV0ZShpZCl9XG4gICAgICAgICAgICAgID5cbiAgICAgICAgICAgICAgICA8VHJhc2ggc2l6ZT17MTZ9IC8+XG4gICAgICAgICAgICAgIDwvQnV0dG9uPlxuICAgICAgICAgICAgKX1cbiAgICAgICAgICA8L2xpPlxuICAgICAgICApO1xuICAgICAgfSl9XG4gICAgPC91bD5cbiAgKTtcbn1cbiJdLCJuYW1lcyI6WyJSZWFjdCIsIkZpbmdlcnByaW50IiwiVHJhc2giLCJCdXR0b24iLCJQYXNza2V5TGlzdCIsInBhc3NrZXlzIiwib25EZWxldGUiLCJsZW5ndGgiLCJwIiwic3R5bGUiLCJtYXJnaW5Cb3R0b20iLCJ1bCIsImNsYXNzTmFtZSIsIm1hcCIsInBrIiwiaWQiLCJjcmVhdGVkQXQiLCJsaSIsInNpemUiLCJzcGFuIiwibmFtZSIsIkRhdGUiLCJ0b0xvY2FsZVN0cmluZyIsIm1vbnRoIiwiZGF5IiwieWVhciIsImhvdXIiLCJtaW51dGUiLCJob3VyMTIiLCJidXR0b25TdHlsZSIsIm9uQ2xpY2siXSwibWFwcGluZ3MiOiJBQUFBOztBQUVBLE9BQU9BLFdBQVcsUUFBUTtBQUMxQixTQUFTQyxXQUFXLEVBQUVDLEtBQUssUUFBUSxlQUFlO0FBQ2xELFNBQVNDLE1BQU0sUUFBUSxpQkFBaUI7QUFReEMsT0FBTyxTQUFTQyxZQUFZLEVBQUVDLFFBQVEsRUFBRUMsUUFBUSxFQUFvQjtJQUNsRSxJQUFJRCxTQUFTRSxNQUFNLEtBQUssR0FDdEIscUJBQU8sS0FBQ0M7UUFBRUMsT0FBTztZQUFFQyxjQUFjO1FBQU87a0JBQUc7O0lBRTdDLHFCQUNFLEtBQUNDO1FBQUdDLFdBQVU7a0JBQ1hQLFNBQVNRLEdBQUcsQ0FBQyxDQUFDQztZQUNiLE1BQU0sRUFBRUMsRUFBRSxFQUFFQyxTQUFTLEVBQUUsR0FBR0Y7WUFDMUIsSUFBSSxDQUFDQyxNQUFNLENBQUNDLFdBQVcsT0FBTztZQUM5QixxQkFDRSxNQUFDQztnQkFBWUwsV0FBVTs7a0NBQ3JCLEtBQUNYO3dCQUFZaUIsTUFBTTs7a0NBQ25CLEtBQUNDO2tDQUFNTCxHQUFHTSxJQUFJLElBQUk7O2tDQUNsQixLQUFDRDt3QkFBS1AsV0FBVTtrQ0FBaUM7O2tDQUNqRCxLQUFDTzt3QkFBS1AsV0FBVTtrQ0FDYixJQUFJUyxLQUFLTCxXQUFXTSxjQUFjLENBQUMsU0FBUzs0QkFDM0NDLE9BQU87NEJBQ1BDLEtBQUs7NEJBQ0xDLE1BQU07NEJBQ05DLE1BQU07NEJBQ05DLFFBQVE7NEJBQ1JDLFFBQVE7d0JBQ1Y7O29CQUVEdEIsMEJBQ0MsS0FBQ0g7d0JBQ0MwQixhQUFZO3dCQUNaWCxNQUFLO3dCQUNMTixXQUFVO3dCQUNWa0IsU0FBUyxJQUFNeEIsU0FBU1M7a0NBRXhCLGNBQUEsS0FBQ2I7NEJBQU1nQixNQUFNOzs7O2VBckJWSDtRQTBCYjs7QUFHTiJ9

@@ -1,0 +1,34 @@
+import type { AnyFieldMeta } from "@tanstack/react-form";
+import React, { type ReactNode } from "react";
+import "./index.scss";
+interface FormFieldProps extends React.ComponentProps<"div"> {
+    hasError?: boolean;
+}
+declare function FormField({ children, hasError, className, ...rest }: FormFieldProps): React.JSX.Element;
+interface FormLabelProps extends React.ComponentProps<"label"> {
+    label: ReactNode;
+    required?: boolean;
+}
+declare function FormLabel({ label, required, className, ...rest }: FormLabelProps): React.JSX.Element;
+interface FieldErrorsProps {
+    meta: AnyFieldMeta;
+    className?: string;
+}
+declare function FieldErrors({ meta, className }: FieldErrorsProps): React.JSX.Element | null;
+interface FormErrorProps {
+    errors?: string[];
+    className?: string;
+}
+declare function FormError({ errors, className }: FormErrorProps): React.JSX.Element | null;
+interface FormProps extends React.ComponentProps<"form"> {
+}
+declare function Form({ children, className, ...rest }: FormProps): React.JSX.Element;
+interface FormInputWrapProps extends React.ComponentProps<"div"> {
+}
+declare function FormInputWrap({ children, className, ...rest }: FormInputWrapProps): React.JSX.Element;
+interface FieldInputWrapProps extends React.ComponentProps<"div"> {
+}
+declare function FieldInputWrap({ children, className, ...rest }: FieldInputWrapProps): React.JSX.Element;
+export { FieldErrors, FieldInputWrap, Form, FormError, FormField, FormInputWrap, FormLabel };
+export type { FormErrorProps, FormFieldProps, FormInputWrapProps, FormLabelProps, FormProps };
+//# sourceMappingURL=index.d.ts.map

@@ -1,0 +1,4 @@
+import React from "react";
+import "./index.scss";
+export declare function AlternativeMethods(): React.JSX.Element | null;
+//# sourceMappingURL=alternative-methods.d.ts.map

@@ -1,0 +1,23 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import React from "react";
+import "./index.scss";
+const baseClass = "form-header";
+export function FormHeader({ description, heading, ...props }) {
+    if (!heading) {
+        return null;
+    }
+    return /*#__PURE__*/ _jsxs("div", {
+        className: baseClass,
+        ...props,
+        children: [
+            /*#__PURE__*/ _jsx("h1", {
+                children: heading
+            }),
+            Boolean(description) && /*#__PURE__*/ _jsx("p", {
+                children: description
+            })
+        ]
+    });
+}
+
+//# sourceMappingURL=data:application/json;base64,eyJ2ZXJzaW9uIjozLCJzb3VyY2VzIjpbIi4uLy4uLy4uLy4uLy4uL3NyYy9zaGFyZWQvZm9ybS91aS9oZWFkZXIvaW5kZXgudHN4Il0sInNvdXJjZXNDb250ZW50IjpbImltcG9ydCBSZWFjdCBmcm9tIFwicmVhY3RcIjtcblxuaW1wb3J0IFwiLi9pbmRleC5zY3NzXCI7XG5cbmNvbnN0IGJhc2VDbGFzcyA9IFwiZm9ybS1oZWFkZXJcIjtcblxuaW50ZXJmYWNlIFByb3BzIGV4dGVuZHMgUmVhY3QuQ29tcG9uZW50UHJvcHM8XCJkaXZcIj4ge1xuICBkZXNjcmlwdGlvbj86IFJlYWN0LlJlYWN0Tm9kZSB8IHN0cmluZztcbiAgaGVhZGluZzogc3RyaW5nO1xufVxuXG5leHBvcnQgZnVuY3Rpb24gRm9ybUhlYWRlcih7IGRlc2NyaXB0aW9uLCBoZWFkaW5nLCAuLi5wcm9wcyB9OiBQcm9wcykge1xuICBpZiAoIWhlYWRpbmcpIHtcbiAgICByZXR1cm4gbnVsbDtcbiAgfVxuXG4gIHJldHVybiAoXG4gICAgPGRpdiBjbGFzc05hbWU9e2Jhc2VDbGFzc30gey4uLnByb3BzfT5cbiAgICAgIDxoMT57aGVhZGluZ308L2gxPlxuICAgICAge0Jvb2xlYW4oZGVzY3JpcHRpb24pICYmIDxwPntkZXNjcmlwdGlvbn08L3A+fVxuICAgIDwvZGl2PlxuICApO1xufVxuIl0sIm5hbWVzIjpbIlJlYWN0IiwiYmFzZUNsYXNzIiwiRm9ybUhlYWRlciIsImRlc2NyaXB0aW9uIiwiaGVhZGluZyIsInByb3BzIiwiZGl2IiwiY2xhc3NOYW1lIiwiaDEiLCJCb29sZWFuIiwicCJdLCJtYXBwaW5ncyI6IjtBQUFBLE9BQU9BLFdBQVcsUUFBUTtBQUUxQixPQUFPLGVBQWU7QUFFdEIsTUFBTUMsWUFBWTtBQU9sQixPQUFPLFNBQVNDLFdBQVcsRUFBRUMsV0FBVyxFQUFFQyxPQUFPLEVBQUUsR0FBR0MsT0FBYztJQUNsRSxJQUFJLENBQUNELFNBQVM7UUFDWixPQUFPO0lBQ1Q7SUFFQSxxQkFDRSxNQUFDRTtRQUFJQyxXQUFXTjtRQUFZLEdBQUdJLEtBQUs7OzBCQUNsQyxLQUFDRzswQkFBSUo7O1lBQ0pLLFFBQVFOLDhCQUFnQixLQUFDTzswQkFBR1A7Ozs7QUFHbkMifQ==

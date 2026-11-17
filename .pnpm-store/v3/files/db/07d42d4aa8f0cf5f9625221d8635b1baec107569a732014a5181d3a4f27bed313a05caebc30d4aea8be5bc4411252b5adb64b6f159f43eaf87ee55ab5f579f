@@ -1,0 +1,3 @@
+import type { PasskeysClientComponentProps } from "./types";
+export declare function PasskeysClient({ initialPasskeys, documentId, currentUserId, passkeySlug, passkeyUserIdFieldName, baseURL, basePath }: PasskeysClientComponentProps): import("react").JSX.Element;
+//# sourceMappingURL=client.d.ts.map

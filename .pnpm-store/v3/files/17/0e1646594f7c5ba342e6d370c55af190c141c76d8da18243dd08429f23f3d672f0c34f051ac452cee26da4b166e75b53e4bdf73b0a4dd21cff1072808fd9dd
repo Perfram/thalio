@@ -1,0 +1,9 @@
+import React from "react";
+import type { PasskeyWithId } from "./types";
+interface PasskeyListProps {
+    passkeys: PasskeyWithId[];
+    onDelete?: (id: string) => void;
+}
+export declare function PasskeyList({ passkeys, onDelete }: PasskeyListProps): React.JSX.Element;
+export {};
+//# sourceMappingURL=list.d.ts.map

@@ -1,0 +1,16 @@
+import type { SanitizedBetterAuthOptions } from "../../../../plugin/types";
+/**
+ * Modifies options object and adds an after-hook middleware that assigns the
+ * invited admin role to newly created users — for both email sign-ups and
+ * social/OAuth sign-ups.
+ *
+ * Email sign-up: token is read from the `x-admin-invite-token` request header
+ * (preferred), or falls back to ctx.query / ctx.body / ctx.body.additionalData.
+ * OAuth callback: token is read from the OAuth state (passed via additionalData).
+ */
+export declare const useAdminInviteAfterSignUpMiddleware: ({ options, adminInvitationCollectionSlug, userCollectionSlug }: {
+    options: SanitizedBetterAuthOptions;
+    adminInvitationCollectionSlug: string;
+    userCollectionSlug: string;
+}) => Promise<void>;
+//# sourceMappingURL=admin-invite-after-signup-middleware.d.ts.map

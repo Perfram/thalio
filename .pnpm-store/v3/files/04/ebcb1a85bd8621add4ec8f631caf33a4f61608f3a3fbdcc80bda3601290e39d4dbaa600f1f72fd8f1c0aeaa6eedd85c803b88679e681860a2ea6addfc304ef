@@ -1,0 +1,23 @@
+import type { LoginMethod } from "../../../../plugin/types";
+interface AdminLoginClientProps {
+    loginMethods: LoginMethod[];
+    plugins?: {
+        username?: boolean;
+        passkey?: boolean;
+        magicLink?: boolean;
+    };
+    loginIdentifiers: ("email" | "username")[];
+    prefill?: {
+        email?: string;
+        password?: string;
+        username?: string;
+    };
+    searchParams: {
+        [key: string]: string | string[] | undefined;
+    };
+    baseURL?: string;
+    basePath?: string;
+}
+export declare function AdminLoginClient({ loginMethods, searchParams, loginIdentifiers, baseURL, basePath, plugins, prefill }: AdminLoginClientProps): import("react").JSX.Element;
+export {};
+//# sourceMappingURL=client.d.ts.map

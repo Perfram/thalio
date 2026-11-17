@@ -1,0 +1,9 @@
+import React from "react";
+interface PassKeyAddButtonProps {
+    onAdd?: () => void;
+    baseURL?: string;
+    basePath?: string;
+}
+export declare function PassKeyAddButton({ onAdd, baseURL, basePath }: PassKeyAddButtonProps): React.JSX.Element;
+export {};
+//# sourceMappingURL=add-button.d.ts.map
