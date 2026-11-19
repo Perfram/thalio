@@ -29,10 +29,14 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({ audience, classNam
               : 'pointer-events-none opacity-0 transition-none',
           )}
         >
-          <img
+          <Image
             src="/images/thalio-manager-main-hero.png"
             alt={showWeb ? t('webLabel') : ''}
-            className="size-full object-cover object-left-top"
+            fill
+            quality={85}
+            loading="lazy"
+            sizes="(min-width: 1024px) 1120px, 100vw"
+            className="object-cover object-left-top"
             draggable={false}
           />
         </div>
@@ -50,7 +54,8 @@ export const ProductVisual: React.FC<ProductVisualProps> = ({ audience, classNam
             src="/images/thalio-app-main-hero.png"
             alt={showWeb ? '' : t('appLabel')}
             fill
-            quality={100}
+            preload
+            quality={85}
             sizes="(min-width: 1024px) 1120px, 100vw"
             className="object-contain"
             draggable={false}

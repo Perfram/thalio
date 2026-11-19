@@ -13,7 +13,8 @@ export interface Props {
   onClick?: () => void
   onLoad?: () => void
   loading?: 'lazy' | 'eager' // for NextImage only
-  priority?: boolean // for NextImage only
+  preload?: boolean // for NextImage only (Next.js 16)
+  priority?: boolean // legacy alias mapped to preload
   ref?: Ref<HTMLImageElement | HTMLVideoElement | null>
   resource?: MediaType | string | number | null // for Payload media
   size?: string // for NextImage only

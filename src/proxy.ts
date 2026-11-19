@@ -86,10 +86,6 @@ async function handleRedirects(
 }
 
 export default async function proxy(request: NextRequest, event: NextFetchEvent) {
-  // Expose the raw pathname for Server Components (Header language switcher SSR seed).
-  // Must be set on the request — response headers aren't readable from `headers()` in RSC.
-  request.headers.set('x-pathname', request.nextUrl.pathname)
-
   const redirected = await handleRedirects(request, event)
   if (redirected) return redirected
 

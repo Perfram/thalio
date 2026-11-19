@@ -1,4 +1,3 @@
-import { headers } from 'next/headers'
 import React from 'react'
 import { getLocale } from 'next-intl/server'
 
@@ -6,17 +5,13 @@ import { HeaderClient } from './Component.client'
 import { getCachedGlobal } from '@/utilities/getGlobals'
 import { getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import type { LocaleCode } from '@/i18n/locales'
-import { stripLocalePrefix } from '@/utilities/href'
-import { resolveLocaleAlternatesForPath } from '@/utilities/getLocalizedDocumentPaths'
 
 export async function Header() {
   const locale = (await getLocale()) as LocaleCode
-  const headerData = await getCachedGlobal('header', 1, locale)()
-  const siteSettings = await getCachedSiteSettings(locale).catch(() => null)
-
-  const rawPathname = (await headers()).get('x-pathname') || '/'
-  const initialPath = stripLocalePrefix(rawPathname)
-  const localeAlternates = await resolveLocaleAlternatesForPath(initialPath)
+  const [headerData, siteSettings] = await Promise.all([
+    getCachedGlobal('header', 1, locale)(),
+    getCachedSiteSettings(locale).catch(() => null),
+  ])
 
   const showAnnouncement = Boolean(
     headerData?.announcement?.enabled && headerData?.announcement?.message,
@@ -33,8 +28,6 @@ export async function Header() {
         logo={siteSettings?.logo}
         logoDark={siteSettings?.logoDark}
         siteName={siteSettings?.siteName}
-        localeAlternates={localeAlternates}
-        initialPath={initialPath}
       />
     </>
   )

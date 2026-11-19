@@ -12,7 +12,7 @@ import {
   AccordionTrigger,
 } from '@/components/ui/accordion'
 import { CMSLink } from '@/components/Link'
-import { LanguageSwitcher, type LocaleAlternates } from '@/components/LanguageSwitcher'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { cn } from '@/utilities/ui'
 
 export const MOBILE_NAV_ID = 'header-mobile-nav'
@@ -21,12 +21,10 @@ interface MobileNavProps {
   data: HeaderType
   open: boolean
   onNavigate: () => void
-  localeAlternates: LocaleAlternates
-  initialPath: string
 }
 
 export const MobileNav = React.forwardRef<HTMLDivElement, MobileNavProps>(
-  ({ data, open, onNavigate, localeAlternates, initialPath }, ref) => {
+  ({ data, open, onNavigate }, ref) => {
     const t = useTranslations('header')
     const navItems = data?.navItems || []
     const ctaLink = data?.ctaLink
@@ -108,11 +106,7 @@ export const MobileNav = React.forwardRef<HTMLDivElement, MobileNavProps>(
         </nav>
 
         <div className="flex flex-col gap-4 p-4 pt-0">
-          <LanguageSwitcher
-            className="self-end"
-            localeAlternates={localeAlternates}
-            initialPath={initialPath}
-          />
+          <LanguageSwitcher className="self-end" />
 
           {ctaLink?.label && (
             <CMSLink

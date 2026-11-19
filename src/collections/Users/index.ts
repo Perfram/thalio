@@ -16,6 +16,7 @@ export const Users: CollectionConfig = {
     defaultColumns: ['name', 'email', 'role'],
     useAsTitle: 'name',
   },
+  fields: [],
   timestamps: true,
   versions: false,
 }

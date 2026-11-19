@@ -6,7 +6,7 @@ import { Menu, X } from 'lucide-react'
 import type { Header, Media } from '@/payload-types'
 
 import { CMSLink } from '@/components/Link'
-import { LanguageSwitcher, type LocaleAlternates } from '@/components/LanguageSwitcher'
+import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Link, usePathname } from '@/i18n/navigation'
 import { Logo } from '@/components/Logo/Logo'
 import { cn } from '@/utilities/ui'
@@ -21,8 +21,6 @@ interface HeaderClientProps {
   logo?: (number | null) | Media
   logoDark?: (number | null) | Media
   siteName?: string | null
-  localeAlternates: LocaleAlternates
-  initialPath: string
 }
 
 export const HeaderClient: React.FC<HeaderClientProps> = ({
@@ -30,13 +28,16 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   logo,
   logoDark,
   siteName,
-  localeAlternates,
-  initialPath,
 }) => {
   const t = useTranslations('header')
   const pathname = usePathname()
   const [scrolled, setScrolled] = useState(false)
-  const [mobileOpen, setMobileOpen] = useState(false)
+  const [openForPathname, setOpenForPathname] = useState<string | null>(null)
+  const mobileOpen = openForPathname === pathname
+  const setMobileOpen = (next: boolean | ((prev: boolean) => boolean)) => {
+    const shouldOpen = typeof next === 'function' ? next(mobileOpen) : next
+    setOpenForPathname(shouldOpen ? pathname : null)
+  }
   const triggerRef = useRef<HTMLButtonElement>(null)
   const panelRef = useRef<HTMLDivElement>(null)
 
@@ -52,13 +53,9 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   }, [])
 
   useEffect(() => {
-    setMobileOpen(false)
-  }, [pathname])
-
-  useEffect(() => {
     const mq = window.matchMedia(DESKTOP_NAV_MQ)
     const onChange = () => {
-      if (mq.matches) setMobileOpen(false)
+      if (mq.matches) setOpenForPathname(null)
     }
     mq.addEventListener('change', onChange)
     return () => mq.removeEventListener('change', onChange)
@@ -93,11 +90,11 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
     const onPointerDown = (event: PointerEvent) => {
       const target = event.target as Node
       if (triggerRef.current?.contains(target) || panelRef.current?.contains(target)) return
-      setMobileOpen(false)
+      setOpenForPathname(null)
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setMobileOpen(false)
+      if (event.key === 'Escape') setOpenForPathname(null)
     }
 
     document.addEventListener('pointerdown', onPointerDown)
@@ -161,7 +158,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
               {ctaLink?.label && (
                 <CMSLink {...ctaLink} appearance={ctaLink.appearance || 'default'} size="default" />
               )}
-              <LanguageSwitcher localeAlternates={localeAlternates} initialPath={initialPath} />
+              <LanguageSwitcher />
             </div>
 
             <button
@@ -187,8 +184,6 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
           data={data}
           open={mobileOpen}
           onNavigate={() => setMobileOpen(false)}
-          localeAlternates={localeAlternates}
-          initialPath={initialPath}
         />
       </header>
     </>

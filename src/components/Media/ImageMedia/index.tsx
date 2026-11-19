@@ -1,5 +1,3 @@
-'use client'
-
 import type { StaticImageData } from 'next/image'
 
 import { cn } from '@/utilities/ui'
@@ -8,10 +6,7 @@ import React from 'react'
 
 import type { Props as MediaProps } from '../types'
 
-import { cssVariables } from '@/cssVariables'
 import { getMediaUrl } from '@/utilities/getMediaUrl'
-
-const { breakpoints } = cssVariables
 
 // A base64 encoded image to use as a placeholder while the image is loading
 const placeholderBlur =
@@ -51,6 +46,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     fill,
     pictureClassName,
     imgClassName,
+    preload,
     priority,
     resource,
     size: sizeFromProps,
@@ -75,14 +71,11 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
     src = getMediaUrl(url, cacheTag)
   }
 
-  const loading = loadingFromProps || (!priority ? 'lazy' : undefined)
+  const shouldPreload = Boolean(preload ?? priority)
+  const loading = shouldPreload ? undefined : (loadingFromProps ?? 'lazy')
 
-  // NOTE: this is used by the browser to determine which image to download at different screen sizes
-  const sizes = sizeFromProps
-    ? sizeFromProps
-    : Object.entries(breakpoints)
-        .map(([, value]) => `(max-width: ${value}px) ${value * 2}w`)
-        .join(', ')
+  // Default to full viewport for `fill` images, or container max-width (86rem) otherwise.
+  const sizes = sizeFromProps || (fill ? '100vw' : '(max-width: 86rem) 100vw, 86rem')
 
   return (
     <picture className={cn(pictureClassName)}>
@@ -93,8 +86,7 @@ export const ImageMedia: React.FC<MediaProps> = (props) => {
         height={!fill ? height : undefined}
         placeholder="blur"
         blurDataURL={placeholderBlur}
-        priority={priority}
-        quality={100}
+        preload={shouldPreload}
         loading={loading}
         sizes={sizes}
         src={src}

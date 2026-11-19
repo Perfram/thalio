@@ -1,55 +1,90 @@
 'use client'
 
 import { useEffect } from 'react'
+import Script from 'next/script'
+import { GoogleTagManager } from '@next/third-parties/google'
 
 import { useCookieStore } from '@/store/useCookieStore'
 
-import { GoogleTagManager } from '@next/third-parties/google'
+declare global {
+  interface Window {
+    gtag?: (...args: unknown[]) => void
+  }
+}
 
 type GTMProps = {
   gtmId?: string
   gtmScriptUrl?: string
 }
 
+const GTM_CONSENT_DEFAULT_SCRIPT = `
+window.dataLayer = window.dataLayer || [];
+window.gtag = window.gtag || function(){window.dataLayer.push(arguments);};
+window.gtag('consent', 'default', {
+  functionality_storage: 'granted',
+  security_storage: 'granted',
+  analytics_storage: 'denied',
+  ad_storage: 'denied',
+  ad_user_data: 'denied',
+  ad_personalization: 'denied',
+  personalization_storage: 'denied',
+  wait_for_update: 500
+});
+`
+
 export const GTM = ({ gtmId, gtmScriptUrl }: GTMProps) => {
-  const { preferences, hasConsented, acceptCookies } = useCookieStore()
+  const { preferences, hasConsented } = useCookieStore()
+  const {
+    analytics,
+    marketing,
+    userData,
+    adPersonalization,
+    contentPersonalization,
+  } = preferences
 
   useEffect(() => {
     if (typeof window === 'undefined' || hasConsented === null || !gtmId) return
 
-    function updateConsent() {
-      if (typeof window.gtag === 'function') {
-        window.gtag('consent', 'update', {
-          functionality_storage: 'granted',
-          security_storage: 'granted',
-          analytics_storage: preferences.analytics ? 'granted' : 'denied',
-          ad_storage: preferences.marketing ? 'granted' : 'denied',
-          ad_user_data: preferences.userData ? 'granted' : 'denied',
-          ad_personalization: preferences.adPersonalization ? 'granted' : 'denied',
-          personalization_storage: preferences.contentPersonalization ? 'granted' : 'denied',
-        })
+    window.dataLayer = window.dataLayer || []
+    if (typeof window.gtag !== 'function') {
+      window.gtag = function gtag() {
+        // Consent Mode v2 expects an Arguments object queued on dataLayer.
+        // eslint-disable-next-line prefer-rest-params
+        window.dataLayer!.push(arguments)
       }
     }
 
-    updateConsent()
-
-    if (!window.gtag) {
-      const scriptCheck = setInterval(() => {
-        if (window.gtag) {
-          updateConsent()
-          clearInterval(scriptCheck)
-        }
-      }, 50)
-      return () => clearInterval(scriptCheck)
-    }
-  }, [hasConsented, acceptCookies, gtmId])
+    window.gtag('consent', 'update', {
+      functionality_storage: 'granted',
+      security_storage: 'granted',
+      analytics_storage: analytics ? 'granted' : 'denied',
+      ad_storage: marketing ? 'granted' : 'denied',
+      ad_user_data: userData ? 'granted' : 'denied',
+      ad_personalization: adPersonalization ? 'granted' : 'denied',
+      personalization_storage: contentPersonalization ? 'granted' : 'denied',
+    })
+  }, [
+    hasConsented,
+    gtmId,
+    analytics,
+    marketing,
+    userData,
+    adPersonalization,
+    contentPersonalization,
+  ])
 
   if (!gtmId) return null
 
   return (
-    <GoogleTagManager
-      gtmId={gtmId}
-      {...(gtmScriptUrl ? { gtmScriptUrl } : {})}
-    />
+    <>
+      <Script
+        id="_next-gtm-consent-default"
+        dangerouslySetInnerHTML={{ __html: GTM_CONSENT_DEFAULT_SCRIPT }}
+      />
+      <GoogleTagManager
+        gtmId={gtmId}
+        {...(gtmScriptUrl ? { gtmScriptUrl } : {})}
+      />
+    </>
   )
 }
