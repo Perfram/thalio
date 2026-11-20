@@ -12,11 +12,15 @@ export const CaseStudySidebarCTA: React.FC = async () => {
   const locale = (await getLocale()) as LocaleCode
   const t = await getTranslations('caseStudies.sidebar')
   const tFooter = await getTranslations('footer')
-  const footerData = await getCachedGlobal('footer', 1, locale)()
+  const headerData = await getCachedGlobal('header', 1, locale)()
 
   const title = t('ctaTitle')
   const description = t('ctaDescription')
-  const ctaLink = footerData?.ctaLink
+  const ctaLink = headerData?.ctaLink
+  const hasCtaDestination = Boolean(
+    (ctaLink?.type === 'reference' && ctaLink?.reference?.value) ||
+      (ctaLink?.type !== 'reference' && ctaLink?.url),
+  )
   const label = ctaLink?.label || tFooter('ctaFallback')
 
   return (
@@ -35,9 +39,9 @@ export const CaseStudySidebarCTA: React.FC = async () => {
         <p className="text-lg font-semibold leading-snug tracking-tight text-accent-950">{title}</p>
         <p className="text-sm leading-relaxed text-accent-950">{description}</p>
         <CMSLink
-          type={ctaLink?.type || 'custom'}
-          url={ctaLink?.url || '#'}
-          reference={ctaLink?.reference}
+          type={hasCtaDestination ? ctaLink?.type || 'custom' : 'custom'}
+          url={hasCtaDestination ? ctaLink?.url : '/schedule-demo'}
+          reference={hasCtaDestination ? ctaLink?.reference : null}
           newTab={ctaLink?.newTab}
           appearance="default"
           size="default"

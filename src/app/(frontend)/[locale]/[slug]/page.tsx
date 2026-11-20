@@ -10,7 +10,6 @@ import { notFound } from 'next/navigation'
 import { RenderBlocks } from '@/blocks/RenderBlocks'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
-import { HomeHero } from '@/heros/HomeHero'
 import { RenderHero } from '@/heros/RenderHero'
 import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { generateMeta } from '@/utilities/generateMeta'
@@ -64,9 +63,8 @@ export default async function Page({ params: paramsPromise }: Args) {
   const { isEnabled: draft } = await draftMode()
   // Decode to support slugs with special characters
   const decodedSlug = decodeURIComponent(slug)
-  let page: RequiredDataFromCollectionSlug<'pages'> | null
 
-  page = await queryPageBySlug({
+  const page: RequiredDataFromCollectionSlug<'pages'> | null = await queryPageBySlug({
     slug: decodedSlug,
     locale,
   })
@@ -107,15 +105,22 @@ export default async function Page({ params: paramsPromise }: Args) {
     ],
   })
 
+  const effectiveHero: typeof hero =
+    isHome && (!hero?.type || hero.type === 'none')
+      ? { ...hero, type: 'homeHero' }
+      : hero
+  const isFullBleedHero =
+    isHome || effectiveHero?.type === 'homeHero' || effectiveHero?.type === 'highImpact'
+
   return (
-    <div className={isHome ? 'pb-24' : 'pt-4 pb-24'}>
+    <div className={isFullBleedHero ? 'pb-24' : 'pt-4 pb-24'}>
       {structuredData.map((schema, index) => (
         <JsonLd key={index} schema={schema} />
       ))}
 
       {draft && <LivePreviewListener />}
 
-      {!isHome && (
+      {!isFullBleedHero && (
         <div className="container mb-6">
           <Breadcrumbs
             items={[
@@ -126,7 +131,7 @@ export default async function Page({ params: paramsPromise }: Args) {
         </div>
       )}
 
-      {isHome ? <HomeHero /> : <RenderHero {...hero} />}
+      <RenderHero {...effectiveHero} />
       <RenderBlocks blocks={layout} />
     </div>
   )

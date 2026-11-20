@@ -47,7 +47,14 @@ export const MediaTextBlock: React.FC<Props> = ({
   const mediaOnLeft = mediaPosition === 'left'
 
   return (
-    <div className={cn(className, isDark && 'text-primary-foreground')}>
+    <div
+      className={cn(
+        backgroundColor && 'py-18 md:py-24',
+        className,
+        isDark && 'text-primary-foreground',
+      )}
+      style={backgroundColor ? { backgroundColor } : undefined}
+    >
       <div className="container grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className={cn('flex flex-col gap-6', mediaOnLeft && 'lg:order-2')}>
           {heading && (

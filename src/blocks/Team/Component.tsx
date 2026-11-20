@@ -67,7 +67,11 @@ export const TeamBlock: React.FC<Props> = async ({
 
   return (
     <div
-      className={cn(className, isDark && 'text-primary-foreground', backgroundColor)}
+      className={cn(
+        backgroundColor && 'py-18 md:py-24',
+        className,
+        isDark && 'text-primary-foreground',
+      )}
       style={backgroundColor ? { backgroundColor } : undefined}
     >
       <div className="container">

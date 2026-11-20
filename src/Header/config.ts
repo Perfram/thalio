@@ -1,26 +1,14 @@
-import type { GlobalConfig, GroupField } from 'payload'
+import type { GlobalConfig } from 'payload'
 
 import { link } from '@/fields/link'
+import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 import { revalidateHeader } from './hooks/revalidateHeader'
-
-function optionalLink(overrides: Parameters<typeof link>[0] = {}): GroupField {
-  const field = link(overrides) as GroupField
-
-  for (const child of field.fields) {
-    if (child.type === 'row') {
-      for (const rowChild of child.fields) {
-        if ('required' in rowChild) rowChild.required = false
-      }
-    } else if ('required' in child) {
-      child.required = false
-    }
-  }
-
-  return field
-}
 
 export const Header: GlobalConfig = {
   slug: 'header',
+  admin: {
+    group: COLLECTION_GROUPS.SETTINGS,
+  },
   access: {
     read: () => true,
   },
@@ -65,8 +53,9 @@ export const Header: GlobalConfig = {
             description: 'Main announcement text shown in the banner.',
           },
         },
-        optionalLink({
+        link({
           appearances: false,
+          required: false,
           overrides: {
             name: 'link',
             label: 'Link',
@@ -119,6 +108,7 @@ export const Header: GlobalConfig = {
     },
     link({
       appearances: ['default', 'outline'],
+      required: false,
       overrides: {
         name: 'ctaLink',
         label: 'CTA button',

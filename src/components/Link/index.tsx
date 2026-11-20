@@ -3,7 +3,7 @@ import { cn } from '@/utilities/ui'
 import { Link } from '@/i18n/navigation'
 import React from 'react'
 
-import type { Legal, Page, Post } from '@/payload-types'
+import type { Author, CaseStudy, Legal, Page, Post } from '@/payload-types'
 import { getDocumentPath } from '@/config/site'
 import { isExternalHref, stripLocalePrefix } from '@/utilities/href'
 
@@ -15,8 +15,8 @@ type CMSLinkType = {
   newTab?: boolean | null
   onClick?: React.MouseEventHandler<HTMLAnchorElement>
   reference?: {
-    relationTo: 'pages' | 'posts' | 'legal'
-    value: Page | Post | Legal | string | number
+    relationTo: 'pages' | 'posts' | 'case-studies' | 'authors' | 'legal'
+    value: Page | Post | CaseStudy | Author | Legal | string | number
   } | null
   size?: ButtonProps['size'] | null
   type?: 'custom' | 'reference' | null

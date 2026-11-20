@@ -170,6 +170,93 @@ export const SiteSettings: GlobalConfig = {
         },
 
         {
+          label: 'Partners',
+          fields: [
+            {
+              name: 'partners',
+              type: 'array',
+              label: 'Partner Logos',
+              labels: {
+                singular: 'Partner',
+                plural: 'Partners',
+              },
+              admin: {
+                initCollapsed: true,
+                description:
+                  'Dive center & partner logos displayed in the Home Hero, High Impact Hero, and Demo page marquee. Drag rows to reorder.',
+                components: {
+                  RowLabel: '@/SiteSettings/PartnerRowLabel#PartnerRowLabel',
+                },
+              },
+              fields: [
+                {
+                  type: 'row',
+                  fields: [
+                    {
+                      name: 'name',
+                      type: 'text',
+                      label: 'Partner Name',
+                      required: true,
+                      admin: {
+                        width: '50%',
+                        description: 'e.g. "Deep Ocean" or "Orca Diving"',
+                      },
+                    },
+                    {
+                      name: 'url',
+                      type: 'text',
+                      label: 'Website URL (optional)',
+                      admin: {
+                        width: '50%',
+                        description: 'Full URL including https://',
+                      },
+                    },
+                  ],
+                },
+                {
+                  name: 'logo',
+                  type: 'upload',
+                  relationTo: 'media',
+                  label: 'Logo',
+                  required: true,
+                  admin: {
+                    description:
+                      'Prefer a transparent PNG or SVG logo so it blends cleanly over dark and light backgrounds.',
+                  },
+                },
+              ],
+            },
+          ],
+        },
+
+        {
+          label: 'Apps',
+          fields: [
+            {
+              name: 'appStoreUrl',
+              type: 'text',
+              label: 'Apple App Store URL',
+              defaultValue: 'https://apps.apple.com/us/app/thalio/id6751552538',
+              admin: {
+                description:
+                  'Used across all App Store download buttons and QR codes on the website.',
+              },
+            },
+            {
+              name: 'playStoreUrl',
+              type: 'text',
+              label: 'Google Play Store URL',
+              defaultValue:
+                'https://play.google.com/store/apps/details?id=com.theoceandex.oceandex',
+              admin: {
+                description:
+                  'Used across all Google Play download buttons and QR codes on the website.',
+              },
+            },
+          ],
+        },
+
+        {
           label: 'Social',
           fields: [
             {

@@ -33,7 +33,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { APP_STORE_URL, PLAY_STORE_URL } from '@/config/appStores'
+import { APP_STORE_URL, PLAY_STORE_URL, type AppStoreUrls } from '@/config/appStores'
 import { useAppStoreTarget } from '@/utilities/useAppStoreTarget'
 import { usePrefersReducedMotion } from '@/utilities/usePrefersReducedMotion'
 import { cn } from '@/utilities/ui'
@@ -43,6 +43,7 @@ type FishItem = NonNullable<FishCollectBlockProps['fish']>[number]
 type Props = FishCollectBlockProps & {
   className?: string
   disableInnerContainer?: boolean
+  storeUrls?: AppStoreUrls
 }
 
 /** Free collections on the site before prompting to download the app. */
@@ -224,9 +225,11 @@ function FishCard({
 function DownloadAppModal({
   open,
   onOpenChange,
+  storeUrls,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
+  storeUrls?: AppStoreUrls
 }) {
   const t = useTranslations('fishCollect.downloadModal')
   const tDivers = useTranslations('homeHero.divers')
@@ -234,6 +237,8 @@ function DownloadAppModal({
   const showAppStore = storeTarget === 'appStore' || storeTarget === 'both'
   const showGooglePlay = storeTarget === 'googlePlay' || storeTarget === 'both'
   const showBothQr = showAppStore && showGooglePlay
+  const appStoreUrl = storeUrls?.appStoreUrl || APP_STORE_URL
+  const playStoreUrl = storeUrls?.playStoreUrl || PLAY_STORE_URL
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -249,7 +254,7 @@ function DownloadAppModal({
               <div className="flex flex-col items-center gap-1.5">
                 <div className="rounded-xl border bg-white p-3 shadow-sm">
                   <QRCodeSVG
-                    value={APP_STORE_URL}
+                    value={appStoreUrl}
                     size={showBothQr ? 128 : 168}
                     level="M"
                     marginSize={2}
@@ -265,7 +270,7 @@ function DownloadAppModal({
               <div className="flex flex-col items-center gap-1.5">
                 <div className="rounded-xl border bg-white p-3 shadow-sm">
                   <QRCodeSVG
-                    value={PLAY_STORE_URL}
+                    value={playStoreUrl}
                     size={showBothQr ? 128 : 168}
                     level="M"
                     marginSize={2}
@@ -285,7 +290,7 @@ function DownloadAppModal({
           {showAppStore && (
             <Button asChild className="w-full">
               <a
-                href={APP_STORE_URL}
+                href={appStoreUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={tDivers('appStore')}
@@ -297,7 +302,7 @@ function DownloadAppModal({
           {showGooglePlay && (
             <Button asChild variant="outline" className="w-full">
               <a
-                href={PLAY_STORE_URL}
+                href={playStoreUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label={tDivers('googlePlay')}
@@ -317,6 +322,7 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   description,
   fish,
   heading,
+  storeUrls,
 }) => {
   const items = useMemo(() => fish?.filter((item) => item?.name && item?.image) ?? [], [fish])
   const [collectedIds, setCollectedIds] = useState<Set<string>>(() => new Set())
@@ -329,14 +335,6 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   const shouldLoop = items.length > visibleCount
   const shouldAutoplay = shouldLoop && !prefersReducedMotion
 
-  const autoplayPlugin = useRef(
-    Autoplay({
-      delay: 3500,
-      stopOnInteraction: false,
-      stopOnMouseEnter: true,
-    }),
-  )
-
   const carouselOpts = useMemo(
     () => ({
       align: 'start' as const,
@@ -346,7 +344,16 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   )
 
   const carouselPlugins = useMemo(
-    () => (shouldAutoplay ? [autoplayPlugin.current] : []),
+    () =>
+      shouldAutoplay
+        ? [
+            Autoplay({
+              delay: 3500,
+              stopOnInteraction: false,
+              stopOnMouseEnter: true,
+            }),
+          ]
+        : [],
     [shouldAutoplay],
   )
 
@@ -392,7 +399,7 @@ export const FishCollectBlockClient: React.FC<Props> = ({
   if (items.length === 0) return null
 
   return (
-    <div className="container">
+    <div className={cn('container', className)}>
       <div className="mb-6 max-w-2xl md:mb-8">
         <h2 className="text-3xl font-medium tracking-tight md:text-5xl">{heading}</h2>
         {description && (
@@ -437,7 +444,11 @@ export const FishCollectBlockClient: React.FC<Props> = ({
         )}
       </Carousel>
 
-      <DownloadAppModal open={downloadModalOpen} onOpenChange={setDownloadModalOpen} />
+      <DownloadAppModal
+        open={downloadModalOpen}
+        onOpenChange={setDownloadModalOpen}
+        storeUrls={storeUrls}
+      />
     </div>
   )
 }

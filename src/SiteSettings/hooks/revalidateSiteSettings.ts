@@ -1,18 +1,18 @@
 import type { GlobalAfterChangeHook } from 'payload'
 
 import { revalidateTag } from 'next/cache'
-import { DEFAULT_LOCALE, isSupportedLocale } from '@/i18n/locales'
+import { LOCALE_CODES } from '@/i18n/locales'
 
 export const revalidateSiteSettings: GlobalAfterChangeHook = ({
   doc,
-  req: { payload, context, locale },
+  req: { payload, context },
 }) => {
-  const activeLocale = isSupportedLocale(locale) ? locale : DEFAULT_LOCALE
-
   if (!context.disableRevalidate) {
-    payload.logger.info(`Revalidating site settings (${activeLocale})`)
+    payload.logger.info('Revalidating site settings across all locales')
 
-    revalidateTag(`global_site-settings_${activeLocale}`, 'max')
+    for (const code of LOCALE_CODES) {
+      revalidateTag(`global_site-settings_${code}`, 'max')
+    }
   }
 
   return doc

@@ -389,7 +389,169 @@ export interface Page {
   id: number;
   title: string;
   hero: {
-    type: 'none' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    type: 'none' | 'homeHero' | 'highImpact' | 'mediumImpact' | 'lowImpact';
+    /**
+     * Which audience tab is selected when visitors land on the page.
+     */
+    audience?: ('divers' | 'diveCenters') | null;
+    /**
+     * Handwritten prompt beside the audience toggle, e.g. "Who are you?".
+     */
+    switcherHint?: string | null;
+    /**
+     * Shared H1 headline across both tabs, e.g. "Dive. Identify. Book. Protect."
+     */
+    homeHeadline?: string | null;
+    /**
+     * Defaults to "For divers" if left blank.
+     */
+    diversTab?: string | null;
+    /**
+     * Supporting copy displayed when "For divers" is active.
+     */
+    diversSubhead?: string | null;
+    /**
+     * Automatically prioritizes iOS or Android on mobile. Store URLs are managed in Site Settings -> Apps.
+     */
+    showStoreButtons?: boolean | null;
+    /**
+     * Defaults to "Download on the App Store".
+     */
+    appStoreLabel?: string | null;
+    /**
+     * Defaults to "Get it on Google Play".
+     */
+    googlePlayLabel?: string | null;
+    /**
+     * Defaults to "Explore Thalio App" -> /for-divers if left blank.
+     */
+    diversLink?: {
+      type?: ('reference' | 'custom') | null;
+      newTab?: boolean | null;
+      reference?:
+        | ({
+            relationTo: 'pages';
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: 'posts';
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'case-studies';
+            value: number | CaseStudy;
+          } | null)
+        | ({
+            relationTo: 'authors';
+            value: number | Author;
+          } | null)
+        | ({
+            relationTo: 'legal';
+            value: number | Legal;
+          } | null);
+      url?: string | null;
+      label?: string | null;
+    };
+    /**
+     * Proof metrics shown below the CTAs (e.g. "21000+" / "divers exploring with Thalio"). Leave empty to use built-in stats.
+     */
+    stats?:
+      | {
+          /**
+           * e.g. "21000+"
+           */
+          value: string;
+          /**
+           * e.g. "divers exploring with Thalio"
+           */
+          label: string;
+          id?: string | null;
+        }[]
+      | null;
+    /**
+     * Hero showcase image for the Divers tab. Falls back to the built-in Thalio App visual if empty.
+     */
+    appVisual?: (number | null) | Media;
+    /**
+     * Defaults to "For dive centers" if left blank.
+     */
+    centersTab?: string | null;
+    /**
+     * Supporting copy displayed when "For dive centers" is active.
+     */
+    centersSubhead?: string | null;
+    /**
+     * Defaults to "Book a demo" -> /schedule-demo if left blank.
+     */
+    centersPrimary?: {
+      type?: ('reference' | 'custom') | null;
+      newTab?: boolean | null;
+      reference?:
+        | ({
+            relationTo: 'pages';
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: 'posts';
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'case-studies';
+            value: number | CaseStudy;
+          } | null)
+        | ({
+            relationTo: 'authors';
+            value: number | Author;
+          } | null)
+        | ({
+            relationTo: 'legal';
+            value: number | Legal;
+          } | null);
+      url?: string | null;
+      label?: string | null;
+    };
+    /**
+     * Defaults to "Explore Thalio Manager" -> /for-dive-centers if left blank.
+     */
+    centersSecondary?: {
+      type?: ('reference' | 'custom') | null;
+      newTab?: boolean | null;
+      reference?:
+        | ({
+            relationTo: 'pages';
+            value: number | Page;
+          } | null)
+        | ({
+            relationTo: 'posts';
+            value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'case-studies';
+            value: number | CaseStudy;
+          } | null)
+        | ({
+            relationTo: 'authors';
+            value: number | Author;
+          } | null)
+        | ({
+            relationTo: 'legal';
+            value: number | Legal;
+          } | null);
+      url?: string | null;
+      label?: string | null;
+    };
+    /**
+     * Displays partner logos managed in Site Settings -> Partners.
+     */
+    showPartnerLogos?: boolean | null;
+    /**
+     * Hero showcase image for the Dive Centers tab. Falls back to the built-in Thalio Manager visual if empty.
+     */
+    webVisual?: (number | null) | Media;
+    /**
+     * Short label above the H1 on selling pages, e.g. "Thalio Manager · For Dive Centers" or "Thalio App".
+     */
+    eyebrow?: string | null;
     heading?: string | null;
     richText?: {
       root: {
@@ -421,6 +583,14 @@ export interface Page {
                   value: number | Post;
                 } | null)
               | ({
+                  relationTo: 'case-studies';
+                  value: number | CaseStudy;
+                } | null)
+              | ({
+                  relationTo: 'authors';
+                  value: number | Author;
+                } | null)
+              | ({
                   relationTo: 'legal';
                   value: number | Legal;
                 } | null);
@@ -434,7 +604,29 @@ export interface Page {
           id?: string | null;
         }[]
       | null;
+    /**
+     * Right-column product/dive visual on High Impact; full-width showcase media on Medium Impact.
+     */
     media?: (number | null) | Media;
+    /**
+     * Conversion options for selling pages such as For Divers and For Dive Centers.
+     */
+    highImpact?: {
+      theme?: ('ocean' | 'light') | null;
+      trustType?: ('none' | 'partnerLogos' | 'metric') | null;
+      /**
+       * Great for diver-facing pages like For Divers. Automatically detects iOS/Android and uses URLs from Site Settings -> Apps.
+       */
+      showAppStoreButtons?: boolean | null;
+      /**
+       * e.g. "21,000+" or "4.9 ★"
+       */
+      trustMetric?: string | null;
+      /**
+       * e.g. "divers exploring with Thalio worldwide"
+       */
+      trustLabel?: string | null;
+    };
   };
   layout: (
     | CallToActionBlock
@@ -741,6 +933,144 @@ export interface Author {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "case-studies".
+ */
+export interface CaseStudy {
+  id: number;
+  /**
+   * Headline for the case study, e.g. "How Blue Horizon cut booking admin in half".
+   */
+  title: string;
+  heroImage?: (number | null) | Media;
+  /**
+   * Short teaser shown on listing cards and social previews.
+   */
+  summary?: string | null;
+  /**
+   * What problem the dive center faced before Thalio.
+   */
+  challenge?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * How Thalio was rolled out and used day to day.
+   */
+  solution?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Outcomes after adopting Thalio.
+   */
+  results?: {
+    root: {
+      type: string;
+      children: {
+        type: any;
+        version: number;
+        [k: string]: unknown;
+      }[];
+      direction: ('ltr' | 'rtl') | null;
+      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
+      indent: number;
+      version: number;
+    };
+    [k: string]: unknown;
+  } | null;
+  /**
+   * Key results highlighted on the page, e.g. "+40%" / "Online bookings".
+   */
+  metrics?:
+    | {
+        /**
+         * e.g. "+40%" or "12 hrs/week"
+         */
+        value: string;
+        /**
+         * e.g. "Online bookings" or "Saved on admin"
+         */
+        label: string;
+        id?: string | null;
+      }[]
+    | null;
+  testimonial?: {
+    quote?: string | null;
+    /**
+     * Person quoted, e.g. "Maria Santos"
+     */
+    name?: string | null;
+    /**
+     * e.g. "Owner, Blue Horizon Dive Center"
+     */
+    role?: string | null;
+  };
+  /**
+   * Dive center or company name.
+   */
+  customerName: string;
+  customerLogo?: (number | null) | Media;
+  /**
+   * e.g. "Sharm El Sheikh, Egypt"
+   */
+  location?: string | null;
+  centerType?: ('dive_shop' | 'resort' | 'liveaboard' | 'training_center' | 'club') | null;
+  /**
+   * Customer website URL (optional).
+   */
+  website?: string | null;
+  relatedCaseStudies?: (number | CaseStudy)[] | null;
+  meta?: {
+    title?: string | null;
+    /**
+     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
+     */
+    image?: (number | null) | Media;
+    description?: string | null;
+    /**
+     * Exclude this page from search results.
+     */
+    noindex?: boolean | null;
+    /**
+     * Tell crawlers not to follow links on this page.
+     */
+    nofollow?: boolean | null;
+  };
+  publishedAt?: string | null;
+  /**
+   * When enabled, the slug will auto-generate from the title field on save and autosave.
+   */
+  generateSlug?: boolean | null;
+  slug: string;
+  updatedAt: string;
+  createdAt: string;
+  deletedAt?: string | null;
+  _status?: ('draft' | 'published') | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "legal".
  */
 export interface Legal {
@@ -827,6 +1157,14 @@ export interface CallToActionBlock {
                 value: number | Post;
               } | null)
             | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
+              } | null)
+            | ({
                 relationTo: 'legal';
                 value: number | Legal;
               } | null);
@@ -869,6 +1207,14 @@ export interface CallToActionDiversBlock {
       | ({
           relationTo: 'posts';
           value: number | Post;
+        } | null)
+      | ({
+          relationTo: 'case-studies';
+          value: number | CaseStudy;
+        } | null)
+      | ({
+          relationTo: 'authors';
+          value: number | Author;
         } | null)
       | ({
           relationTo: 'legal';
@@ -920,6 +1266,14 @@ export interface ContactBlock {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
               } | null)
             | ({
                 relationTo: 'legal';
@@ -1147,6 +1501,14 @@ export interface ContentBlock {
                 value: number | Post;
               } | null)
             | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
+              } | null)
+            | ({
                 relationTo: 'legal';
                 value: number | Legal;
               } | null);
@@ -1260,6 +1622,14 @@ export interface MediaTextBlock {
                 value: number | Post;
               } | null)
             | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
+              } | null)
+            | ({
                 relationTo: 'legal';
                 value: number | Legal;
               } | null);
@@ -1367,6 +1737,14 @@ export interface FAQBlock {
         | ({
             relationTo: 'posts';
             value: number | Post;
+          } | null)
+        | ({
+            relationTo: 'case-studies';
+            value: number | CaseStudy;
+          } | null)
+        | ({
+            relationTo: 'authors';
+            value: number | Author;
           } | null)
         | ({
             relationTo: 'legal';
@@ -1482,144 +1860,6 @@ export interface TeamBlock {
   id?: string | null;
   blockName?: string | null;
   blockType: 'team';
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "case-studies".
- */
-export interface CaseStudy {
-  id: number;
-  /**
-   * Headline for the case study, e.g. "How Blue Horizon cut booking admin in half".
-   */
-  title: string;
-  heroImage?: (number | null) | Media;
-  /**
-   * Short teaser shown on listing cards and social previews.
-   */
-  summary?: string | null;
-  /**
-   * What problem the dive center faced before Thalio.
-   */
-  challenge?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * How Thalio was rolled out and used day to day.
-   */
-  solution?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Outcomes after adopting Thalio.
-   */
-  results?: {
-    root: {
-      type: string;
-      children: {
-        type: any;
-        version: number;
-        [k: string]: unknown;
-      }[];
-      direction: ('ltr' | 'rtl') | null;
-      format: 'left' | 'start' | 'center' | 'right' | 'end' | 'justify' | '';
-      indent: number;
-      version: number;
-    };
-    [k: string]: unknown;
-  } | null;
-  /**
-   * Key results highlighted on the page, e.g. "+40%" / "Online bookings".
-   */
-  metrics?:
-    | {
-        /**
-         * e.g. "+40%" or "12 hrs/week"
-         */
-        value: string;
-        /**
-         * e.g. "Online bookings" or "Saved on admin"
-         */
-        label: string;
-        id?: string | null;
-      }[]
-    | null;
-  testimonial?: {
-    quote?: string | null;
-    /**
-     * Person quoted, e.g. "Maria Santos"
-     */
-    name?: string | null;
-    /**
-     * e.g. "Owner, Blue Horizon Dive Center"
-     */
-    role?: string | null;
-  };
-  /**
-   * Dive center or company name.
-   */
-  customerName: string;
-  customerLogo?: (number | null) | Media;
-  /**
-   * e.g. "Sharm El Sheikh, Egypt"
-   */
-  location?: string | null;
-  centerType?: ('dive_shop' | 'resort' | 'liveaboard' | 'training_center' | 'club') | null;
-  /**
-   * Customer website URL (optional).
-   */
-  website?: string | null;
-  relatedCaseStudies?: (number | CaseStudy)[] | null;
-  meta?: {
-    title?: string | null;
-    /**
-     * Maximum upload file size: 12MB. Recommended file size for images is <500KB.
-     */
-    image?: (number | null) | Media;
-    description?: string | null;
-    /**
-     * Exclude this page from search results.
-     */
-    noindex?: boolean | null;
-    /**
-     * Tell crawlers not to follow links on this page.
-     */
-    nofollow?: boolean | null;
-  };
-  publishedAt?: string | null;
-  /**
-   * When enabled, the slug will auto-generate from the title field on save and autosave.
-   */
-  generateSlug?: boolean | null;
-  slug: string;
-  updatedAt: string;
-  createdAt: string;
-  deletedAt?: string | null;
-  _status?: ('draft' | 'published') | null;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -2097,6 +2337,54 @@ export interface PagesSelect<T extends boolean = true> {
     | T
     | {
         type?: T;
+        audience?: T;
+        switcherHint?: T;
+        homeHeadline?: T;
+        diversTab?: T;
+        diversSubhead?: T;
+        showStoreButtons?: T;
+        appStoreLabel?: T;
+        googlePlayLabel?: T;
+        diversLink?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        stats?:
+          | T
+          | {
+              value?: T;
+              label?: T;
+              id?: T;
+            };
+        appVisual?: T;
+        centersTab?: T;
+        centersSubhead?: T;
+        centersPrimary?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        centersSecondary?:
+          | T
+          | {
+              type?: T;
+              newTab?: T;
+              reference?: T;
+              url?: T;
+              label?: T;
+            };
+        showPartnerLogos?: T;
+        webVisual?: T;
+        eyebrow?: T;
         heading?: T;
         richText?: T;
         links?:
@@ -2115,6 +2403,15 @@ export interface PagesSelect<T extends boolean = true> {
               id?: T;
             };
         media?: T;
+        highImpact?:
+          | T
+          | {
+              theme?: T;
+              trustType?: T;
+              showAppStoreButtons?: T;
+              trustMetric?: T;
+              trustLabel?: T;
+            };
       };
   layout?:
     | T
@@ -3039,6 +3336,14 @@ export interface Header {
             value: number | Post;
           } | null)
         | ({
+            relationTo: 'case-studies';
+            value: number | CaseStudy;
+          } | null)
+        | ({
+            relationTo: 'authors';
+            value: number | Author;
+          } | null)
+        | ({
             relationTo: 'legal';
             value: number | Legal;
           } | null);
@@ -3059,6 +3364,14 @@ export interface Header {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
               } | null)
             | ({
                 relationTo: 'legal';
@@ -3085,6 +3398,14 @@ export interface Header {
                       value: number | Post;
                     } | null)
                   | ({
+                      relationTo: 'case-studies';
+                      value: number | CaseStudy;
+                    } | null)
+                  | ({
+                      relationTo: 'authors';
+                      value: number | Author;
+                    } | null)
+                  | ({
                       relationTo: 'legal';
                       value: number | Legal;
                     } | null);
@@ -3104,7 +3425,7 @@ export interface Header {
   /**
    * Optional call-to-action button shown on the right side of the header.
    */
-  ctaLink: {
+  ctaLink?: {
     type?: ('reference' | 'custom') | null;
     newTab?: boolean | null;
     reference?:
@@ -3117,11 +3438,19 @@ export interface Header {
           value: number | Post;
         } | null)
       | ({
+          relationTo: 'case-studies';
+          value: number | CaseStudy;
+        } | null)
+      | ({
+          relationTo: 'authors';
+          value: number | Author;
+        } | null)
+      | ({
           relationTo: 'legal';
           value: number | Legal;
         } | null);
     url?: string | null;
-    label: string;
+    label?: string | null;
     /**
      * Choose how the link should be rendered.
      */
@@ -3136,40 +3465,6 @@ export interface Header {
  */
 export interface Footer {
   id: number;
-  /**
-   * Large headline above the footer navigation.
-   */
-  ctaTitle?: string | null;
-  /**
-   * Supporting sentence under the CTA heading.
-   */
-  ctaDescription?: string | null;
-  /**
-   * Primary call-to-action button in the footer.
-   */
-  ctaLink: {
-    type?: ('reference' | 'custom') | null;
-    newTab?: boolean | null;
-    reference?:
-      | ({
-          relationTo: 'pages';
-          value: number | Page;
-        } | null)
-      | ({
-          relationTo: 'posts';
-          value: number | Post;
-        } | null)
-      | ({
-          relationTo: 'legal';
-          value: number | Legal;
-        } | null);
-    url?: string | null;
-    label: string;
-    /**
-     * Choose how the link should be rendered.
-     */
-    appearance?: ('default' | 'outline') | null;
-  };
   /**
    * Primary footer menu (Product, Pricing, About, etc.). Social profiles come from Site Settings.
    */
@@ -3186,6 +3481,14 @@ export interface Footer {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
               } | null)
             | ({
                 relationTo: 'legal';
@@ -3213,6 +3516,14 @@ export interface Footer {
             | ({
                 relationTo: 'posts';
                 value: number | Post;
+              } | null)
+            | ({
+                relationTo: 'case-studies';
+                value: number | CaseStudy;
+              } | null)
+            | ({
+                relationTo: 'authors';
+                value: number | Author;
               } | null)
             | ({
                 relationTo: 'legal';
@@ -3291,6 +3602,34 @@ export interface SiteSetting {
    * Override the default GTM script URL, useful for first-party proxy setups, e.g. https://tag.yourdomain.com/trigger.js.
    */
   gtmScriptUrl?: string | null;
+  /**
+   * Dive center & partner logos displayed in the Home Hero, High Impact Hero, and Demo page marquee. Drag rows to reorder.
+   */
+  partners?:
+    | {
+        /**
+         * e.g. "Deep Ocean" or "Orca Diving"
+         */
+        name: string;
+        /**
+         * Full URL including https://
+         */
+        url?: string | null;
+        /**
+         * Prefer a transparent PNG or SVG logo so it blends cleanly over dark and light backgrounds.
+         */
+        logo: number | Media;
+        id?: string | null;
+      }[]
+    | null;
+  /**
+   * Used across all App Store download buttons and QR codes on the website.
+   */
+  appStoreUrl?: string | null;
+  /**
+   * Used across all Google Play download buttons and QR codes on the website.
+   */
+  playStoreUrl?: string | null;
   /**
    * Social profiles used in footers, structured data, and sharing.
    */
@@ -3376,18 +3715,6 @@ export interface HeaderSelect<T extends boolean = true> {
  * via the `definition` "footer_select".
  */
 export interface FooterSelect<T extends boolean = true> {
-  ctaTitle?: T;
-  ctaDescription?: T;
-  ctaLink?:
-    | T
-    | {
-        type?: T;
-        newTab?: T;
-        reference?: T;
-        url?: T;
-        label?: T;
-        appearance?: T;
-      };
   navItems?:
     | T
     | {
@@ -3439,6 +3766,16 @@ export interface SiteSettingsSelect<T extends boolean = true> {
   address?: T;
   gtmId?: T;
   gtmScriptUrl?: T;
+  partners?:
+    | T
+    | {
+        name?: T;
+        url?: T;
+        logo?: T;
+        id?: T;
+      };
+  appStoreUrl?: T;
+  playStoreUrl?: T;
   socials?:
     | T
     | {

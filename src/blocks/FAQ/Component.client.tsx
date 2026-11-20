@@ -1,7 +1,6 @@
 'use client'
 
 import React from 'react'
-import { ArrowUpRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import type { FAQBlock as FAQBlockProps } from '@/payload-types'
@@ -26,7 +25,7 @@ export const FAQBlockClient: React.FC<Props> = ({ className, contact, heading, i
   const t = useTranslations('faq')
 
   return (
-    <div className="container">
+    <div className={cn('container', className)}>
       <div className="grid grid-cols-1 gap-12 lg:grid-cols-5 lg:gap-12 xl:grid-cols-12 xl:gap-16">
         <div className="flex flex-col lg:col-span-2 xl:col-span-4 order-2 lg:order-0">
           <div className="lg:sticky lg:top-32">
@@ -109,7 +108,7 @@ export const FAQBlockClient: React.FC<Props> = ({ className, contact, heading, i
                     <AccordionTrigger className="items-start py-6 text-left text-lg font-semibold hover:no-underline sm:text-xl lg:text-xl [&>svg]:mt-1 [&>svg]:text-muted-foreground">
                       <span className="pr-4">{item.question}</span>
                     </AccordionTrigger>
-                    <AccordionContent className="pr-8 pb-6 text-base leading-relaxed text-muted-foreground sm:text-base8">
+                    <AccordionContent className="pr-8 pb-6 text-base leading-relaxed text-muted-foreground sm:text-base">
                       {item.answer}
                     </AccordionContent>
                   </AccordionItem>

@@ -1,46 +1,18 @@
 import type { GlobalConfig } from 'payload'
 
 import { link } from '@/fields/link'
-import { revalidateFooter } from './hooks/revalidateFooter'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
+import { revalidateFooter } from './hooks/revalidateFooter'
 
 export const Footer: GlobalConfig = {
   slug: 'footer',
+  admin: {
+    group: COLLECTION_GROUPS.SETTINGS,
+  },
   access: {
     read: () => true,
   },
   fields: [
-    {
-      name: 'ctaTitle',
-      type: 'text',
-      label: 'CTA heading',
-      localized: true,
-      defaultValue: 'Start your free trial today',
-      admin: {
-        description: 'Large headline above the footer navigation.',
-      },
-    },
-    {
-      name: 'ctaDescription',
-      type: 'textarea',
-      label: 'CTA description',
-      localized: true,
-      defaultValue:
-        'The fit-for-purpose tool for dive centers to plan trips, manage bookings, and grow.',
-      admin: {
-        description: 'Supporting sentence under the CTA heading.',
-      },
-    },
-    link({
-      appearances: ['default', 'outline'],
-      overrides: {
-        name: 'ctaLink',
-        label: 'CTA button',
-        admin: {
-          description: 'Primary call-to-action button in the footer.',
-        },
-      },
-    }),
     {
       name: 'navItems',
       type: 'array',

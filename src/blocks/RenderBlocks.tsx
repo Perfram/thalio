@@ -51,8 +51,14 @@ export const RenderBlocks: React.FC<{
             const Block = blockComponents[blockType]
 
             if (Block) {
+              const hasCustomBackground =
+                'backgroundColor' in block && Boolean(block.backgroundColor)
+
               return (
-                <section className="py-18 md:py-24 last:pb-0" key={index}>
+                <section
+                  className={hasCustomBackground ? undefined : 'py-18 md:py-24 last:pb-0'}
+                  key={index}
+                >
                   {/* @ts-expect-error there may be some mismatch between the expected types here */}
                   <Block {...block} disableInnerContainer />
                 </section>
