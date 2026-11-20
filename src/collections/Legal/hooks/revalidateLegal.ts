@@ -1,6 +1,6 @@
 import type { CollectionAfterChangeHook, CollectionAfterDeleteHook } from 'payload'
 
-import { revalidatePath } from 'next/cache'
+import { revalidatePath, revalidateTag } from 'next/cache'
 
 import type { Legal } from '../../../payload-types'
 import { buildLocalizedPath, getDocumentPath, SITE_PATHS } from '@/config/site'
@@ -21,6 +21,7 @@ export const revalidateLegal: CollectionAfterChangeHook<Legal> = ({
 
       revalidatePath(path)
       revalidatePath(buildLocalizedPath(activeLocale, SITE_PATHS.legal))
+      revalidateTag('legal-sitemap', 'max')
     }
 
     if (previousDoc._status === 'published' && doc._status !== 'published') {
@@ -30,6 +31,7 @@ export const revalidateLegal: CollectionAfterChangeHook<Legal> = ({
 
       revalidatePath(oldPath)
       revalidatePath(buildLocalizedPath(activeLocale, SITE_PATHS.legal))
+      revalidateTag('legal-sitemap', 'max')
     }
 
     if (
@@ -39,6 +41,7 @@ export const revalidateLegal: CollectionAfterChangeHook<Legal> = ({
       previousDoc.slug !== doc.slug
     ) {
       revalidatePath(buildLocalizedPath(activeLocale, getDocumentPath('legal', previousDoc.slug)))
+      revalidateTag('legal-sitemap', 'max')
     }
   }
 
@@ -54,6 +57,7 @@ export const revalidateLegalDelete: CollectionAfterDeleteHook<Legal> = ({
   if (!context.disableRevalidate) {
     revalidatePath(buildLocalizedPath(activeLocale, getDocumentPath('legal', doc?.slug)))
     revalidatePath(buildLocalizedPath(activeLocale, SITE_PATHS.legal))
+    revalidateTag('legal-sitemap', 'max')
   }
 
   return doc

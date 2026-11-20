@@ -1,4 +1,5 @@
 import { cache } from 'react'
+import { unstable_cache } from 'next/cache'
 import { getPayload } from 'payload'
 import configPromise from '@payload-config'
 
@@ -6,6 +7,9 @@ import { getDocumentPath } from '@/config/site'
 import { LOCALE_CODES, type LocaleCode } from '@/i18n/locales'
 
 type RoutableCollection = 'pages' | 'posts' | 'case-studies' | 'authors' | 'legal'
+const LOCALIZED_SLUG_COLLECTIONS = ['pages', 'posts', 'case-studies', 'legal'] as const
+
+export type RouteAlternatesMap = Record<string, Partial<Record<LocaleCode, string>>>
 
 type LocalizedSlugMap = Partial<Record<LocaleCode, string | null | undefined>>
 
@@ -47,6 +51,73 @@ export const getLocalizedDocumentPaths = cache(
     }
 
     return paths
+  },
+)
+
+/**
+ * Site-wide lookup map from any unprefixed document path (e.g. `/contact` or
+ * `/contacto`) to its full `{ en, es }` path map for documents translated in
+ * 2+ locales. Cached via `unstable_cache` and invalidated by collection hooks
+ * so `Header` + `LanguageSwitcher` stay 100% static/ISR-compatible with 0ms
+ * client-side transitions.
+ */
+export const getCachedRouteAlternates = unstable_cache(
+  async (): Promise<RouteAlternatesMap> => {
+    const payload = await getPayload({ config: configPromise })
+    const map: RouteAlternatesMap = {}
+
+    const results = await Promise.all(
+      LOCALIZED_SLUG_COLLECTIONS.map((collection) =>
+        payload.find({
+          collection,
+          draft: false,
+          depth: 0,
+          limit: 1000,
+          locale: 'all',
+          fallbackLocale: false,
+          overrideAccess: false,
+          pagination: false,
+          select: {
+            slug: true,
+          },
+        }),
+      ),
+    )
+
+    LOCALIZED_SLUG_COLLECTIONS.forEach((collection, index) => {
+      const docs = results[index]?.docs ?? []
+
+      for (const doc of docs) {
+        const slugs = doc.slug as LocalizedSlugMap | string | null | undefined
+        if (!slugs || typeof slugs === 'string') continue
+
+        const docPaths: Partial<Record<LocaleCode, string>> = {}
+        let count = 0
+
+        for (const code of LOCALE_CODES) {
+          const slug = slugs[code]
+          if (slug) {
+            docPaths[code] = getDocumentPath(collection, slug)
+            count += 1
+          }
+        }
+
+        if (count < 2) continue
+
+        for (const code of LOCALE_CODES) {
+          const path = docPaths[code]
+          if (path) {
+            map[path] = docPaths
+          }
+        }
+      }
+    })
+
+    return map
+  },
+  ['route-locale-alternates'],
+  {
+    tags: ['pages-sitemap', 'posts-sitemap', 'case-studies-sitemap', 'legal-sitemap'],
   },
 )
 

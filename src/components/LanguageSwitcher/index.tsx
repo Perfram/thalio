@@ -1,29 +1,25 @@
 'use client'
 
-import React, { useEffect, useRef, useState } from 'react'
+import React, { useEffect, useRef } from 'react'
 import { ChevronDown, Languages } from 'lucide-react'
 import { useLocale, useTranslations } from 'next-intl'
 
 import { cn } from '@/utilities/ui'
-import { SUPPORTED_LOCALES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
+import { SUPPORTED_LOCALES, type LocaleCode } from '@/i18n/locales'
 import { usePathname } from '@/i18n/navigation'
 import { buildLocalizedPath } from '@/config/site'
-import { stripLocalePrefix } from '@/utilities/href'
-import {
-  getLocaleAlternatesAction,
-  type LocaleAlternates,
-} from '@/utilities/getLocaleAlternatesAction'
+import type { RouteAlternatesMap } from '@/utilities/getLocalizedDocumentPaths'
 
-export type { LocaleAlternates }
+export type LocaleAlternates = Partial<Record<LocaleCode, string>> | 'all'
 
 type LanguageSwitcherProps = {
   className?: string
+  routeAlternates?: RouteAlternatesMap
 }
 
 /**
  * Listing, utility, and author routes always exist in every supported locale
- * at the same unprefixed path — resolved synchronously during SSR without
- * calling `headers()` or hitting the database.
+ * at the same unprefixed path.
  */
 function isStaticAllLocalePath(unprefixedPath: string): boolean {
   if (
@@ -48,79 +44,20 @@ function isStaticAllLocalePath(unprefixedPath: string): boolean {
 }
 
 /**
- * Read hreflang alternates emitted by `generateMetadata` in `<head>` on first
- * load so localized CMS pages avoid an extra Server Action round-trip.
+ * Synchronous locale dropdown powered by the cached `routeAlternates` map from
+ * `Header`:
+ * - Keeps `[locale]/layout.tsx` 100% static/ISR-compatible (no `headers()`).
+ * - Resolves both SSR HTML and client-side `<Link>` navigations in 0ms with
+ *   zero Server Action round-trips or chevron pop-in.
  */
-function readHeadAlternates(): Partial<Record<LocaleCode, string>> | null {
-  if (typeof document === 'undefined') return null
-
-  const links = document.querySelectorAll<HTMLLinkElement>('link[rel="alternate"][hreflang]')
-  const map: Partial<Record<LocaleCode, string>> = {}
-  let count = 0
-
-  links.forEach((link) => {
-    const code = link.getAttribute('hreflang')
-    if (!code || !isSupportedLocale(code) || !link.href) return
-
-    try {
-      const url = new URL(link.href, window.location.origin)
-      map[code] = `${stripLocalePrefix(url.pathname)}${url.search}`
-      count += 1
-    } catch {
-      // Ignore malformed href attributes
-    }
-  })
-
-  return count >= 2 ? map : null
-}
-
-/**
- * Locale dropdown that keeps `[locale]/layout.tsx` 100% static/ISR-compatible:
- * - Static/listing routes resolve synchronously in SSR HTML.
- * - Localized CMS documents read `<link rel="alternate" hreflang>` on mount
- *   and fall back to `getLocaleAlternatesAction` on client navigations.
- */
-export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ className }) => {
+export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({
+  className,
+  routeAlternates,
+}) => {
   const activeLocale = useLocale() as LocaleCode
   const pathname = usePathname()
   const t = useTranslations('languageSwitcher')
   const detailsRef = useRef<HTMLDetailsElement>(null)
-  const hydratedPathRef = useRef<string | null>(null)
-
-  const staticAllLocales = isStaticAllLocalePath(pathname)
-
-  const [resolved, setResolved] = useState<{
-    path: string | null
-    alternates: LocaleAlternates
-  }>(() =>
-    staticAllLocales ? { path: pathname, alternates: 'all' } : { path: null, alternates: {} },
-  )
-
-  useEffect(() => {
-    const isInitialLoad = hydratedPathRef.current === null
-    hydratedPathRef.current = pathname
-
-    if (staticAllLocales || resolved.path === pathname) return
-
-    let cancelled = false
-
-    const resolve = async (): Promise<LocaleAlternates> => {
-      if (isInitialLoad) {
-        const headAlternates = readHeadAlternates()
-        if (headAlternates) return headAlternates
-      }
-      return getLocaleAlternatesAction(pathname)
-    }
-
-    void resolve().then((result) => {
-      if (cancelled) return
-      setResolved({ path: pathname, alternates: result })
-    })
-
-    return () => {
-      cancelled = true
-    }
-  }, [pathname, resolved.path, staticAllLocales])
 
   useEffect(() => {
     const close = () => detailsRef.current?.removeAttribute('open')
@@ -141,12 +78,12 @@ export const LanguageSwitcher: React.FC<LanguageSwitcherProps> = ({ className })
     }
   }, [])
 
-  const ready = staticAllLocales || resolved.path === pathname
-  const alternates: LocaleAlternates = staticAllLocales ? 'all' : resolved.alternates
+  const alternates: LocaleAlternates = isStaticAllLocalePath(pathname)
+    ? 'all'
+    : (routeAlternates?.[pathname] ?? {})
 
-  const entries = !ready
-    ? []
-    : alternates === 'all'
+  const entries =
+    alternates === 'all'
       ? SUPPORTED_LOCALES.map(({ code }) => ({
           code,
           href: buildLocalizedPath(code, pathname),

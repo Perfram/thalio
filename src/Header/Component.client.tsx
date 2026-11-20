@@ -9,6 +9,7 @@ import { CMSLink } from '@/components/Link'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
 import { Link, usePathname } from '@/i18n/navigation'
 import { Logo } from '@/components/Logo/Logo'
+import type { RouteAlternatesMap } from '@/utilities/getLocalizedDocumentPaths'
 import { cn } from '@/utilities/ui'
 import { AnnouncementBanner } from './AnnouncementBanner'
 import { HeaderNav } from './Nav'
@@ -20,6 +21,7 @@ interface HeaderClientProps {
   data: Header
   logo?: (number | null) | Media
   logoDark?: (number | null) | Media
+  routeAlternates?: RouteAlternatesMap
   siteName?: string | null
 }
 
@@ -27,6 +29,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
   data,
   logo,
   logoDark,
+  routeAlternates,
   siteName,
 }) => {
   const t = useTranslations('header')
@@ -158,7 +161,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
               {ctaLink?.label && (
                 <CMSLink {...ctaLink} appearance={ctaLink.appearance || 'default'} size="default" />
               )}
-              <LanguageSwitcher />
+              <LanguageSwitcher routeAlternates={routeAlternates} />
             </div>
 
             <button
@@ -183,6 +186,7 @@ export const HeaderClient: React.FC<HeaderClientProps> = ({
           ref={panelRef}
           data={data}
           open={mobileOpen}
+          routeAlternates={routeAlternates}
           onNavigate={() => setMobileOpen(false)}
         />
       </header>

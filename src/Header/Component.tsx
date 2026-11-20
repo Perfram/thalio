@@ -3,14 +3,16 @@ import { getLocale } from 'next-intl/server'
 
 import { HeaderClient } from './Component.client'
 import { getCachedGlobal } from '@/utilities/getGlobals'
+import { getCachedRouteAlternates } from '@/utilities/getLocalizedDocumentPaths'
 import { getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import type { LocaleCode } from '@/i18n/locales'
 
 export async function Header() {
   const locale = (await getLocale()) as LocaleCode
-  const [headerData, siteSettings] = await Promise.all([
+  const [headerData, siteSettings, routeAlternates] = await Promise.all([
     getCachedGlobal('header', 1, locale)(),
     getCachedSiteSettings(locale).catch(() => null),
+    getCachedRouteAlternates().catch(() => ({})),
   ])
 
   const showAnnouncement = Boolean(
@@ -27,6 +29,7 @@ export async function Header() {
         data={headerData}
         logo={siteSettings?.logo}
         logoDark={siteSettings?.logoDark}
+        routeAlternates={routeAlternates}
         siteName={siteSettings?.siteName}
       />
     </>

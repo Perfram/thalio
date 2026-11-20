@@ -13,6 +13,7 @@ import {
 } from '@/components/ui/accordion'
 import { CMSLink } from '@/components/Link'
 import { LanguageSwitcher } from '@/components/LanguageSwitcher'
+import type { RouteAlternatesMap } from '@/utilities/getLocalizedDocumentPaths'
 import { cn } from '@/utilities/ui'
 
 export const MOBILE_NAV_ID = 'header-mobile-nav'
@@ -20,11 +21,12 @@ export const MOBILE_NAV_ID = 'header-mobile-nav'
 interface MobileNavProps {
   data: HeaderType
   open: boolean
+  routeAlternates?: RouteAlternatesMap
   onNavigate: () => void
 }
 
 export const MobileNav = React.forwardRef<HTMLDivElement, MobileNavProps>(
-  ({ data, open, onNavigate }, ref) => {
+  ({ data, open, routeAlternates, onNavigate }, ref) => {
     const t = useTranslations('header')
     const navItems = data?.navItems || []
     const ctaLink = data?.ctaLink
@@ -106,7 +108,7 @@ export const MobileNav = React.forwardRef<HTMLDivElement, MobileNavProps>(
         </nav>
 
         <div className="flex flex-col gap-4 p-4 pt-0">
-          <LanguageSwitcher className="self-end" />
+          <LanguageSwitcher className="self-end" routeAlternates={routeAlternates} />
 
           {ctaLink?.label && (
             <CMSLink
