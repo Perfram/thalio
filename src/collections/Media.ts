@@ -28,6 +28,18 @@ const webpFormatOptions: ImageUploadFormatOptions = {
   },
 }
 
+const ALLOWED_MEDIA_MIME_TYPES = [
+  'image/jpeg',
+  'image/png',
+  'image/webp',
+  'image/avif',
+  'image/gif',
+  'image/x-icon',
+  'image/vnd.microsoft.icon',
+  'video/mp4',
+  'video/webm',
+]
+
 export const Media: CollectionConfig = {
   slug: 'media',
   folders: true,
@@ -66,6 +78,7 @@ export const Media: CollectionConfig = {
     // Local disk when R2_BUCKET and S3_BUCKET are unset. payload.config.ts switches this
     // collection to S3 / Supabase / R2 once a bucket is configured.
     staticDir: path.resolve(dirname, '../../public/media'),
+    mimeTypes: ALLOWED_MEDIA_MIME_TYPES,
     adminThumbnail: 'thumbnail',
     focalPoint: true,
     resizeOptions: {

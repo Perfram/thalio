@@ -13,11 +13,6 @@ test.describe('Frontend (English, default locale)', () => {
     await expect(page.locator('h1').first()).toContainText('Authors')
   })
 
-  test('search page renders', async ({ page }) => {
-    await page.goto(`${baseURL}/search`)
-    await expect(page.locator('h1').first()).toHaveText('Search')
-  })
-
   test('has a non-empty document title', async ({ page }) => {
     await page.goto(`${baseURL}/blog`)
     await expect(page).not.toHaveTitle('')
@@ -40,11 +35,6 @@ test.describe('Frontend (Spanish, /es locale)', () => {
   test('authors listing renders under /es', async ({ page }) => {
     await page.goto(`${baseURL}/es/authors`)
     await expect(page.locator('h1').first()).toContainText('autores')
-  })
-
-  test('search page renders under /es', async ({ page }) => {
-    await page.goto(`${baseURL}/es/search`)
-    await expect(page.locator('h1').first()).toHaveText('Buscar')
   })
 
   test('language switcher navigates back to the English version of the page', async ({ page }) => {

@@ -28,7 +28,6 @@ function isStaticAllLocalePath(unprefixedPath: string): boolean {
     unprefixedPath === '/authors' ||
     unprefixedPath === '/case-studies' ||
     unprefixedPath === '/legal' ||
-    unprefixedPath === '/search' ||
     unprefixedPath.startsWith('/blog/page/') ||
     unprefixedPath.startsWith('/case-studies/page/')
   ) {

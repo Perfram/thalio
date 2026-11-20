@@ -2,14 +2,15 @@ import { formBuilderPlugin } from '@payloadcms/plugin-form-builder'
 import { nestedDocsPlugin } from '@payloadcms/plugin-nested-docs'
 import { redirectsPlugin } from '@whatworks/payload-redirects'
 import { seoPlugin } from '@payloadcms/plugin-seo'
-import { searchPlugin } from '@payloadcms/plugin-search'
 import { Plugin, type Field } from 'payload'
 import { GenerateTitle, GenerateURL } from '@payloadcms/plugin-seo/types'
 import { FixedToolbarFeature, HeadingFeature, lexicalEditor } from '@payloadcms/richtext-lexical'
+
+import { authenticated } from '@/access/authenticated'
+import { isAdminField } from '@/access/isAdmin'
 import { phoneField } from '@/blocks/Form/Phone/field'
 import { submissionDataJsonField } from '@/components/FormSubmissionDataField/field'
-import { searchFields } from '@/search/fieldOverrides'
-import { beforeSyncWithSearch } from '@/search/beforeSync'
+import { validateFormSubmission } from '@/hooks/validateFormSubmission'
 
 import { CaseStudy, Legal, Page, Post } from '@/payload-types'
 import { getServerSideURL } from '@/utilities/getURL'
@@ -69,6 +70,13 @@ export const plugins: Plugin[] = [
     },
     overrides: ({ collection }) => ({
       ...collection,
+      access: {
+        ...collection.access,
+        create: authenticated,
+        read: authenticated,
+        update: authenticated,
+        delete: authenticated,
+      },
       admin: {
         ...collection.admin,
         group: COLLECTION_GROUPS.TOOLS,
@@ -89,6 +97,12 @@ export const plugins: Plugin[] = [
       phone: phoneField,
     },
     formOverrides: {
+      access: {
+        create: authenticated,
+        read: () => true,
+        update: authenticated,
+        delete: authenticated,
+      },
       admin: {
         group: COLLECTION_GROUPS.TOOLS,
       },
@@ -108,13 +122,31 @@ export const plugins: Plugin[] = [
               }),
             }
           }
+          if (field.type === 'array' && field.name === 'emails') {
+            return {
+              ...field,
+              access: {
+                ...field.access,
+                read: isAdminField,
+              },
+            }
+          }
           return field
         })
       },
     },
     formSubmissionOverrides: {
+      access: {
+        create: () => true,
+        read: authenticated,
+        update: () => false,
+        delete: authenticated,
+      },
       admin: {
         group: COLLECTION_GROUPS.TOOLS,
+      },
+      hooks: {
+        beforeValidate: [validateFormSubmission],
       },
       fields: ({ defaultFields }): Field[] => [
         ...defaultFields.map((field): Field => {
@@ -131,19 +163,6 @@ export const plugins: Plugin[] = [
         }),
         submissionDataJsonField,
       ],
-    },
-  }),
-  searchPlugin({
-    collections: ['pages', 'posts', 'case-studies', 'legal'],
-    localize: true,
-    beforeSync: beforeSyncWithSearch,
-    searchOverrides: {
-      fields: ({ defaultFields }) => {
-        return [...defaultFields, ...searchFields]
-      },
-      admin: {
-        group: COLLECTION_GROUPS.TOOLS,
-      },
     },
   }),
 ]

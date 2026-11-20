@@ -39,7 +39,7 @@ import '../globals.css'
 import { getServerSideURL } from '@/utilities/getURL'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { buildRobots, langToOgLocale } from '@/utilities/seo'
-import { buildLocalizedPath } from '@/config/site'
+import { isAllowedGtmScriptUrl, isValidGtmId } from '@/utilities/gtm'
 import { LOCALE_CODES, isSupportedLocale } from '@/i18n/locales'
 
 type LayoutParams = Promise<{ locale: string }>
@@ -67,8 +67,14 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
   const lang = locale
 
   const analyticsConfig = {
-    gtmId: siteSettings?.gtmId || undefined,
-    gtmScriptUrl: siteSettings?.gtmScriptUrl || undefined,
+    gtmId:
+      siteSettings?.gtmId && isValidGtmId(siteSettings.gtmId)
+        ? siteSettings.gtmId.trim()
+        : undefined,
+    gtmScriptUrl:
+      siteSettings?.gtmScriptUrl && isAllowedGtmScriptUrl(siteSettings.gtmScriptUrl, siteUrl)
+        ? siteSettings.gtmScriptUrl.trim()
+        : undefined,
   }
 
   const faviconUrl =
@@ -91,14 +97,6 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
     name: siteName,
     url: siteUrl,
     ...(siteSettings?.description ? { description: siteSettings.description } : {}),
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${siteUrl}${buildLocalizedPath(locale, '/search')}?q={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
   }
 
   const organizationSchema: Record<string, unknown> = {

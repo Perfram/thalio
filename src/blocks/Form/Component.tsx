@@ -21,6 +21,26 @@ export type FormBlockType = {
   introContent?: SerializedEditorState
 }
 
+function buildInitialFormState(
+  formFields?: FormFieldBlock[] | null,
+): Record<string, string | boolean | number> {
+  if (!Array.isArray(formFields)) return {}
+
+  return formFields.reduce<Record<string, string | boolean | number>>((acc, field) => {
+    if (!('name' in field) || !field.name) return acc
+
+    if (field.blockType === 'checkbox') {
+      acc[field.name] = Boolean(field.defaultValue)
+    } else if ('defaultValue' in field && field.defaultValue !== undefined && field.defaultValue !== null) {
+      acc[field.name] = field.defaultValue
+    } else {
+      acc[field.name] = ''
+    }
+
+    return acc
+  }, {})
+}
+
 export const FormBlock: React.FC<
   {
     id?: string
@@ -33,8 +53,8 @@ export const FormBlock: React.FC<
     introContent,
   } = props
 
-  const formMethods = useForm({
-    defaultValues: formFromProps.fields,
+  const formMethods = useForm<Record<string, string | boolean | number>>({
+    defaultValues: buildInitialFormState(formFromProps.fields),
   })
   const {
     control,
@@ -50,14 +70,14 @@ export const FormBlock: React.FC<
   const t = useTranslations('forms')
 
   const onSubmit = useCallback(
-    (data: FormFieldBlock[]) => {
+    (data: Record<string, string | boolean | number>) => {
       const submitForm = async () => {
         setError(undefined)
         setIsLoading(true)
 
         const dataToSend = Object.entries(data).map(([name, value]) => ({
           field: name,
-          value,
+          value: value === undefined || value === null ? '' : String(value),
         }))
 
         try {

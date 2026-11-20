@@ -11,7 +11,6 @@
     "logoAlt": "{siteName} logo"
   },
   "header": {
-    "searchAriaLabel": "Search",
     "homeAriaLabel": "Go to homepage",
     "openMenuAriaLabel": "Open main menu",
     "closeMenuAriaLabel": "Close main menu",
@@ -39,17 +38,6 @@
     "label": "Language",
     "en": "English",
     "es": "Español"
-  },
-  "search": {
-    "title": "Search",
-    "description": "Search the site.",
-    "placeholder": "Search",
-    "submit": "submit",
-    "noResults": "No results found.",
-    "collectionPages": "Page",
-    "collectionPosts": "Post",
-    "collectionCaseStudies": "Case study",
-    "collectionLegal": "Legal"
   },
   "pagination": {
     "ariaLabel": "pagination",

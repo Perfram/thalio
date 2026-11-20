@@ -1,5 +1,6 @@
 import type { GlobalConfig } from 'payload'
 
+import { authenticated } from '@/access/authenticated'
 import { link } from '@/fields/link'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 import { revalidateHeader } from './hooks/revalidateHeader'
@@ -11,6 +12,7 @@ export const Header: GlobalConfig = {
   },
   access: {
     read: () => true,
+    update: authenticated,
   },
   fields: [
     {

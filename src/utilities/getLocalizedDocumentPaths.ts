@@ -135,7 +135,6 @@ export async function resolveLocaleAlternatesForPath(
     unprefixedPath === '/authors' ||
     unprefixedPath === '/case-studies' ||
     unprefixedPath === '/legal' ||
-    unprefixedPath === '/search' ||
     unprefixedPath.startsWith('/blog/page/') ||
     unprefixedPath.startsWith('/case-studies/page/')
   ) {

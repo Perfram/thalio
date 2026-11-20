@@ -5,6 +5,8 @@ import Script from 'next/script'
 import { GoogleTagManager } from '@next/third-parties/google'
 
 import { useCookieStore } from '@/store/useCookieStore'
+import { getClientSideURL } from '@/utilities/getURL'
+import { isAllowedGtmScriptUrl, isValidGtmId } from '@/utilities/gtm'
 
 declare global {
   interface Window {
@@ -73,7 +75,13 @@ export const GTM = ({ gtmId, gtmScriptUrl }: GTMProps) => {
     contentPersonalization,
   ])
 
-  if (!gtmId) return null
+  const safeGtmId = gtmId && isValidGtmId(gtmId) ? gtmId.trim() : undefined
+  if (!safeGtmId) return null
+
+  const safeGtmScriptUrl =
+    gtmScriptUrl && isAllowedGtmScriptUrl(gtmScriptUrl, getClientSideURL())
+      ? gtmScriptUrl.trim()
+      : undefined
 
   return (
     <>
@@ -82,8 +90,8 @@ export const GTM = ({ gtmId, gtmScriptUrl }: GTMProps) => {
         dangerouslySetInnerHTML={{ __html: GTM_CONSENT_DEFAULT_SCRIPT }}
       />
       <GoogleTagManager
-        gtmId={gtmId}
-        {...(gtmScriptUrl ? { gtmScriptUrl } : {})}
+        gtmId={safeGtmId}
+        {...(safeGtmScriptUrl ? { gtmScriptUrl: safeGtmScriptUrl } : {})}
       />
     </>
   )

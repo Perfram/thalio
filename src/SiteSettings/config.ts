@@ -1,6 +1,9 @@
 import type { GlobalConfig } from 'payload'
 
+import { authenticated } from '@/access/authenticated'
 import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
+import { getServerSideURL } from '@/utilities/getURL'
+import { isAllowedGtmScriptUrl, isValidGtmId } from '@/utilities/gtm'
 import { revalidateSiteSettings } from './hooks/revalidateSiteSettings'
 
 export const SiteSettings: GlobalConfig = {
@@ -8,6 +11,7 @@ export const SiteSettings: GlobalConfig = {
   label: 'Site Settings',
   access: {
     read: () => true,
+    update: authenticated,
   },
   admin: {
     group: COLLECTION_GROUPS.SETTINGS,
@@ -153,6 +157,13 @@ export const SiteSettings: GlobalConfig = {
               name: 'gtmId',
               type: 'text',
               label: 'Google Tag Manager ID',
+              validate: (value: string | null | undefined) => {
+                if (!value || !value.trim()) return true
+                if (!isValidGtmId(value)) {
+                  return 'Enter a valid Google Tag Manager ID (e.g. GTM-XXXXXXX).'
+                }
+                return true
+              },
               admin: {
                 description: 'e.g. GTM-XXXXXXX — leave empty to disable GTM.',
               },
@@ -161,6 +172,13 @@ export const SiteSettings: GlobalConfig = {
               name: 'gtmScriptUrl',
               type: 'text',
               label: 'GTM Script URL (optional)',
+              validate: (value: string | null | undefined) => {
+                if (!value || !value.trim()) return true
+                if (!isAllowedGtmScriptUrl(value, getServerSideURL())) {
+                  return 'Must be an HTTPS URL on www.googletagmanager.com or a first-party subdomain of this site.'
+                }
+                return true
+              },
               admin: {
                 description:
                   'Override the default GTM script URL, useful for first-party proxy setups, e.g. https://tag.yourdomain.com/trigger.js.',

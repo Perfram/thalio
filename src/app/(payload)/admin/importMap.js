@@ -36,8 +36,6 @@ import { FolderField as FolderField_f9c02e79a4aed9a3924487c0cd4cafb1 } from '@pa
 import { RedirectDestinationCell as RedirectDestinationCell_6edae6f7659dcd9e8b119a8ed31ce3da } from '@whatworks/payload-redirects/rsc'
 import { TestRedirectCell as TestRedirectCell_960dcfbf8cc5f1e685c50c8d9500fc9c } from '@whatworks/payload-redirects/client'
 import { TestRedirectButton as TestRedirectButton_960dcfbf8cc5f1e685c50c8d9500fc9c } from '@whatworks/payload-redirects/client'
-import { LinkToDoc as LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
-import { ReindexButton as ReindexButton_aead06e4cbf6b2620c5c51c9ab283634 } from '@payloadcms/plugin-search/client'
 import { FolderTypeField as FolderTypeField_2b8867833a34864a02ddf429b0728a40 } from '@payloadcms/next/client'
 import { RowLabel as RowLabel_ec255a65fa6fa8d1faeb09cf35284224 } from '@/Header/RowLabel'
 import { RowLabel as RowLabel_1f6ff6ff633e3695d348f4f3c58f1466 } from '@/Footer/RowLabel'
@@ -93,8 +91,6 @@ export const importMap = {
   "@whatworks/payload-redirects/rsc#RedirectDestinationCell": RedirectDestinationCell_6edae6f7659dcd9e8b119a8ed31ce3da,
   "@whatworks/payload-redirects/client#TestRedirectCell": TestRedirectCell_960dcfbf8cc5f1e685c50c8d9500fc9c,
   "@whatworks/payload-redirects/client#TestRedirectButton": TestRedirectButton_960dcfbf8cc5f1e685c50c8d9500fc9c,
-  "@payloadcms/plugin-search/client#LinkToDoc": LinkToDoc_aead06e4cbf6b2620c5c51c9ab283634,
-  "@payloadcms/plugin-search/client#ReindexButton": ReindexButton_aead06e4cbf6b2620c5c51c9ab283634,
   "@payloadcms/next/client#FolderTypeField": FolderTypeField_2b8867833a34864a02ddf429b0728a40,
   "@/Header/RowLabel#RowLabel": RowLabel_ec255a65fa6fa8d1faeb09cf35284224,
   "@/Footer/RowLabel#RowLabel": RowLabel_1f6ff6ff633e3695d348f4f3c58f1466,
