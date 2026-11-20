@@ -3,7 +3,7 @@
  *
  * No bucket: Payload keeps writing to `public/media`.
  * `R2_BUCKET`: Cloudflare R2 through the S3 API.
- * `S3_BUCKET`: AWS S3, or any S3-compatible endpoint when `S3_ENDPOINT` is set.
+ * `S3_BUCKET`: AWS S3, Supabase Storage S3 API, or any S3-compatible endpoint.
  */
 export type MediaStorageEnv = {
   R2_BUCKET?: string
@@ -42,6 +42,33 @@ function publicOrigin(value: string | undefined): string | undefined {
   return value.replace(/\/$/, '')
 }
 
+/**
+ * When using Supabase Storage's S3 endpoint (`https://<ref>.storage.supabase.co/storage/v1/s3`
+ * or `<origin>/storage/v1/s3`), automatically derive its public CDN bucket URL
+ * (`https://<ref>.supabase.co/storage/v1/object/public/<bucket>`) if `S3_PUBLIC_URL`
+ * wasn't explicitly set.
+ */
+export function deriveSupabasePublicUrl(
+  endpoint: string | undefined,
+  bucket: string | undefined,
+): string | undefined {
+  if (!endpoint || !bucket) return undefined
+
+  try {
+    const url = new URL(endpoint)
+    const normalizedPath = url.pathname.replace(/\/$/, '')
+    if (normalizedPath !== '/storage/v1/s3') return undefined
+
+    const publicHost = url.hostname.endsWith('.storage.supabase.co')
+      ? url.hostname.replace('.storage.supabase.co', '.supabase.co')
+      : url.host
+
+    return `${url.protocol}//${publicHost}/storage/v1/object/public/${encodeURIComponent(bucket)}`
+  } catch {
+    return undefined
+  }
+}
+
 export function resolveMediaStorage(source: MediaStorageEnv): ResolvedMediaStorage | null {
   if (source.R2_BUCKET && source.S3_BUCKET) {
     throw new Error('Set R2_BUCKET or S3_BUCKET, not both. Uploads can only use one bucket.')
@@ -75,17 +102,20 @@ export function resolveMediaStorage(source: MediaStorageEnv): ResolvedMediaStora
     const accessKeyId = required(source.S3_ACCESS_KEY_ID, 'S3_ACCESS_KEY_ID', 'for S3')
     const secretAccessKey = required(source.S3_SECRET_ACCESS_KEY, 'S3_SECRET_ACCESS_KEY', 'for S3')
     const endpoint = source.S3_ENDPOINT
+    const publicUrl =
+      publicOrigin(source.S3_PUBLIC_URL) ?? deriveSupabasePublicUrl(endpoint, source.S3_BUCKET)
+
     return {
       provider: 's3',
       bucket: source.S3_BUCKET,
-      publicUrl: publicOrigin(source.S3_PUBLIC_URL),
+      publicUrl,
       config: {
         credentials: { accessKeyId, secretAccessKey },
         region,
         ...(endpoint
           ? {
               endpoint,
-              // Path-style is what MinIO and most S3-compatible services expect.
+              // Path-style is required by Supabase Storage S3, MinIO, and most S3-compatible services.
               forcePathStyle: true,
             }
           : {}),

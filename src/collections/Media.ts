@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, ImageUploadFormatOptions } from 'payload'
 
 import {
   FixedToolbarFeature,
@@ -14,6 +14,19 @@ import { COLLECTION_GROUPS } from '@/lib/collectionGroups'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
+
+/**
+ * Shared Sharp WebP settings applied both to the master upload and every
+ * generated responsive size so files served directly from Supabase CDN are
+ * always WebP-encoded once (no double compression, fast Sharp `effort: 4`).
+ */
+const webpFormatOptions: ImageUploadFormatOptions = {
+  format: 'webp',
+  options: {
+    quality: 82,
+    effort: 4,
+  },
+}
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -51,49 +64,60 @@ export const Media: CollectionConfig = {
   ],
   upload: {
     // Local disk when R2_BUCKET and S3_BUCKET are unset. payload.config.ts switches this
-    // collection to S3 or R2 once a bucket is configured.
+    // collection to S3 / Supabase / R2 once a bucket is configured.
     staticDir: path.resolve(dirname, '../../public/media'),
     adminThumbnail: 'thumbnail',
     focalPoint: true,
+    resizeOptions: {
+      withoutEnlargement: true,
+    },
+    formatOptions: webpFormatOptions,
     imageSizes: [
       {
         name: 'thumbnail',
         width: 300,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'square',
         width: 500,
         height: 500,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'small',
         width: 600,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'medium',
         width: 900,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'large',
         width: 1400,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'xlarge',
         width: 1920,
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
       {
         name: 'og',
         width: 1200,
         height: 630,
         crop: 'center',
+        withoutEnlargement: true,
+        formatOptions: webpFormatOptions,
       },
     ],
-    formatOptions: {
-      format: 'webp',
-      options: {
-        quality: 75,
-        effort: 6,
-      },
-    },
   },
 }

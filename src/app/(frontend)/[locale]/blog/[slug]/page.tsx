@@ -18,6 +18,7 @@ import { PreferredSource } from '@/components/Post/PreferredSource'
 import { ShareButtons } from '@/components/Post/ShareButtons'
 import { PostHero } from '@/heros/PostHero'
 import { generateMeta } from '@/utilities/generateMeta'
+import { getAbsoluteMediaUrl } from '@/utilities/getMediaUrl'
 import { getServerSideURL } from '@/utilities/getURL'
 import { getPreferredSourceDeeplink } from '@/utilities/preferredSource'
 import { assemblePageStructuredData, resolveSchemaDates } from '@/utilities/structuredData'
@@ -82,8 +83,8 @@ export default async function Post({ params: paramsPromise }: Args) {
   const siteName = settings?.siteName || DEFAULT_SITE_NAME
 
   const logoUrl =
-    settings?.logo && typeof settings.logo === 'object' && settings.logo.url
-      ? `${siteUrl}${settings.logo.url}`
+    settings?.logo && typeof settings.logo === 'object'
+      ? getAbsoluteMediaUrl(settings.logo.url, siteUrl)
       : null
 
   const authorDocs =
@@ -108,7 +109,7 @@ export default async function Post({ params: paramsPromise }: Args) {
         ...(post.meta?.description ? { description: post.meta.description } : {}),
         ...dates,
         ...(post.heroImage && typeof post.heroImage === 'object' && post.heroImage.url
-          ? { image: `${siteUrl}${post.heroImage.url}` }
+          ? { image: getAbsoluteMediaUrl(post.heroImage.url, siteUrl) ?? undefined }
           : {}),
         author: authorDocs.map((author) => ({
           '@type': 'Person',

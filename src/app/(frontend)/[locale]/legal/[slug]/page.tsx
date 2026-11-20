@@ -13,6 +13,7 @@ import type { Legal } from '@/payload-types'
 import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { JsonLd } from '@/components/JsonLd'
 import { generateMeta } from '@/utilities/generateMeta'
+import { getAbsoluteMediaUrl } from '@/utilities/getMediaUrl'
 import { getServerSideURL } from '@/utilities/getURL'
 import { assemblePageStructuredData, generateWebPage } from '@/utilities/structuredData'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
@@ -74,8 +75,8 @@ export default async function LegalPage({ params: paramsPromise }: Args) {
   const siteName = settings?.siteName || DEFAULT_SITE_NAME
 
   const logoUrl =
-    settings?.logo && typeof settings.logo === 'object' && settings.logo.url
-      ? `${siteUrl}${settings.logo.url}`
+    settings?.logo && typeof settings.logo === 'object'
+      ? getAbsoluteMediaUrl(settings.logo.url, siteUrl)
       : null
 
   const localizedUrl = buildLocalizedPath(locale, url)

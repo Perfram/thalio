@@ -48,7 +48,10 @@ export async function Footer() {
     siteSettings?.logoDark && typeof siteSettings.logoDark === 'object'
       ? (siteSettings.logoDark as Media)
       : null
-  const logoSrc = logoMedia?.url ? getMediaUrl(logoMedia.url, logoMedia.updatedAt) : null
+  const isSvgLogo = Boolean(logoMedia?.mimeType?.includes('svg') || logoMedia?.url?.endsWith('.svg'))
+  const logoVariant = !isSvgLogo ? logoMedia?.sizes?.small : undefined
+  const logoRawUrl = logoVariant?.url || logoMedia?.url
+  const logoSrc = logoRawUrl ? getMediaUrl(logoRawUrl, logoMedia?.updatedAt) : null
 
   return (
     <footer className="relative mt-auto flex w-full flex-col items-center gap-14 overflow-hidden pt-28 text-primary-foreground lg:pt-32">
@@ -61,6 +64,8 @@ export async function Footer() {
             <img
               src={logoSrc}
               alt={siteName}
+              width={logoVariant?.width ?? logoMedia?.width ?? undefined}
+              height={logoVariant?.height ?? logoMedia?.height ?? undefined}
               className="h-16 w-auto md:h-20 lg:h-24"
               loading="lazy"
               decoding="async"

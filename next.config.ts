@@ -14,14 +14,36 @@ const NEXT_PUBLIC_SERVER_URL = process.env.VERCEL_PROJECT_PRODUCTION_URL
   ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
   : process.env.__NEXT_PRIVATE_ORIGIN || 'http://localhost:3000'
 
-/** Hosts Next/Image may optimize. Set when media is served from a public R2 or S3 URL. */
+/** Hosts Next/Image may optimize. Set when media is served from a public R2, S3, or Supabase URL. */
 function storageRemotePatterns(): NonNullable<NextConfig['images']>['remotePatterns'] {
-  const urls = [process.env.R2_PUBLIC_URL, process.env.S3_PUBLIC_URL]
+  const derivedSupabaseUrl = (() => {
+    const endpoint = process.env.S3_ENDPOINT
+    const bucket = process.env.S3_BUCKET
+    if (!endpoint || !bucket) return undefined
+
+    try {
+      const url = new URL(endpoint)
+      if (url.pathname.replace(/\/$/, '') !== '/storage/v1/s3') return undefined
+      const publicHost = url.hostname.endsWith('.storage.supabase.co')
+        ? url.hostname.replace('.storage.supabase.co', '.supabase.co')
+        : url.host
+      return `${url.protocol}//${publicHost}`
+    } catch {
+      return undefined
+    }
+  })()
+
+  const urls = [process.env.R2_PUBLIC_URL, process.env.S3_PUBLIC_URL, derivedSupabaseUrl]
+  const seen = new Set<string>()
   const patterns: NonNullable<NextConfig['images']>['remotePatterns'] = []
 
   for (const value of urls) {
     if (!value) continue
     const url = new URL(value)
+    const key = `${url.protocol}//${url.hostname}`
+    if (seen.has(key)) continue
+    seen.add(key)
+
     patterns.push({
       hostname: url.hostname,
       protocol: url.protocol.replace(':', '') as 'http' | 'https',

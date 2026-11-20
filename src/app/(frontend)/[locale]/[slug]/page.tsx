@@ -14,6 +14,7 @@ import { RenderHero } from '@/heros/RenderHero'
 import { buildLocalizedPath, getDocumentPath } from '@/config/site'
 import { generateMeta } from '@/utilities/generateMeta'
 import { getServerSideURL } from '@/utilities/getURL'
+import { getAbsoluteMediaUrl } from '@/utilities/getMediaUrl'
 import { assemblePageStructuredData, generateWebPage } from '@/utilities/structuredData'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { LOCALE_CODES, isSupportedLocale, type LocaleCode } from '@/i18n/locales'
@@ -79,8 +80,8 @@ export default async function Page({ params: paramsPromise }: Args) {
   const settings = await getCachedSiteSettings(locale).catch(() => null)
   const siteName = settings?.siteName || DEFAULT_SITE_NAME
   const logoUrl =
-    settings?.logo && typeof settings.logo === 'object' && settings.logo.url
-      ? `${siteUrl}${settings.logo.url}`
+    settings?.logo && typeof settings.logo === 'object'
+      ? getAbsoluteMediaUrl(settings.logo.url, siteUrl)
       : null
 
   const tCommon = await getTranslations('common')

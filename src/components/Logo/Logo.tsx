@@ -24,8 +24,25 @@ interface Props {
 const DEFAULT_LOGO_SRC =
   'https://raw.githubusercontent.com/payloadcms/payload/3.x/packages/ui/src/assets/payload-logo-light.svg'
 
-const resolve = (logo?: (number | null) | Media): string | null =>
-  logo && typeof logo === 'object' && logo.url ? getMediaUrl(logo.url, logo.updatedAt) : null
+type ResolvedLogo = {
+  src: string
+  width?: number
+  height?: number
+}
+
+const resolve = (logo?: (number | null) | Media): ResolvedLogo | null => {
+  if (!logo || typeof logo !== 'object' || !logo.url) return null
+
+  const isSvg = Boolean(logo.mimeType?.includes('svg') || logo.url.endsWith('.svg'))
+  const smallVariant = !isSvg ? logo.sizes?.small : undefined
+  const rawUrl = smallVariant?.url || logo.url
+
+  return {
+    src: getMediaUrl(rawUrl, logo.updatedAt),
+    width: smallVariant?.width ?? logo.width ?? undefined,
+    height: smallVariant?.height ?? logo.height ?? undefined,
+  }
+}
 
 export const Logo = (props: Props) => {
   const { loading = 'lazy', priority = 'low', className, logo, logoDark, siteName, theme = 'light' } =
@@ -39,7 +56,6 @@ export const Logo = (props: Props) => {
   const lightBgLogo = resolve(logoDark) || darkBgLogo
 
   const shared = {
-    alt,
     loading,
     fetchPriority: priority,
     decoding: 'async' as const,
@@ -51,6 +67,7 @@ export const Logo = (props: Props) => {
       // eslint-disable-next-line @next/next/no-img-element
       <img
         {...shared}
+        alt={alt}
         width={193}
         height={34}
         className={cn(
@@ -64,13 +81,18 @@ export const Logo = (props: Props) => {
     )
   }
 
-  const src =
-    theme === 'dark'
-      ? darkBgLogo || lightBgLogo || DEFAULT_LOGO_SRC
-      : lightBgLogo || darkBgLogo || DEFAULT_LOGO_SRC
+  const chosen = theme === 'dark' ? darkBgLogo || lightBgLogo : lightBgLogo || darkBgLogo
+  const src = chosen?.src || DEFAULT_LOGO_SRC
 
   return (
     // eslint-disable-next-line @next/next/no-img-element
-    <img {...shared} className={cn('h-[34px] w-auto', className)} src={src} />
+    <img
+      {...shared}
+      alt={alt}
+      width={chosen?.width}
+      height={chosen?.height}
+      className={cn('h-[34px] w-auto', className)}
+      src={src}
+    />
   )
 }

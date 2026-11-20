@@ -14,6 +14,7 @@ import { Breadcrumbs } from '@/components/Breadcrumbs'
 import { AuthorHero } from '@/heros/AuthorHero'
 import { getAuthorDisplayName } from '@/utilities/formatAuthors'
 import { generateMeta } from '@/utilities/generateMeta'
+import { getAbsoluteMediaUrl } from '@/utilities/getMediaUrl'
 import { getServerSideURL } from '@/utilities/getURL'
 import { LivePreviewListener } from '@/components/LivePreviewListener'
 import { buildLocalizedPath, SITE_PATHS } from '@/config/site'
@@ -69,7 +70,7 @@ export default async function AuthorPage({ params: paramsPromise }: Args) {
     ...(author.profession ? { jobTitle: author.profession } : {}),
     ...(author.content ? { description: author.content } : {}),
     ...(author.avatar && typeof author.avatar === 'object' && author.avatar.url
-      ? { image: `${siteUrl}${author.avatar.url}` }
+      ? { image: getAbsoluteMediaUrl(author.avatar.url, siteUrl) ?? undefined }
       : {}),
     ...(author.socials && author.socials.length > 0
       ? { sameAs: author.socials.map((s) => s.url) }

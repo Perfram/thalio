@@ -28,6 +28,7 @@ import { JsonLd } from '@/components/JsonLd'
 import { Footer } from '@/Footer/Component'
 import { Header } from '@/Header/Component'
 import { Providers } from '@/providers'
+import { getAbsoluteMediaUrl } from '@/utilities/getMediaUrl'
 import { mergeOpenGraph } from '@/utilities/mergeOpenGraph'
 import { draftMode } from 'next/headers'
 import { NextIntlClientProvider } from 'next-intl'
@@ -76,8 +77,8 @@ export default async function RootLayout({ children, params: paramsPromise }: Ar
       : null
 
   const logoUrl =
-    siteSettings?.logo && typeof siteSettings.logo === 'object' && siteSettings.logo.url
-      ? `${siteUrl}${siteSettings.logo.url}`
+    siteSettings?.logo && typeof siteSettings.logo === 'object'
+      ? getAbsoluteMediaUrl(siteSettings.logo.url, siteUrl)
       : null
 
   const socialUrls = (siteSettings?.socials ?? [])
@@ -189,10 +190,11 @@ export async function generateMetadata({
   const googleVerification = siteSettings?.googleSiteVerification || undefined
 
   const ogImageUrl =
-    siteSettings?.defaultOgImage &&
-    typeof siteSettings.defaultOgImage === 'object' &&
-    siteSettings.defaultOgImage.url
-      ? `${serverUrl}${siteSettings.defaultOgImage.url}`
+    siteSettings?.defaultOgImage && typeof siteSettings.defaultOgImage === 'object'
+      ? getAbsoluteMediaUrl(
+          siteSettings.defaultOgImage.sizes?.og?.url || siteSettings.defaultOgImage.url,
+          serverUrl,
+        ) || `${serverUrl}/website-template-OG.webp`
       : `${serverUrl}/website-template-OG.webp`
 
   return {

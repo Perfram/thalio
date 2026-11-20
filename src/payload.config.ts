@@ -47,14 +47,22 @@ const storagePlugins = mediaStorage
     ]
   : []
 
+function encodeStoragePath(filePath: string): string {
+  return filePath
+    .split('/')
+    .filter(Boolean)
+    .map((segment) => encodeURIComponent(segment))
+    .join('/')
+}
+
 function mediaFileOptions(publicUrl: string | undefined) {
   if (!publicUrl) return true
 
   return {
-    // Serve files from the bucket's public URL instead of through Payload.
+    // Serve files directly from the bucket's public CDN URL instead of through Payload.
     disablePayloadAccessControl: true as const,
     generateFileURL: ({ filename: fileName, prefix }: { filename: string; prefix?: string }) =>
-      `${publicUrl}/${prefix ? `${prefix}/${fileName}` : fileName}`,
+      `${publicUrl}/${encodeStoragePath(prefix ? `${prefix}/${fileName}` : fileName)}`,
   }
 }
 

@@ -11,20 +11,19 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
   const { onClick, resource, videoClassName } = props
 
   const videoRef = useRef<HTMLVideoElement>(null)
-  // const [showFallback] = useState<boolean>()
 
   useEffect(() => {
     const { current: video } = videoRef
     if (video) {
       video.addEventListener('suspend', () => {
-        // setShowFallback(true);
-        // console.warn('Video was suspended, rendering fallback image.')
+        // Video playback suspended by browser power-saving / autoplay policy
       })
     }
   }, [])
 
   if (resource && typeof resource === 'object') {
-    const { filename } = resource
+    const videoUrl = resource.url || (resource.filename ? `/media/${resource.filename}` : null)
+    if (!videoUrl) return null
 
     return (
       <video
@@ -35,9 +34,13 @@ export const VideoMedia: React.FC<MediaProps> = (props) => {
         muted
         onClick={onClick}
         playsInline
+        preload="metadata"
         ref={videoRef}
       >
-        <source src={getMediaUrl(`/media/${filename}`)} />
+        <source
+          src={getMediaUrl(videoUrl, resource.updatedAt)}
+          type={resource.mimeType || undefined}
+        />
       </video>
     )
   }

@@ -4,6 +4,7 @@ import type { Author, CaseStudy, Legal, Media, Page, Post, Config } from '../pay
 
 import { mergeOpenGraph } from './mergeOpenGraph'
 import { getServerSideURL } from './getURL'
+import { getAbsoluteMediaUrl } from './getMediaUrl'
 import { DEFAULT_SITE_NAME, getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { getAuthorDisplayName } from './formatAuthors'
 import { buildRobots, langToOgLocale } from './seo'
@@ -17,8 +18,8 @@ const getImageURL = (
   const serverUrl = getServerSideURL()
 
   if (image && typeof image === 'object' && 'url' in image) {
-    const ogUrl = image.sizes?.og?.url
-    return ogUrl ? serverUrl + ogUrl : serverUrl + image.url
+    const ogUrl = image.sizes?.og?.url || image.url
+    return getAbsoluteMediaUrl(ogUrl, serverUrl) || fallbackUrl
   }
 
   return fallbackUrl
@@ -42,10 +43,11 @@ const resolveSiteSeo = async (locale: LocaleCode): Promise<ResolvedSiteSeo> => {
   const settings = await getCachedSiteSettings(locale).catch(() => null)
 
   const defaultOgImageUrl =
-    settings?.defaultOgImage &&
-    typeof settings.defaultOgImage === 'object' &&
-    settings.defaultOgImage.url
-      ? `${serverUrl}${settings.defaultOgImage.url}`
+    settings?.defaultOgImage && typeof settings.defaultOgImage === 'object'
+      ? getAbsoluteMediaUrl(
+          settings.defaultOgImage.sizes?.og?.url || settings.defaultOgImage.url,
+          serverUrl,
+        ) || `${serverUrl}/website-template-OG.webp`
       : `${serverUrl}/website-template-OG.webp`
 
   return {
