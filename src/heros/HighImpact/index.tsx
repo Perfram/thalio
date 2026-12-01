@@ -22,7 +22,6 @@ const SOCIAL_PROOF_AVATARS = [
 ] as const
 
 export const HighImpactHero: React.FC<Page['hero']> = async ({
-  eyebrow,
   heading,
   highImpact,
   links,
@@ -81,19 +80,6 @@ export const HighImpactHero: React.FC<Page['hero']> = async ({
       <div className="relative z-10 container py-12 md:py-16 lg:py-20">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12 xl:gap-16">
           <div className="flex flex-col items-start gap-6 lg:col-span-6">
-            {eyebrow?.trim() && (
-              <span
-                className={cn(
-                  'inline-flex items-center rounded-full border px-3.5 py-1.5 text-xs font-semibold tracking-wider uppercase',
-                  isOcean
-                    ? 'border-accent-400/35 bg-accent-400/15 text-accent-300'
-                    : 'border-primary-200 bg-primary-50 text-primary-900',
-                )}
-              >
-                {eyebrow}
-              </span>
-            )}
-
             {heading && (
               <h1
                 className={cn(
@@ -211,22 +197,13 @@ export const HighImpactHero: React.FC<Page['hero']> = async ({
 
           {hasMedia && (
             <div className="lg:col-span-6">
-              <div
-                className={cn(
-                  'relative overflow-hidden rounded-3xl border shadow-2xl',
-                  isOcean
-                    ? 'border-primary-foreground/15 bg-primary-950/50 shadow-[0_24px_70px_rgb(0_0_0/0.45)]'
-                    : 'border-border/70 bg-card shadow-[0_20px_60px_rgb(0_40_80/0.12)]',
-                )}
-              >
-                <Media
-                  resource={media}
-                  preload
-                  size="(min-width: 1024px) 50vw, 100vw"
-                  imgClassName="h-auto w-full object-cover"
-                  videoClassName="h-auto w-full object-cover"
-                />
-              </div>
+              <Media
+                resource={media}
+                preload
+                size="(min-width: 1024px) 50vw, 100vw"
+                imgClassName="h-auto w-full"
+                videoClassName="h-auto w-full"
+              />
             </div>
           )}
         </div>

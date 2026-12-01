@@ -288,16 +288,6 @@ export const hero: Field = {
 
     // ─── Shared Standard Hero Fields (High / Medium / Low Impact) ───
     {
-      name: 'eyebrow',
-      type: 'text',
-      label: 'Eyebrow / Badge (optional)',
-      admin: {
-        condition: (_, { type } = {}) => type === 'highImpact',
-        description:
-          'Short label above the H1 on selling pages, e.g. "Thalio Manager · For Dive Centers" or "Thalio App".',
-      },
-    },
-    {
       name: 'heading',
       type: 'text',
       admin: {

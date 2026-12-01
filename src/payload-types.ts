@@ -545,10 +545,6 @@ export interface Page {
      * Hero showcase image for the Dive Centers tab. Falls back to the built-in Thalio Manager visual if empty.
      */
     webVisual?: (number | null) | Media;
-    /**
-     * Short label above the H1 on selling pages, e.g. "Thalio Manager · For Dive Centers" or "Thalio App".
-     */
-    eyebrow?: string | null;
     heading?: string | null;
     richText?: {
       root: {
@@ -2333,7 +2329,6 @@ export interface PagesSelect<T extends boolean = true> {
             };
         showPartnerLogos?: T;
         webVisual?: T;
-        eyebrow?: T;
         heading?: T;
         richText?: T;
         links?:
