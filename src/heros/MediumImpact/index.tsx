@@ -42,11 +42,11 @@ export const MediumImpactHero: React.FC<Page['hero']> = ({ heading, links, media
 
       {hasMedia && (
         <div>
-          <div className="relative aspect-16/10 overflow-hidden rounded-3xl md:aspect-3/1">
+          <div className="relative aspect-16/10 overflow-hidden rounded-3xl md:aspect-5/2">
             <Media
               fill
-              className="absolute inset-0"
-              imgClassName="object-cover"
+              className="absolute inset-0 top"
+              imgClassName="object-cover object-top"
               pictureClassName="absolute inset-0 size-full"
               videoClassName="size-full object-cover"
               priority

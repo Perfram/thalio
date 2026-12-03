@@ -244,6 +244,8 @@
     "epic": "Épico",
     "collected": "Recolectado",
     "collect": "Recolectar",
+    "cardLabel": "Recolectar {name}",
+    "cardCollected": "{name}, recolectado",
     "downloadModal": {
       "title": "Colecciona más con Thalio",
       "description": "Descarga la app de Thalio para seguir descubriendo y coleccionando vida marina.",

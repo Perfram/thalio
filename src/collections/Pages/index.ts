@@ -9,6 +9,7 @@ import { Contact } from '../../blocks/Contact/config'
 import { Content } from '../../blocks/Content/config'
 import { Demo } from '../../blocks/Demo/config'
 import { FAQ } from '../../blocks/FAQ/config'
+import { FeaturesCards } from '../../blocks/FeaturesCards/config'
 import { FishCollect } from '../../blocks/FishCollect/config'
 import { FormBlock } from '../../blocks/Form/config'
 import { MediaBlock } from '../../blocks/MediaBlock/config'
@@ -100,6 +101,7 @@ export const Pages: CollectionConfig = {
                 Archive,
                 FormBlock,
                 FAQ,
+                FeaturesCards,
                 FishCollect,
                 Mentions,
                 Steps,

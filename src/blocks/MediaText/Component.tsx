@@ -1,10 +1,14 @@
 import React from 'react'
+import { getLocale } from 'next-intl/server'
 
 import type { MediaTextBlock as MediaTextBlockProps } from '@/payload-types'
+import type { LocaleCode } from '@/i18n/locales'
 
 import RichText from '@/components/RichText'
 import { Media } from '@/components/Media'
 import { CMSLink } from '@/components/Link'
+import { LogoMarquee } from '@/heros/HomeHero/LogoMarquee'
+import { getCachedSiteSettings } from '@/SiteSettings/getCachedSiteSettings'
 import { cn } from '@/utilities/ui'
 
 import { ContactCardIcon } from '@/blocks/Contact/Icon'
@@ -12,6 +16,8 @@ import { ContactCardIcon } from '@/blocks/Contact/Icon'
 type Props = MediaTextBlockProps & {
   className?: string
   disableInnerContainer?: boolean
+  showPartners?: boolean | null
+  partnersHeading?: string | null
 }
 
 const isHexDark = (hex?: string | null): boolean => {
@@ -27,7 +33,7 @@ const isHexDark = (hex?: string | null): boolean => {
   return (r * 299 + g * 587 + b * 114) / 1000 < 150
 }
 
-export const MediaTextBlock: React.FC<Props> = ({
+export const MediaTextBlock: React.FC<Props> = async ({
   backgroundColor,
   className,
   enableIcons,
@@ -37,8 +43,16 @@ export const MediaTextBlock: React.FC<Props> = ({
   links,
   media,
   mediaPosition,
+  partnersHeading,
   richText,
+  showPartners,
 }) => {
+  const partners = showPartners
+    ? await getCachedSiteSettings((await getLocale()) as LocaleCode)
+        .then((settings) => settings.partners)
+        .catch(() => null)
+    : null
+
   const hasMedia = media && typeof media === 'object'
   const iconItems = enableIcons ? (items ?? []).filter((item) => item.title) : []
   const showIcons = iconItems.length > 0
@@ -133,6 +147,22 @@ export const MediaTextBlock: React.FC<Props> = ({
                 </li>
               ))}
             </ul>
+          )}
+
+          {showPartners && (
+            <div className="w-full max-w-xl space-y-4">
+              {partnersHeading && (
+                <p
+                  className={cn(
+                    'text-sm font-medium tracking-wide uppercase',
+                    isDark ? 'text-primary-foreground/75' : 'text-muted-foreground',
+                  )}
+                >
+                  {partnersHeading}
+                </p>
+              )}
+              <LogoMarquee partners={partners ?? undefined} />
+            </div>
           )}
         </div>
 

@@ -1,4 +1,4 @@
-import React, { Fragment } from 'react'
+import React from 'react'
 
 import type { Page } from '@/payload-types'
 
@@ -9,6 +9,7 @@ import { ContactBlock } from '@/blocks/Contact/Component'
 import { ContentBlock } from '@/blocks/Content/Component'
 import { DemoBlock } from '@/blocks/Demo/Component'
 import { FAQBlock } from '@/blocks/FAQ/Component'
+import { FeaturesCardsBlock } from '@/blocks/FeaturesCards/Component'
 import { FishCollectBlock } from '@/blocks/FishCollect/Component'
 import { FormBlock } from '@/blocks/Form/Component'
 import { MediaBlock } from '@/blocks/MediaBlock/Component'
@@ -25,7 +26,7 @@ const blockComponents = {
   ctaDivers: CallToActionDiversBlock,
   demo: DemoBlock,
   faq: FAQBlock,
-  fishCollect: FishCollectBlock,
+  featuresCards: FeaturesCardsBlock,
   formBlock: FormBlock,
   mediaBlock: MediaBlock,
   mediaText: MediaTextBlock,
@@ -42,9 +43,13 @@ export const RenderBlocks: React.FC<{
   const hasBlocks = blocks && Array.isArray(blocks) && blocks.length > 0
 
   if (hasBlocks) {
+    const contentBlocks = blocks.filter((block) => block.blockType !== 'fishCollect')
+    const fishBlocks = blocks.filter((block) => block.blockType === 'fishCollect')
+    const scatteredFish = fishBlocks.flatMap((block) => block.fish ?? [])
+
     return (
-      <Fragment>
-        {blocks.map((block, index) => {
+      <div className="relative">
+        {contentBlocks.map((block, index) => {
           const { blockType } = block
 
           if (blockType && blockType in blockComponents) {
@@ -53,11 +58,19 @@ export const RenderBlocks: React.FC<{
             if (Block) {
               const hasCustomBackground =
                 'backgroundColor' in block && Boolean(block.backgroundColor)
+              const isLast = index === contentBlocks.length - 1
 
               return (
                 <section
-                  className={hasCustomBackground ? undefined : 'py-18 md:py-24 last:pb-0'}
-                  key={index}
+                  className={
+                    hasCustomBackground
+                      ? undefined
+                      : isLast
+                        ? 'py-18 pb-0 md:pt-24 md:pb-0'
+                        : 'py-18 md:py-24'
+                  }
+                  data-fish-slot=""
+                  key={block.id || index}
                 >
                   {/* @ts-expect-error there may be some mismatch between the expected types here */}
                   <Block {...block} disableInnerContainer />
@@ -67,7 +80,11 @@ export const RenderBlocks: React.FC<{
           }
           return null
         })}
-      </Fragment>
+
+        {fishBlocks[0] && scatteredFish.length > 0 && (
+          <FishCollectBlock {...fishBlocks[0]} fish={scatteredFish} />
+        )}
+      </div>
     )
   }
 

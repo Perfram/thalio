@@ -26,11 +26,11 @@ export const hero: Field = {
           value: 'none',
         },
         {
-          label: 'Home Hero (Dual Audience)',
+          label: 'Home Hero',
           value: 'homeHero',
         },
         {
-          label: 'High Impact (Selling / Split)',
+          label: 'High Impact',
           value: 'highImpact',
         },
         {
@@ -159,8 +159,7 @@ export const hero: Field = {
                     name: 'diversLink',
                     label: 'Secondary CTA Link (optional)',
                     admin: {
-                      description:
-                        'Defaults to "Explore Thalio App" -> /for-divers if left blank.',
+                      description: 'Defaults to "Explore Thalio App" -> /for-divers if left blank.',
                     },
                   },
                 }),

@@ -135,6 +135,24 @@ export const MediaText: Block = {
         },
       ],
     },
+    {
+      name: 'showPartners',
+      type: 'checkbox',
+      label: 'Show partners marquee',
+      defaultValue: false,
+      admin: {
+        description: 'Uses the partner logos from Site Settings.',
+      },
+    },
+    {
+      name: 'partnersHeading',
+      type: 'text',
+      label: 'Partners heading',
+      admin: {
+        condition: (_, siblingData) => Boolean(siblingData?.showPartners),
+        description: 'Shown above the logo marquee. Leave empty to hide.',
+      },
+    },
     linkGroup({
       appearances: ['default', 'outline'],
       overrides: {

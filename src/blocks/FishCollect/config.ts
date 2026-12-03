@@ -14,13 +14,16 @@ export const FishCollect: Block = {
       label: 'Heading',
       defaultValue: 'Collect marine life',
       required: true,
+      admin: {
+        hidden: true,
+      },
     },
     {
       name: 'description',
       type: 'textarea',
       label: 'Description',
       admin: {
-        description: 'Optional intro shown above the carousel.',
+        hidden: true,
       },
     },
     {
@@ -32,9 +35,11 @@ export const FishCollect: Block = {
         plural: 'Fish',
       },
       minRows: 1,
+      maxRows: 6,
       required: true,
       admin: {
         initCollapsed: true,
+        description: 'Up to 6. They are placed in the space around the other sections.',
       },
       fields: [
         {
@@ -48,7 +53,7 @@ export const FishCollect: Block = {
           type: 'text',
           label: 'Scientific name',
           admin: {
-            description: 'Shown in italics under the common name.',
+            description: 'Shown in a tooltip after the fish is collected.',
           },
         },
         {
@@ -65,6 +70,9 @@ export const FishCollect: Block = {
           type: 'select',
           required: true,
           defaultValue: 'common',
+          admin: {
+            description: 'Shown as a colored dot on the card, and named in the tooltip after collection.',
+          },
           options: [
             { label: 'Common', value: 'common' },
             { label: 'Uncommon', value: 'uncommon' },

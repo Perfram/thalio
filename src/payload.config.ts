@@ -1,4 +1,4 @@
-import { postgresAdapter } from '@payloadcms/db-postgres'
+import { mongooseAdapter } from '@payloadcms/db-mongodb'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { betterAuthPlugin } from 'payload-auth/better-auth'
 import sharp from 'sharp'
@@ -102,10 +102,8 @@ export default buildConfig({
   },
   // This config helps us configure global or default features that the other editors can inherit
   editor: defaultLexical,
-  db: postgresAdapter({
-    pool: {
-      connectionString: env.DATABASE_URL,
-    },
+  db: mongooseAdapter({
+    url: process.env.DATABASE_URL,
   }),
   collections: [Pages, Posts, CaseStudies, Legal, Media, Categories, Authors, Users],
   cors: [getServerSideURL()].filter(Boolean),
